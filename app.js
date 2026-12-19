@@ -25,6 +25,8 @@ const today = (date = new Date()) =>
 const key = "hyejun.english.v1";
 let db = {
   done: [],
+  retry: [],
+  checks: {},
   saved: [],
   known: [],
   miss: [],
@@ -147,7 +149,9 @@ function shell() {
       ? units[param]?.c === 3
         ? "football"
         : "course"
-      : route;
+      : ["stage", "exam", "play"].includes(route)
+        ? "course"
+        : route;
   $("#header").innerHTML =
     `<div class="wrap bar">${logo}<nav>${tabs.map(([k, name, ico]) => go(k, `<i>${ico === "ball" ? ball : I(ico)}</i>${name}`, r === k ? "here" : "")).join("")}</nav>${go("me", I("chart-no-axes-column", 19) + "내 학습", "account " + (r === "me" ? "here" : ""))}</div>`;
   $("#footer").innerHTML =
@@ -157,26 +161,230 @@ const catalogDays = [6, 7, 9, 11, 8, 10, 12],
   slides = catalogDays.map(
     (_, i) => catalogDays[(new Date().getDay() + i) % 7],
   );
+const school = [
+  "유치원",
+  "초등 1·2",
+  "초등 3·4",
+  "초등 5·6",
+  "중학교",
+  "고등학교",
+  "수능 실전",
+];
+const focus = [
+  "소리와 그림",
+  "파닉스와 첫 문장",
+  "질문과 대답",
+  "대화와 짧은 글",
+  "문장 구조와 문법",
+  "구문과 논리 독해",
+  "유형별 문제 풀이",
+];
+const goals = [
+  "영어 소리를 듣고 그림을 고르거나 몸짓으로 답해요.",
+  "글자와 소리를 연결하고 짧은 문장을 읽어요.",
+  "친숙한 주제로 질문하고 내 말로 대답해요.",
+  "약속과 계획을 의논하고 짧은 메모를 쓸 수 있어요.",
+  "주어와 동사를 찾고 시간을 바꿔 문장을 만들어요.",
+  "복잡한 문장을 나누어 읽고 근거를 찾아 글을 요약해요.",
+  "듣기와 독해에서 선택지를 비교하고 근거를 설명해요.",
+];
+const order = [
+  [33, 34, 1, 2, 35, 36, 37, 38, 0],
+  [39, 40, 3, 41, 4, 5, 42, 43, 44],
+  [6, 45, 7, 46, 8, 47, 48, 49, 50],
+  [9, 10, 11, 51, 52, 53, 54, 55, 56],
+  [57, 12, 13, 58, 59, 60, 61, 62, 14],
+  [63, 64, 65, 66, 67, 15, 16, 17, 68],
+  [18, 19, 20, 69, 70, 71, 72, 73, 74],
+];
+const paths = order.map((ids) => ids.map((i) => units[i])),
+  general = paths.flat();
+const listFor = (u) => (u.c === 3 ? unitList(3) : paths[u.l]);
+const nextFor = (u) => {
+  const list = u.c === 3 ? unitList(3) : general;
+  return list[list.indexOf(u) + 1];
+};
+const backFor = (u) => (u.c === 3 ? "football" : "stage/" + u.l);
+const titles = (u) =>
+  u.c === 3 ? "축구 영어" : school[u.l] + " · " + focus[u.l];
+const selectedLevel = () => units[db.recent]?.l ?? db.level ?? 0;
+const routeStart = () =>
+  db.recent != null && !has("done", db.recent)
+    ? units[db.recent]
+    : paths
+        .slice(selectedLevel())
+        .flat()
+        .find((u) => !has("done", u.id)) ||
+      general.find((u) => !has("done", u.id));
+const sign = (l) =>
+  ["유치원", "초 1·2", "초 3·4", "초 5·6", "중학교", "고등학교", "수능"][l];
+const showNum = (n) => n.toLocaleString("ko-KR");
+const vocabTarget = [5, 5, 0, 0, 1, 2, 2];
+const MOE =
+  "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=141&boardSeq=93458&lev=0&page=1&s=moe&searchType=null&statusYN=W";
+function road() {
+  return (
+    '<div class="road">' +
+    school
+      .map((name, i) => {
+        let n = count(paths[i]);
+        return go(
+          "stage/" + i,
+          `<span class="index">${n === 9 ? I("check", 16) : "0" + (i + 1)}</span><div><h3>${name}</h3><p>${focus[i]}</p></div><div class="stageprog"><progress max="9" value="${n}"></progress><small>${n}/9</small></div>`,
+          "stop s" + i,
+        );
+      })
+      .join("") +
+    "</div>"
+  );
+}
 function hero() {
+  const start = routeStart(),
+    ongoing = db.recent != null || db.level != null;
+  return `<div class="hero journey"><div class="copy">
+ <div class="eyebrow">${I("book-open", 21)} HYEJUN ENGLISH</div>
+ <h1>ABC부터 수능 영어까지</h1><p>듣고, 말하고, 읽고, 쓰는 7단계 영어 과정</p>
+ <div class="heroBtns">${go(ongoing && start ? "lesson/" + start.id : "lesson/33", ongoing && start ? "이어서 학습하기" : "첫 수업 시작하기" + "", "primary")}${go("test", I("scan-line", 17) + "내 레벨 찾기", "outline")}</div>
+ ${ongoing && start ? "<small>다음 수업 · " + school[start.l] + " / " + start.t + "</small>" : ""}
+ </div></div>`;
+}
+function daily() {
   const u = units[slides[slide]];
-  return `<div class="hero"><div class="copy">
- <div class="eyebrow">${I("sun", 21)} 오늘의 영어 한마디</div>
- <h1 lang="en" class="${u.a.length > 21 ? "long" : ""}">${u.a} ${speak(u.a, 24)}</h1><p>${u.ak}</p>
- ${go("lesson/" + u.id, "오늘의 학습 시작하기 " + I("arrow-right", 20), "primary")}</div>
- <div class="slider">${btn("prev", I("chevron-left", 18), "", "")}<span>${slide + 1} <b>/</b> ${slides.length}</span>${btn("next", I("chevron-right", 18))}</div></div>`;
+  return `<div class="row"><h2>오늘의 회화</h2><div class="miniSlider"><button data-act="prev" aria-label="이전 표현">${I("chevron-left", 18)}</button>${slide + 1} / 7<button data-act="next" aria-label="다음 표현">${I("chevron-right", 18)}</button></div></div>
+ <h3 class="phrase" lang="en">${u.a} ${speak(u.a, 22)}</h3><p>${u.ak}</p>${link("lesson/" + u.id, "대화 연습하기")}`;
 }
-function coursesGrid(list = [0, 1, 2, 3]) {
-  return `<div class="grid">${list
-    .map((i) => {
-      let arr = unitList(i);
-      return go(
-        i === 3 ? "football" : "course/" + i,
-        `<div class="topart">${art(i)}</div><div class="ctext"><h3>${courses[i]}${I("arrow-up-right", 19)}</h3><p>${sub[i]}</p></div><div class="cp"><span>${count(arr)} / ${arr.length}강</span><progress max="${arr.length}" value="${count(arr)}"></progress></div>`,
-        "course c" + i,
-      );
-    })
-    .join("")}</div>`;
+function home() {
+  let dayWords = bandWords(vocabTarget[selectedLevel()]).filter(
+    (w) => !has("known", w.id),
+  );
+  if (dayWords.length < 4) dayWords = bandWords(vocabTarget[selectedLevel()]);
+  root.innerHTML =
+    hero() +
+    `<section><div class="row"><h2>단계별 학습</h2>${link("course", "전체 63강 보기")}</div>${road()}</section>
+ <section class="shortcuts">${go("play", art(0) + "<span><b>그림으로 듣기</b><small>글자를 몰라도 시작해요</small></span>" + I("chevron-right", 19), "shortcut c0")}
+ ${go("words/0", art(1) + "<span><b>기본 어휘 3,000</b><small>하루 20개씩 150일</small></span>" + I("chevron-right", 19), "shortcut c1")}
+ ${go("exam", art(2) + "<span><b>수능 미니 모의고사</b><small>듣기 4문항 · 독해 8문항</small></span>" + I("chevron-right", 19), "shortcut c2")}
+ ${go("football", art(3) + "<span><b>축구 영어</b><small>별도 과정 · 12강</small></span>" + I("chevron-right", 19), "shortcut c3")}</section>
+ <section class="columns"><article class="panel" id="daily">${daily()}</article><article class="panel"><div class="row"><h2>이번 주 학습</h2>${link("me", "기록 보기")}</div>${week()}${resume()}</article></section>
+ <section class="panel"><div class="row"><h2>나의 추천 단어</h2>${link("words/" + vocabTarget[selectedLevel()], "단어장 보기")}</div>${dayWords.slice(0, 4).map(wordRow).join("")}</section>`;
 }
+function curriculum(l) {
+  root.innerHTML =
+    heading(
+      "학습 코스",
+      l === -1 ? "유치원부터 수능까지" : school[l] + " 영어",
+      go("test", "내 레벨 찾기", "outline"),
+    ) +
+    '<div class="tabs">' +
+    go("course", "전체", l === -1 ? "on" : "") +
+    school
+      .map((s, i) => go("stage/" + i, sign(i), l === i ? "on" : ""))
+      .join("") +
+    "</div>" +
+    '<p class="fine guide">학교급은 시작점을 고르는 참고 기준이에요. 나이와 관계없이 원하는 단계에서 시작할 수 있어요. 유치원과 초등 1·2 과정은 듣기와 놀이 중심의 자체 준비 과정입니다.</p>' +
+    paths
+      .map((list, i) => {
+        if (l !== -1 && l !== i) return "";
+        const u = list.find((u) => !has("done", u.id)) || list[0];
+        return `<section class="panel catalog s${i}"><div class="ctop"><div><h2>${school[i]} · ${focus[i]}</h2><p>${goals[i]}</p><p>완료 ${count(list)} / 9강</p></div>${go("lesson/" + u.id, count(list) === 9 ? "다시 보기" : count(list) ? "이어서 학습" : "시작하기", "primary")}</div>
+ <div class="tools">${btn("stagecheck", I("list-checks", 16) + (db.checks[i] !== undefined ? "단계 점검 " + db.checks[i] + "/9" : "단계 점검 9문제"), "outline", i)}${i < 2 ? go("play", "그림 듣기 놀이", "outline") : ""}${go("words/" + vocabTarget[i], I("layers", 16) + " 추천 단어장", "outline")}${go("library", "교재실", "outline")}${i === 6 ? go("exam", "미니 모의고사", "outline") : ""}</div>
+ ${list.map(item).join("")}</section>`;
+      })
+      .join("") +
+    (l !== -1
+      ? `<div class="row bottom">${go("course", "전체 단계")}${go(l < 6 ? "stage/" + (l + 1) : "exam", l < 6 ? "다음 단계 · " + school[l + 1] : "수능 미니 모의고사", "level")}</div>`
+      : "");
+}
+const pictures = {
+  apple: "🍎",
+  banana: "🍌",
+  orange: "🍊",
+  grape: "🍇",
+  bread: "🍞",
+  milk: "🥛",
+  egg: "🥚",
+  cake: "🍰",
+  cat: "🐱",
+  dog: "🐶",
+  fish: "🐟",
+  rabbit: "🐰",
+  tiger: "🐯",
+  monkey: "🐵",
+  elephant: "🐘",
+  lion: "🦁",
+  book: "📕",
+  pencil: "✏️",
+  bag: "🎒",
+  hat: "🧢",
+  ball: "⚽",
+  clock: "🕘",
+  car: "🚗",
+  bus: "🚌",
+  moon: "🌙",
+  sun: "☀️",
+  rain: "🌧️",
+  tree: "🌳",
+  hand: "✋",
+  ear: "👂",
+  nose: "👃",
+  foot: "🦶",
+  eye: "👁️",
+  red: "🔴",
+  blue: "🔵",
+  yellow: "🟡",
+  green: "🟢",
+  one: "1️⃣",
+  two: "2️⃣",
+  three: "3️⃣",
+};
+const pictureWords = Object.keys(pictures).map((k) =>
+  words.find((w) => w.c !== 3 && w.en === k),
+);
+let play;
+function playPage() {
+  if (!play || play.step >= 5)
+    play = { items: shuffle(pictureWords).slice(0, 5), step: 0, points: 0 };
+  const w = play.items[play.step],
+    opts = shuffle([
+      w,
+      ...shuffle(pictureWords.filter((x) => x !== w)).slice(0, 2),
+    ]);
+  root.innerHTML =
+    heading(
+      "유치원 · 초등 준비",
+      "소리 듣고 그림 찾기",
+      go("words/5", "그림 단어장", "outline"),
+    ) +
+    `<article class="panel narrow play"><p>${play.step + 1} / 5 · 소리를 듣고 알맞은 그림을 눌러요.</p>
+ ${btn("sound", I("volume-2", 34) + " 영어 듣기", "primary", w.id)}
+ <div class="choices">${opts.map((v) => btn("pic", pictures[v.en], "picture", v.id)).join("")}</div><div id="pfeedback" aria-live="polite">${btn("hint", "글자로 보기", "outline")}</div></article>`;
+}
+function playAnswer(el, id) {
+  const w = play.items[play.step],
+    good = w.id === id;
+  if (el.disabled) return;
+  if (good) play.points++;
+  mark("miss", w.id, !good);
+  if (!good) mark("known", w.id, false);
+  save(true);
+  document.querySelectorAll(".picture").forEach((b) => {
+    b.disabled = true;
+    if (+b.dataset.id === w.id) b.classList.add("winner");
+  });
+  $("#pfeedback").innerHTML =
+    "<h2>" +
+    (good ? "잘했어요! " : "다시 들어 봐요. ") +
+    w.en +
+    " · " +
+    w.ko +
+    "</h2>" +
+    btn(
+      "nextPic",
+      play.step === 4 ? "결과 보기" : "다음 그림 " + I("arrow-right"),
+      "outline",
+    );
+}
+
 function week() {
   let d = new Date();
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
@@ -187,23 +395,7 @@ function week() {
     return `<div class="${cur === today() ? "today" : ""}"><small>${name}</small><b class="${yes ? "checked" : ""}">${yes ? I("check", 17) : cur.split("-")[2]}</b></div>`;
   }).join("")}</div>`;
 }
-function home() {
-  let indexes = [60, 125, 154, 170];
-  let offset = Math.floor(Date.now() / 86400000) % 19;
-  root.innerHTML = `<div id="banner">${hero()}</div>
- <section><div class="row"><h2>학습 코스</h2>${go("test", I("scan-line", 18) + "내 레벨 찾기" + I("chevron-right", 16), "level")}</div>${coursesGrid()}</section>
- <section class="columns"><article class="panel"><div class="row"><h2>오늘의 단어</h2>${link("words", "단어장 보기")}</div>${indexes
-   .slice(0, 4)
-   .map((i) => wordRow(words[i + offset]))
-   .join("")}</article>
- <article class="panel"><div class="row"><h2>이번 주 학습</h2>${link("me", "기록 보기")}</div>${week()}<div class="resume">${resume()}</div></article></section>`;
-  controls();
-}
-function controls() {
-  document
-    .querySelectorAll(".slider button")
-    .forEach((e, i) => (e.ariaLabel = i ? "다음 표현" : "이전 표현"));
-}
+
 function resume() {
   const u = units[db.last];
   return u
@@ -225,29 +417,18 @@ function resume() {
 const item = (u) =>
   go(
     "lesson/" + u.id,
-    `<span class="leveltag">Lv.${u.l}</span><div><h3>${u.t}</h3><p lang="en">${u.a}</p></div>${has("done", u.id) ? '<span class="passed">완료 ' + I("circle-check", 18) + "</span>" : I("chevron-right")}`,
+    `<span class="leveltag">${u.c === 3 ? "Lv." + u.l : String(paths[u.l].indexOf(u) + 1).padStart(2, "0")}</span><div><h3>${u.t}</h3><p lang="en">${u.a}</p></div>${has("done", u.id) ? '<span class="passed">완료 ' + I("circle-check", 18) + "</span>" : I("chevron-right")}`,
     "item",
   );
 function catalog(c) {
-  const soccer = c === 3;
+  const arr = unitList(3);
   root.innerHTML =
     heading(
-      soccer ? "축구 영어" : "학습 코스",
-      soccer ? "축구 영어" : "일반 영어",
-      soccer
-        ? go("words/3", "축구 단어장 " + I("arrow-right", 17), "outline")
-        : go("test", "내 레벨 찾기 " + I("arrow-right", 17), "outline"),
+      "선택 과정",
+      "축구 영어",
+      go("words/3", "축구 단어장 " + I("arrow-right", 17), "outline"),
     ) +
-    (soccer
-      ? ""
-      : `<div class="tabs">${["전체", ...courses.slice(0, 3)].map((n, i) => go("course" + (i ? "/" + (i - 1) : ""), n, c === i - 1 ? "on" : "")).join("")}</div>`) +
-    [0, 1, 2, 3]
-      .filter((i) => i === c || (c === -1 && i < 3))
-      .map((i) => {
-        let arr = unitList(i);
-        return `<section class="panel catalog c${i}"><div class="ctop">${art(i)}<div><h2>${courses[i]}</h2><p>${sub[i]} · ${count(arr)} / ${arr.length}강 완료</p></div>${go("words/" + i, I("layers", 18) + " 단어장", "outline")}</div>${arr.map(item).join("")}</section>`;
-      })
-      .join("");
+    `<section class="panel catalog c3"><div class="ctop">${art(3)}<div><h2>훈련부터 전술 미팅까지</h2><p>일반 영어와 별도로 학습해요. · ${count(arr)} / 12강 완료</p></div></div>${arr.map(item).join("")}</section>`;
 }
 function alphabet() {
   return (
@@ -277,14 +458,92 @@ function alphabet() {
     "</div>"
   );
 }
+const examples = [
+  "A, apple. B, bag.",
+  "My pen is blue.",
+  "One, two, three, four, five.",
+  "I'm Jun. I'm a student.",
+  "Do you like apples?",
+  "The book is on the desk. It's in my bag. It's under the chair.",
+  "Not bad. How about you?",
+  "Can I get some milk and a sandwich, please?",
+  "Let's meet at four on Friday.",
+  "Go straight past the library. Then turn right.",
+  "I visited my cousin and played a game.",
+  "Could you speak more slowly, please?",
+  "I have a piano lesson on Friday. Would you mind meeting on Saturday instead?",
+  "I started painting in March. I've been painting since March.",
+  "The drop box is closed, so please return all books at the desk before noon.",
+  "Being busy can feel productive, yet finishing important work is what counts.",
+  "A bus schedule is easier to read when it shows just the stops and times we need.",
+  "Hiding seeds in many locations reduces the risk of losing the entire supply at once.",
+  "If fewer people had switched to cars, traffic might have moved faster.",
+  "Our school garden, which opened last spring, is run by student volunteers.",
+  "We could compare the groups' motivation before the workshop.",
+  "Hi, I'm Sam. Welcome to the team!",
+  "Where's the ball?",
+  "I play as a midfielder.",
+  "Let's warm up together.",
+  "If the defender is chasing me, play it ahead. If the path is blocked, play it to my feet.",
+  "Time! You've got space.",
+  "Wait for me. Don't press yet!",
+  "Away! Clear it!",
+  "We leave at six. Please be here by five forty.",
+  "We could play a short pass inside and switch from there.",
+  "We were slow to react in the first half, but we won more second balls after the break.",
+  "If their full-back stays wide, we could play through the middle, but we might lose the ball in a crowded area.",
+  "Good morning, Mom!",
+  "Woof, woof! It's a dog.",
+  "Nose. Ear. Nose. Ear.",
+  "A big chair and a small cup.",
+  "An orange, please.",
+  "Good night, Teddy!",
+  "Cap. Cape. Cap. Cape.",
+  "Cat, mat, hat. They all end in A, T.",
+  "I'm ten years old.",
+  "Can I borrow a ruler?",
+  "It's sunny and warm.",
+  "This is my book. That's Mina's bag.",
+  "I can sing, but I can't dance.",
+  "How much is this pen? It's a thousand won.",
+  "My friend is reading a book.",
+  "I'd like some rice and soup for dinner.",
+  "I go swimming on Sundays.",
+  "Please bring a water bottle tomorrow.",
+  "I'm going to visit my aunt. We're going to bake bread. What are you going to do?",
+  "My pencil is longer than my pen.",
+  "I always brush my teeth. I sometimes walk to school. I never skip breakfast.",
+  "I'd rather stay home because it's raining.",
+  "The bakery is between the bank and the library.",
+  "Thank you for the photos. They made me feel like I was there.",
+  "The girls by the windows play the violin.",
+  "I study English to talk to friends around the world.",
+  "I enjoy drawing and playing the guitar.",
+  "These trees were planted by local students.",
+  "I have a cousin who makes short films.",
+  "If it snows, I'll stay home. Otherwise, I'll ride my bike.",
+  "Because Lina had missed the bus, she decided to walk.",
+  "If the trail were safer, more children might use it.",
+  "We noticed the stars only after the lights went out.",
+  "The climate of the coast is milder than the climate of the mountains.",
+  "They charge a dollar for each bag. I charge my phone at night.",
+  "Community gardens let people share both materials and knowledge.",
+  "The new pass carries the owner's photo. This is the change that prevents sharing.",
+  "She noticed a pattern, turned the pots, and observed the new growth.",
+  "The number has doubled. People visit the garden.",
+  "A low doorway makes visitors slow down and look up.",
+  "An empty seat at last night's concert cannot be sold today.",
+  "For some students, drawing a diagram may help with certain texts.",
+];
 function lesson(u) {
   db.last = u.id;
+  if (u.c !== 3) db.recent = u.id;
   save();
-  let list = unitList(u.c),
+  let list = listFor(u),
     idx = list.indexOf(u),
     read = u.c === 2;
-  root.innerHTML = `<div class="narrow"><div class="crumb">${go(u.c === 3 ? "football" : "course/" + u.c, I("arrow-left", 17) + courses[u.c])} · ${idx + 1} / ${list.length}강</div>
- <div class="row top"><h1>${u.t}</h1><b class="leveltag">Lv.${u.l} ${levels[u.l]}</b></div>
+  root.innerHTML = `<div class="narrow"><div class="crumb">${go(backFor(u), I("arrow-left", 17) + titles(u))} · ${idx + 1} / ${list.length}강</div>
+ <div class="row top"><h1>${u.t}</h1><b class="leveltag">${u.c === 3 ? "Lv." + u.l + " " + levels[u.l] : u.l + 1 + "단계"}</b></div>
  <article class="panel lesson c${u.c}"><h2>${I("headphones")}${read ? "지문 읽고 듣기" : "듣고 따라 말하기"}${btn("translate", "해석 숨기기", "outline")}</h2>
  ${[
    [u.a, u.ak],
@@ -296,14 +555,37 @@ function lesson(u) {
    )
    .join("")}
  ${u.id === 0 ? alphabet() : ""}<div class="tip"><h3>${I("lightbulb", 20)} 학습 포인트</h3><p>${u.n}</p></div>
- <h2>${I("pencil-line")} 직접 표현해 보기</h2><p>${u.task}</p>
- <textarea maxlength="1000" aria-label="나의 영어 연습장" placeholder="여기에 영어로 써 보세요. 이 연습장은 화면을 떠나면 지워져요."></textarea>
+ ${dictionaryFor(u)}<h2>${I("pencil-line")} 직접 표현해 보기</h2><p>${u.task}</p>
+ ${u.c !== 3 && u.l < 2 ? go("play", "그림 듣기 놀이 " + I("arrow-right", 16), "level") : ""}<textarea maxlength="1000" aria-label="나의 영어 연습장" placeholder="여기에 영어로 써 보세요. 이 연습장은 화면을 떠나면 지워져요."></textarea><details class="model"><summary>예시 답안과 비교하기</summary><div class="row"><p lang="en">${examples[u.id]}</p>${speak(examples[u.id])}</div></details>
  <div class="row">${btn("listenMine", I("volume-2", 18) + " 쓴 문장 듣기", "outline")}${btn("check", "확인 문제 풀기 " + I("arrow-right", 18), "primary", u.id)}</div></article>
- <div class="row bottom">${idx ? go("lesson/" + list[idx - 1].id, I("arrow-left", 17) + "이전 수업") : ""}${go(u.c === 3 ? "football" : "course/" + u.c, "수업 목록")}${list[idx + 1] ? go("lesson/" + list[idx + 1].id, "다음 수업" + I("arrow-right", 17)) : ""}</div></div>`;
+ <div class="row bottom">${idx ? go("lesson/" + list[idx - 1].id, I("arrow-left", 17) + "이전 수업") : ""}${go(backFor(u), "수업 목록")}${nextFor(u) ? go("lesson/" + nextFor(u).id, "다음 수업" + I("arrow-right", 17)) : ""}</div></div>`;
 }
 
+const scopes = [
+  "초등 권장",
+  "중학·고등 공통",
+  "고등 확장",
+  "축구 전용",
+  "생활·확장",
+  "그림 입문",
+];
+const scopeIds = ["all", 5, 0, 1, 2, 4, 3];
+function bandWords(i) {
+  if (+i === 5) return pictureWords;
+  if (i === "all")
+    return [0, 1, 2, 4].flatMap((b) => words.filter((w) => w.band === b));
+  return words.filter((w) => w.band === +i);
+}
+const gradeText = [
+  "초등학교에서 사용을 권장한 대표어 800개입니다. 40일 동안 하루 20개를 익혀요.",
+  "중학교와 고등학교 공통과목에서 사용을 권장한 대표어 1,200개입니다. 60일 분량입니다.",
+  "기본 어휘 중 학교급 권장 표시가 없는 1,000개를 고등 독해용으로 묶었습니다. 50일 분량입니다. 수능 출제 빈도 순위는 아닙니다.",
+  "축구 훈련과 경기에서 쓰는 표현 60개입니다. 일반 어휘와 같은 철자라도 경기 문맥에서의 뜻으로 익혀요.",
+  "기존 학습 단어 중 교육과정 대표형과 별도인 파생어와 생활 표현 35개입니다.",
+  "글자를 모르더라도 그림으로 익힐 수 있는 40개를 골랐어요. 일반 영어에서 뽑은 단어로 암기 기록을 공유해요.",
+];
 const wordRow = (w) =>
-  `<div class="wordrow"><strong lang="en">${w.en}</strong>${speak(w.en, 18)}<span>${w.ko}</span>${btn("star", I("bookmark", 19), has("saved", w.id) ? "kept" : "", w.id)}</div>`;
+  `<div class="wordrow"><div class="whead"><strong lang="en">${filter === "5" && route === "words" ? pictures[w.en] + " " : ""}${w.en}</strong>${w.also.length ? "<small>관련 표기 · " + w.also.join(" / ") + "</small>" : ""}</div>${speak(w.spoken, 18)}<span>${w.ko}</span><small class="grade">${scopes[w.band]} · ${w.day}일차</small>${btn("star", I("bookmark", 19), has("saved", w.id) ? "kept" : "", w.id)}</div>`;
 const options = (arr, cur) =>
   arr
     .map(
@@ -311,20 +593,27 @@ const options = (arr, cur) =>
         `<option value="${k}" ${String(k) === cur ? "selected" : ""}>${v}</option>`,
     )
     .join("");
+let day = "all",
+  wordCursor = 0;
+const booksInfo = () =>
+  `<details class="criteria"><summary>단어장 분류 기준과 출처</summary><p><a class="link" href="${MOE}" target="_blank" rel="noopener">교육부 고시 제2022-33호 별책 14 · 별표 3 ${I("arrow-up-right", 15)}</a>의 대표형을 기준으로 셌습니다. 별표 하나는 초등 권장, 둘은 중학교와 고등학교 공통과목 권장입니다. 나머지는 이 사이트에서 ‘고등 확장’으로 부릅니다.</p><p>교육과정의 3,000개는 단어군 대표형입니다. 관련 철자나 파생어를 따로 더하지 않습니다. 한국어는 학습용 대표 뜻입니다. 학년별 필수 암기 순서나 수능 출제 빈도를 의미하지 않습니다.</p><p>일차는 각 묶음에서 기존 수록 단어를 먼저 두고 나머지 대표형을 알파벳순으로 20개씩 나눈 자체 순서입니다. 40일 + 60일 + 50일로 기본 150일입니다. 생활·확장 35개와 축구 영어 60개는 별도입니다. 그림 입문은 일반 영어 안에서 골랐습니다.</p></details>`;
 function wordPage() {
-  const cat = [["all", "일반 영어 전체"], ...courses.map((c, i) => [i, c])];
+  let pool = bandWords(filter),
+    b = +filter;
+  const days = filter === "all" || b === 5 ? 0 : Math.ceil(pool.length / 20);
+  const groups = [...new Set(pool.map((w) => w.g))].filter((i) => i < 10);
+  const title = filter === "all" ? "일반 영어 단어장" : scopes[b] + " 단어장";
+  const n = pool.filter((w) => has("known", w.id)).length;
   root.innerHTML =
-    heading(
-      "단어장",
-      filter === "3" ? "축구 단어장" : "나의 단어장",
-      go("library", "PDF 교재실 " + I("arrow-right", 16), "outline"),
-    ) +
-    `<div class="tabs">${cat.map(([k, t]) => go("words/" + k, t, String(k) === filter ? "on" : "")).join("")}</div>
- <article class="panel"><div class="filters"><label class="search">${I("search", 19)}<input id="find" type="search" placeholder="영어 또는 한국어 검색" aria-label="단어 검색"></label>
- <select aria-label="주제" id="group">${options([["all", "전체 주제"], ...sets.map((t, i) => [i, t]).filter(([i]) => (filter === "all" ? i < 8 : words[i * 30].c === +filter))], setFilter)}</select>
+    heading("단어장", title, go("library", "PDF 자료실", "outline")) +
+    `<div class="tabs wordtabs">${scopeIds.map((i) => go("words/" + i, (i === "all" ? "일반 전체" : scopes[i]) + " <small>" + showNum(bandWords(i).length) + "</small>", filter === String(i) ? "on" : "")).join("")}</div>
+ <article class="panel wordinfo"><div class="row"><h3>${filter === "all" ? "교육과정 기본 어휘 3,000 + 보충 35" : scopes[b]}</h3><small>암기 ${showNum(n)} / ${showNum(pool.length)}</small></div><progress value="${n}" max="${pool.length}"></progress><p>${filter === "all" ? "초등 800개 → 중학·고등 공통 1,200개 → 고등 확장 1,000개 순서로 학습해요. 위에서 단어장을 선택하면 하루 20개씩 나눠 볼 수 있어요." : gradeText[b]}</p>${booksInfo()}
+ ${days ? `<div class="row day"><label>학습일 <select id="day">${options([["all", "전체 " + days + "일"], ...Array.from({ length: days }, (_, i) => [i + 1, i + 1 + "일차 · " + pool.filter((w) => w.day === i + 1 && has("known", w.id)).length + "/" + pool.filter((w) => w.day === i + 1).length])], day)}</select></label>${btn("pending", "이어서 외우기 " + I("arrow-right", 15), "outline")}</div>` : b === 5 ? go("play", "그림 듣기 놀이", "outline") : ""}</article>
+ <article class="panel vocabulary"><div class="filters"><label class="search">${I("search", 19)}<input id="find" type="search" placeholder="단어 · 관련 표기 · 뜻 검색" aria-label="단어 검색"></label>
+ <select aria-label="주제" id="group">${options([["all", "전체 주제"], ...groups.map((i) => [i, sets[i] + " (" + pool.filter((w) => w.g === i).length + ")"])], setFilter)}</select>
  <select aria-label="암기 상태" id="status">${options(
    [
-     ["all", "전체 단어"],
+     ["all", "전체 상태"],
      ["saved", "저장한 단어"],
      ["known", "외웠어요"],
      ["miss", "다시 공부"],
@@ -332,39 +621,229 @@ function wordPage() {
    ],
    mode,
  )}</select></div>
- <div class="row wordmenu"><h3 id="amount"></h3><div>${btn("cards", I("layers", 17) + "암기 카드", "outline")}${btn("wordtest", I("list-checks", 17) + "단어 시험", "primary")}</div></div><div id="wordlist"></div></article>`;
+ <div class="row wordmenu"><h3 id="amount"></h3><div>${btn("cards", I("layers", 17) + "암기 카드", "outline")}${btn("wordtest", I("list-checks", 17) + "단어 시험", "primary")}</div></div><div id="wordlist"></div>
+ <p class="fine drillinfo">암기 카드는 선택 범위에서 최대 20개, 단어 시험은 최대 10개씩 무작위로 나옵니다.</p><div class="row pages" id="pagination"></div></article>`;
   $("#find").value = search;
-  $("#find").oninput = (e) => {
-    search = e.target.value;
-    listWords();
-  };
-  $("#group").onchange = (e) => {
-    setFilter = e.target.value;
-    listWords();
-  };
-  $("#status").onchange = (e) => {
-    mode = e.target.value;
-    listWords();
-  };
+  function watch(sel, fn, evt = "onchange") {
+    let el = $(sel);
+    if (el)
+      el[evt] = (e) => {
+        fn(e.target.value);
+        wordCursor = 0;
+        listWords();
+      };
+  }
+  watch("#find", (v) => (search = v), "oninput");
+  watch("#group", (v) => (setFilter = v));
+  watch("#status", (v) => (mode = v));
+  watch("#day", (v) => {
+    day = v;
+    history.replaceState(
+      null,
+      "",
+      "#words/" + filter + (day === "all" ? "" : "?day=" + day),
+    );
+  });
   listWords();
 }
 const chosen = () =>
-  words.filter(
+  bandWords(filter).filter(
     (w) =>
-      (filter === "all" ? w.c !== 3 : w.c === +filter) &&
+      (day === "all" || w.day === +day) &&
       (setFilter === "all" || w.g === +setFilter) &&
       (mode === "all" ||
         (mode === "new" ? !has("known", w.id) : has(mode, w.id))) &&
-      (w.en + " " + w.ko).toLowerCase().includes(search.trim().toLowerCase()),
+      [w.en, w.ko, ...w.also]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
   );
 function listWords() {
-  let arr = chosen();
-  $("#amount").textContent = arr.length + "개";
+  let arr = chosen(),
+    pages = Math.ceil(arr.length / 40);
+  wordCursor = Math.max(0, Math.min(wordCursor, pages - 1));
+  $("#amount").textContent = showNum(arr.length) + "개";
   $("#wordlist").innerHTML =
-    arr.map(wordRow).join("") ||
-    '<p class="blank">조건에 맞는 단어가 없어요. 다른 필터를 선택해 보세요.</p>';
+    arr
+      .slice(wordCursor * 40, wordCursor * 40 + 40)
+      .map(wordRow)
+      .join("") ||
+    '<p class="blank">조건에 맞는 단어가 없어요. 일차와 필터를 바꿔 보세요.</p>';
+  $("#pagination").innerHTML =
+    pages > 1
+      ? `<button class="outline" data-act="pageBack" ${wordCursor ? "" : "disabled"}>이전</button><span>${wordCursor + 1} / ${pages}</span><button class="outline" data-act="pageNext" ${wordCursor < pages - 1 ? "" : "disabled"}>다음</button>`
+      : "";
   labelStars();
 }
+function distract(w) {
+  const other = words.filter(
+    (v) =>
+      v.band === w.band &&
+      v.ko !== w.ko &&
+      !w.ko.split("·").some((m) => v.ko.includes(m)),
+  );
+  return shuffle([...new Set(other.map((v) => v.ko))]).slice(0, 2);
+}
+const phrases = [
+  ["A is for", "A로 시작하는 단어는", [0, 1]],
+  ["What color", "무슨 색", [793, 51]],
+  ["How many", "몇 개", [28, 0]],
+  ["Nice to meet you.", "만나서 반가워.", [13, 126]],
+  ["Do you like ...?", "…을 좋아하니?", [46, 1915, 1784]],
+  ["under the desk", "책상 아래에", [83, 59, 82]],
+  ["How’s it going?", "요즘 어떻게 지내?", [2193, 1439]],
+  ["For here or to go?", "드시고 갈 건가요, 가져갈 건가요?", [2427, 121]],
+  ["Let's meet at six.", "6시에 만나자.", [2840, 126, 2545]],
+  ["at the light", "신호등에서", [84, 106, 2913, 107]],
+  ["go for a walk", "산책하다", [30, 32, 74]],
+  ["say that again", "다시 말하다", [133, 93, 102]],
+  ["Would you mind ...?", "…해도 괜찮을까요?", [1906]],
+  ["since last spring", "지난봄부터", [1768, 2539, 2629]],
+  ["before noon", "정오 전에", [84, 2333, 87]],
+  ["what matters", "중요한 것", [2441, 1821]],
+  ["leave out", "생략하다", [1807, 1033]],
+  ["at once", "한꺼번에", [1527, 2466, 2382]],
+  ["switch from A to B", "A에서 B로 바꾸다", [236, 2880, 677]],
+  ["a first draft", "초고", [1097]],
+  ["from the outset", "처음부터", [470, 2447, 2798]],
+  ["Welcome to the team!", "우리 팀에 온 걸 환영해!", [253]],
+  ["By the goal.", "골대 옆에.", [244, 242]],
+  ["play as a winger", "윙어로 뛰다", [260, 259]],
+  ["face each other", "서로 마주 보다", [266]],
+  ["to feet", "발밑으로", [280, 270]],
+  ["Man on!", "뒤에 상대가 붙었어!", [295, 296]],
+  ["Cover me!", "뒤를 맡아 줘!", [281, 282]],
+  ["Keeper's ball!", "골키퍼가 처리할게!", [256, 276]],
+  ["by five forty", "5시 40분까지", []],
+  ["the far side", "공과 멀리 떨어진 반대편", [260, 285]],
+  ["after half-time", "하프타임 이후에", [293, 241]],
+  ["provided someone covers", "누군가 커버해 준다면", [258, 284, 280]],
+  ["Good morning!", "좋은 아침이야!", [71, 120]],
+  ["It's a cat.", "고양이야.", [2, 3]],
+  ["clap your hands", "손뼉을 치다", [1966, 755, 1490]],
+  ["big or small", "큰가요, 작은가요?", [53, 54, 1143]],
+  ["A banana, please.", "바나나 주세요.", [0, 503]],
+  ["See you tomorrow!", "내일 보자!", [1952, 75]],
+  ["cap and cape", "모자와 망토", [671, 673]],
+  ["on a mat", "매트 위에", [2, 7]],
+  ["eight years old", "여덟 살", [1135, 3085]],
+  ["Can I borrow ...?", "…을 빌려도 될까?", [86, 2088, 1746]],
+  ["sunny but cold", "맑지만 추운", [3020, 785]],
+  ["my sister's", "내 여자 형제의 것", [1, 63]],
+  ["I can't dive.", "다이빙을 못 해.", [2742, 1076]],
+  ["How much is ...?", "…은 얼마인가요?", [1969, 2824]],
+  ["draw a picture", "그림을 그리다", [1101, 2112]],
+  ["I'd like ...", "…을 원해요.", [69, 2597]],
+  ["on Saturdays", "토요일마다", [2136, 2787]],
+  ["bring your lunch", "점심 도시락을 가져오다", [626, 69, 2059]],
+  ["be going to", "…할 계획이다", [3026, 2989]],
+  ["heavier than", "…보다 무거운", [607, 1514, 2801]],
+  ["How often", "얼마나 자주", [1999, 39, 538]],
+  ["I'd rather walk.", "차라리 걷고 싶어.", [93, 2287]],
+  ["between A and B", "A와 B 사이에", [109, 556, 76]],
+  ["Thanks for ...", "…해 줘서 고마워.", [2111, 532, 122]],
+  ["by the windows", "창가에", [3057, 2983, 42]],
+  ["manage to", "어떻게든 …해 내다", [1125, 691, 2880]],
+  ["read aloud", "소리 내어 읽다", [392, 89, 137]],
+  ["were planted", "심어졌다", [19, 2629, 1772]],
+  ["a friend who ...", "…하는 친구", [61, 2333, 558]],
+  ["if it rains", "비가 온다면", [17, 75, 206]],
+  ["having missed the bus", "버스를 놓친 뒤에", [1873, 93, 984]],
+  ["if the trail were shorter", "산책로가 더 짧다면", [2879, 203, 159]],
+  ["only after", "…하고 나서야 비로소", [1971, 2641, 11]],
+  ["that of the mountains", "산지의 기후", [766, 779, 1903]],
+  ["charge a fee", "요금을 청구하다", [718, 1276]],
+  ["as well as", "…뿐만 아니라", [2466, 353, 2500]],
+  ["the owner's photo", "소유자의 사진", [90, 204, 118]],
+  ["to test this idea", "이 생각을 검증하기 위해", [1971, 11, 362]],
+  ["the number of", "…의 수", [1977, 2989, 1092]],
+  [
+    "guide what people notice",
+    "사람들이 무엇에 주목할지 이끌다",
+    [1924, 2075, 2978],
+  ],
+  ["unused capacity", "쓰지 않은 공급 여력", [2458, 2668, 2840]],
+  ["might depend on", "…에 따라 달라질지도 모른다", [1033, 1101, 1014]],
+];
+function dictionaryFor(u) {
+  const [term, meaning, ids] = phrases[u.id];
+  return (
+    '<div class="lessonWords"><h3>핵심 표현과 단어</h3><div class="row phraseBox"><div><b lang="en">' +
+    term +
+    "</b><p>" +
+    meaning +
+    "</p></div>" +
+    speak(term) +
+    "</div>" +
+    ids.map((i) => wordRow(words[i])).join("") +
+    "</div>"
+  );
+}
+
+let mock = null;
+function examPage() {
+  root.innerHTML =
+    heading(
+      "수능 실전",
+      "수능 미니 모의고사",
+      go("stage/6", "유형별 수업", "outline"),
+    ) +
+    `<article class="panel narrow assess"><h2>듣기 4문항 · 독해 8문항</h2><p>총 12문항의 5지선다 연습입니다. 듣기는 기기 음성을 이용하고, 소리가 나지 않으면 대본을 확인할 수 있어요. 한 문항씩 정답과 근거를 확인합니다.</p><p>직접 만든 연습 문제입니다. 실제 수능 등급이나 점수를 예측하지 않습니다.</p>${btn("mock", "12문항 시작하기 " + I("arrow-right", 17), "primary")}${db.mock ? "<p>최근 결과 · 듣기 " + db.mock.a + "/4 · 독해 " + db.mock.b + "/8</p>" : ""}${db.retry?.length ? btn("retry", "틀린 " + db.retry.length + "문항 다시 풀기", "outline") : ""}</article>`;
+}
+function mockPage() {
+  const id = mock.ids[mock.i],
+    q = exam[id];
+  if (!q) {
+    const a = mock.right.filter((id) => id < 4).length,
+      b = mock.right.length - a;
+    if (mock.ids.length === 12) db.mock = { a, b };
+    save(true);
+    root.innerHTML =
+      heading("수능 실전", "연습 결과") +
+      `<article class="panel narrow assess"><h1>${mock.right.length} / ${mock.ids.length} 정답</h1><p>듣기 ${a} / ${mock.ids.filter((id) => id < 4).length} · 독해 ${b} / ${mock.ids.filter((id) => id >= 4).length}</p>
+ ${db.retry.length ? btn("retry", "틀린 문제 복습", "primary") : go("stage/6", "수능 수업으로", "primary")}<p>${go("words/2", "고등 확장 단어 복습하기", "link")}</p></article>`;
+    window.scrollTo(0, 0);
+    return;
+  }
+  const passage = '<p lang="en" class="excerpt">' + q.passage + "</p>";
+  root.innerHTML =
+    heading("수능 실전", q.type, go("stage/6", "수능 수업", "outline")) +
+    `<article class="panel narrow"><b>${mock.i + 1} / ${mock.ids.length}</b><progress value="${mock.i + 1}" max="${mock.ids.length}"></progress><h2 class="question">${q.q}</h2>
+ ${q.listen ? speak(q.passage, 22, " 지문 듣기") + "<details><summary>듣기 대본 보기</summary>" + passage + "</details>" : passage}
+ <div class="options">${shuffle([q.y, ...q.opts])
+   .map((t, i) =>
+     btn("mockanswer", i + 1 + ". " + t, "option", t === q.y ? 1 : 0),
+   )
+   .join("")}</div><div id="exp" aria-live="polite"></div></article>`;
+  window.scrollTo(0, 0);
+}
+function mockAnswer(e, ok) {
+  if (e.disabled) return;
+  silence();
+  let index = mock.ids[mock.i],
+    q = exam[index];
+  if (ok) mock.right.push(index);
+  mark("retry", index, !ok);
+  save(true);
+  document.querySelectorAll(".option").forEach((v) => {
+    v.disabled = true;
+    if (+v.dataset.id) v.classList.add("right");
+  });
+  if (!ok) e.classList.add("wrong");
+  $("#exp").innerHTML =
+    '<div class="tip"><h3>' +
+    (ok ? "정답이에요!" : "정답 · " + q.y) +
+    "</h3><p>" +
+    q.why +
+    "</p></div>" +
+    btn(
+      "mocknext",
+      mock.i + 1 === mock.ids.length ? "결과 확인" : "다음 문제",
+      "primary",
+    );
+  $("#exp button").focus();
+}
+
 function labelStars() {
   document.querySelectorAll("[data-act=star]").forEach((e) => {
     e.ariaLabel = words[+e.dataset.id].en + " 저장";
@@ -389,12 +868,12 @@ function drawCard() {
     return;
   }
   popup(
-    sets[w.g] + " · " + (card.idx + 1) + " / " + card.arr.length,
-    `<div class="flash"><strong lang="en">${w.en}</strong>${speak(w.en, 24)}<div>${card.flip ? w.ko : btn("flip", "뜻 확인하기", "outline")}</div></div><div class="row">${btn("unlearn", "다시 공부", "outline")}${btn("learn", "외웠어요 " + I("check", 18), "primary")}</div>`,
+    scopes[w.band] + " · " + (card.idx + 1) + " / " + card.arr.length,
+    `<div class="flash"><strong lang="en">${w.en}</strong>${speak(w.spoken, 24)}<div>${card.flip ? w.ko : btn("flip", "뜻 확인하기", "outline")}</div></div><div class="row">${btn("unlearn", "다시 공부", "outline")}${btn("learn", "외웠어요 " + I("check", 18), "primary")}</div>`,
   );
 }
 function testPage() {
-  root.innerHTML = `<article class="panel narrow assess">${I("scan-line", 40)}<h1>내 레벨 찾기</h1><p>일반 영어 7단계 · 21문항 · 약 5분</p><p>기초 단어부터 문법과 독해까지 단계별로 세 문제씩 풀어 보세요. 듣기와 말하기 실력은 따로 평가하지 않아요. 결과와 관계없이 모든 수업을 열 수 있어요.</p>${btn("placement", "테스트 시작 " + I("arrow-right", 18), "primary")}${db.level !== null ? "<p>최근 추천 단계 · Lv." + db.level + " " + levels[db.level] + "</p>" : ""}</article>`;
+  root.innerHTML = `<article class="panel narrow assess">${I("scan-line", 40)}<h1>내 레벨 찾기</h1><p>유치원부터 수능까지 · 21문항 · 약 5분</p><p>글자 읽기가 어려우면 그림 듣기 놀이로 시작하세요. 기초 단어부터 문법과 독해까지 단계별로 세 문제씩 풀어 보세요. 듣기와 말하기 실력은 따로 평가하지 않아요. 결과와 관계없이 모든 수업을 열 수 있어요.</p>${btn("placement", "테스트 시작 " + I("arrow-right", 18), "primary")}<p>${go("play", "그림 듣기 놀이", "outline")}</p>${db.level !== null ? "<p>최근 추천 단계 · " + (db.level + 1) + "단계 " + school[db.level] + "</p>" : ""}</article>`;
 }
 function begin(type, arr, u) {
   qu = { type, arr, u, i: 0, correct: [], answered: false };
@@ -405,6 +884,7 @@ function question() {
     [t, y, x, z] = arr[i];
   qu.answered = false;
   const title = {
+    stage: "단계 점검",
     test: "내 레벨 찾기",
     words: "단어 시험",
     lesson: "확인 문제",
@@ -430,7 +910,7 @@ function chooseAnswer(el, id) {
     mark("miss", w, !id);
     if (!id) mark("known", w, false);
   }
-  if (qu.type === "lesson" || qu.type === "review") {
+  if (qu.type === "stage" || qu.type === "lesson" || qu.type === "review") {
     mark("errors", w, !id);
   }
   save(true);
@@ -450,6 +930,14 @@ function chooseAnswer(el, id) {
         : "다음 문제 " + I("arrow-right", 17),
       "primary wide",
     );
+  if (qu.type === "stage" || qu.type === "lesson" || qu.type === "review") {
+    let src = units.find((u) => questions(u).some((a) => a[4] === w));
+    if (src)
+      $("#feedback button").insertAdjacentHTML(
+        "beforebegin",
+        "<p>" + src.n + "</p>",
+      );
+  }
   $("#feedback button").focus();
 }
 function result() {
@@ -457,6 +945,16 @@ function result() {
   const n = r.reduce((s, v) => s + v, 0);
   let t = "",
     action = "";
+  if (type === "stage") {
+    db.checks[u] = n;
+    save(true);
+    const weak = paths[u].filter((v, i) => !r[i]);
+    popup(
+      school[u] + " 단계 점검",
+      `<div class="finish"><strong>${n} / 9</strong><h2>${weak.length ? "복습할 수업" : "모두 맞혔어요!"}</h2><p>점검은 수업 첫 문제로 복습하며 수업 완료 기록과 구분됩니다.</p>${weak.map(item).join("")}</div>${weak.length ? btn("close", "수업 목록", "outline wide") : go(u === 6 ? "exam" : "stage/" + (u + 1), u === 6 ? "수능 미니 모의고사" : "다음 단계", "primary wide")}`,
+    );
+    return;
+  }
   if (type === "test") {
     const scores = levels.map((_, i) =>
       r.slice(i * 3, i * 3 + 3).reduce((s, v) => s + v, 0),
@@ -464,28 +962,33 @@ function result() {
     let l = scores.findIndex((s) => s < 2);
     if (l < 0) l = 6;
     db.level = l;
+    delete db.recent;
     t =
-      "추천 단계 · Lv." +
-      l +
+      "추천 단계 · " +
+      (l + 1) +
+      "단계" +
       " " +
-      levels[l] +
-      "</h2><p>단계별 3문제 중 두 문제 이상 맞히지 못한 첫 단계부터 시작해요. 모두 통과하면 상급을 추천해요.</p><p>" +
-      scores.map((v, i) => "Lv." + i + "　" + v + "/3").join("　 ") +
+      school[l] +
+      "</h2><p>단계별 3문제 중 정답이 두 개 미만인 첫 단계부터 시작해요. 모두 통과하면 상급을 추천해요.</p><p>" +
+      scores.map((v, i) => sign(i) + "　" + v + "/3").join("　 ") +
       "</p>";
-    action = go("lesson/" + l * 3, "추천 수업 열기", "primary wide");
+    action = go("stage/" + l, "추천 단계 열기", "primary wide");
   } else if (type === "lesson") {
     if (n === arr.length) {
       mark("done", u.id, true);
       t = "수업을 완료했어요!";
-      let next = units[u.id + 1];
-      action =
-        next && (u.c === 3) === (next.c === 3)
-          ? go(
-              "lesson/" + next.id,
-              "다음 수업 " + I("arrow-right", 17),
-              "primary wide",
-            )
-          : go(u.c === 3 ? "football" : "course", "수업 목록", "primary wide");
+      let next = nextFor(u);
+      action = next
+        ? go(
+            "lesson/" + next.id,
+            "다음 수업 " + I("arrow-right", 17),
+            "primary wide",
+          )
+        : go(
+            u.c === 3 ? "football" : "exam",
+            u.c === 3 ? "수업 목록" : "수능 미니 모의고사",
+            "primary wide",
+          );
     } else {
       t = "한 번 더 도전해 보세요.";
       action = btn("check", "다시 풀기", "primary wide", u.id);
@@ -520,8 +1023,8 @@ const extra = [
   ["She ___ a student.", "is", "am", "are"],
 ];
 function questions(u) {
-  let pool = units.filter((a) => a.c === u.c && a.id !== u.id),
-    qid = u.id * 2;
+  let pool = listFor(u).filter((a) => a.id !== u.id),
+    qid = u.id * 2 + (u.id >= 33 ? 4 : 0);
   let arr = [
     [u.q, u.y, u.x, u.z, qid],
     [
@@ -537,14 +1040,18 @@ function questions(u) {
 }
 const allq = units.flatMap(questions);
 const pdfs = [
-  ...levels.map((n, i) => [
+  ...school.map((n, i) => [
     "level-" + i,
-    "Lv." + i + "　" + n,
-    units[i * 3].t + " 외 2강",
-    "8쪽",
+    "0" + (i + 1) + "　" + n,
+    focus[i] + " · 9강",
+    "11쪽",
   ]),
   ["football", "축구 영어", "새 팀에서 전술 미팅까지 12강", "14쪽"],
-  ["words", "일반 영어 단어장", "기초 · 일상 · 수능 240개", "16쪽"],
+  ["core-0", "초등 권장 800", "20개씩 40일", "40쪽"],
+  ["core-1", "중학교·고등 공통 1,200", "20개씩 60일", "60쪽"],
+  ["core-2", "고등 확장 1,000", "20개씩 50일", "50쪽"],
+  ["more", "생활·확장 표현 35", "보충 어휘", "2쪽"],
+  ["words", "주제별 어휘 복습", "일반 영어에서 뽑은 240개", "16쪽"],
   ["match-words", "축구 영어 단어장", "훈련 · 경기 · 전술 60개", "4쪽"],
   ["coach", "코치 가이드", "수준별 사용법과 관찰 기록", "2쪽"],
 ];
@@ -567,24 +1074,8 @@ function me() {
       "나의 학습 기록",
       btn("privacy", "저장 안내", "outline"),
     ) +
-    `<div class="columns"><article class="panel"><h2>이번 주 학습</h2>${week()}${resume()}</article><article class="panel"><h2>과정별 완료</h2>${courses
-      .map((c, i) => {
-        let l = unitList(i);
-        return go(
-          i === 3 ? "football" : "course/" + i,
-          c +
-            '<progress max="' +
-            l.length +
-            '" value="' +
-            count(l) +
-            '"></progress>' +
-            count(l) +
-            " / " +
-            l.length,
-          "stat",
-        );
-      })
-      .join("")}</article></div>
+    `<div class="columns"><article class="panel"><h2>이번 주 학습</h2>${week()}${resume()}</article><article class="panel"><h2>과정별 완료</h2>${[...paths, unitList(3)].map((list, i) => go(i === 7 ? "football" : "stage/" + i, (i === 7 ? "축구 영어" : school[i]) + '<progress max="' + list.length + '" value="' + count(list) + '"></progress>' + count(list) + " / " + list.length, "stat")).join("")}${go("exam", "수능 미니 모의고사 · " + (db.mock ? db.mock.a + db.mock.b + " / 12" : "시작하기"), "stat")}
+</article></div>
  <section class="panel"><div class="row"><h2>오답 노트 · ${db.errors.length}문제</h2>${db.errors.length ? btn("review", "다시 풀기", "outline") : ""}</div>${
    units
      .filter((u) => questions(u).some((a) => db.errors.includes(a[4])))
@@ -605,18 +1096,38 @@ function me() {
 function render() {
   silence();
   modal.close();
-  [route, param = ""] = location.hash.slice(1).split("/");
+  const [path, query] = location.hash.slice(1).split("?");
+  [route, param = ""] = path.split("/");
+  const requestedDay = new URLSearchParams(query).get("day");
   if (!route) route = "home";
+  if (
+    route === "stage" ||
+    route === "course" ||
+    route === "exam" ||
+    route === "play"
+  )
+    play = null;
+  day = "all";
+  wordCursor = 0;
   $("#toast").className = "";
   if (!/^\d+$/.test(param)) param = "";
-  filter = param && +param <= 3 ? param : "all";
+  filter = ["0", "1", "2", "3", "4", "5"].includes(param) ? param : "all";
+  if (
+    route === "words" &&
+    +filter <= 4 &&
+    bandWords(filter).some((w) => w.day === +requestedDay)
+  )
+    day = String(+requestedDay);
   search = "";
   mode = setFilter = "all";
   shell();
   if (route === "lesson" && units[param]) lesson(units[param]);
   else if (route === "football") catalog(3);
-  else if (route === "course")
-    catalog(param !== "" && +param < 3 ? +param : -1);
+  else if (route === "stage")
+    curriculum(param !== "" && +param < 7 ? +param : -1);
+  else if (route === "play") playPage();
+  else if (route === "exam") examPage();
+  else if (route === "course") curriculum(-1);
   else if (route === "test") testPage();
   else if (route === "library") library();
   else if (route === "words") wordPage();
@@ -643,12 +1154,85 @@ document.addEventListener("click", (e) => {
   const id = +b.dataset.id,
     a = b.dataset.act;
   switch (a) {
+    case "stagecheck":
+      begin(
+        "stage",
+        paths[id].map((u) => questions(u)[0]),
+        id,
+      );
+      break;
+    case "mock":
+    case "retry":
+      mock = {
+        ids: a === "mock" ? exam.map((q, i) => i) : db.retry.slice(),
+        i: 0,
+        right: [],
+      };
+      mockPage();
+      break;
+    case "mockanswer":
+      mockAnswer(b, id);
+      break;
+    case "mocknext":
+      mock.i++;
+      mockPage();
+      break;
+    case "hint":
+      b.textContent = play.items[play.step].en;
+      break;
+    case "sound":
+      b.dataset.say = encodeURIComponent(words[id].en);
+      say(b);
+      break;
+    case "pic":
+      playAnswer(b, id);
+      break;
+    case "nextPic":
+      silence();
+      if (++play.step === 5) {
+        root.innerHTML =
+          heading("그림 듣기", "다섯 문제를 다 풀었어요!") +
+          '<article class="panel narrow assess"><h1>' +
+          play.points +
+          " / 5</h1><p>" +
+          btn("againPic", "다시 놀기", "primary") +
+          "</p>" +
+          go("stage/0", "유치원 수업으로", "outline") +
+          "</article>";
+      } else playPage();
+      break;
+    case "againPic":
+      play = null;
+      playPage();
+      break;
+    case "pageBack":
+    case "pageNext":
+      wordCursor += a === "pageNext" ? 1 : -1;
+      listWords();
+      $(".vocabulary").scrollIntoView();
+      break;
+    case "pending": {
+      const pool = bandWords(filter),
+        v = pool.find((w) => !has("known", w.id));
+      if (!v) {
+        toast("이 묶음을 모두 외웠어요.");
+        break;
+      }
+      day = String(v.day);
+      history.replaceState(null, "", "#words/" + filter + "?day=" + day);
+      mode = setFilter = "all";
+      search = "";
+      wordCursor = 0;
+      wordPage();
+      $(".day").scrollIntoView();
+      break;
+    }
+
     case "next":
     case "prev":
       silence();
       slide = (slide + (a === "next" ? 1 : 6)) % 7;
-      $("#banner").innerHTML = hero();
-      controls();
+      $("#daily").innerHTML = daily();
       break;
     case "star":
       mark("saved", id, !has("saved", id));
@@ -673,7 +1257,7 @@ document.addEventListener("click", (e) => {
     }
     case "cards":
     case "wordtest": {
-      let arr = shuffle(chosen());
+      let arr = shuffle(chosen()).slice(0, 20);
       if (!arr.length) return toast("먼저 학습할 단어를 선택해 주세요.");
       if (a === "cards") {
         card = { arr, idx: 0, flip: false };
@@ -681,14 +1265,9 @@ document.addEventListener("click", (e) => {
       } else
         begin(
           "words",
-          arr.slice(0, 10).map((w) => [
-            w.en + "의 뜻은?",
-            w.ko,
-            ...shuffle(words.filter((v) => v.g === w.g && w.ko !== v.ko))
-              .slice(0, 2)
-              .map((v) => v.ko),
-            w.id,
-          ]),
+          arr
+            .slice(0, 10)
+            .map((w) => [w.en + "의 뜻은?", w.ko, ...distract(w), w.id]),
         );
       break;
     }
@@ -744,8 +1323,12 @@ document.addEventListener("click", (e) => {
 });
 modal.addEventListener("close", () => {
   silence();
-  if (route === "words" && $("#wordlist")) listWords();
+  if (route === "words" && $("#wordlist")) wordPage();
   if (route === "me") me();
+  if (qu?.type === "stage" && ["course", "stage"].includes(route)) {
+    curriculum(route === "stage" && param !== "" && +param < 7 ? +param : -1);
+    qu = null;
+  }
 });
 window.addEventListener("hashchange", render);
 render();
