@@ -2211,3 +2211,327 @@ summary {
 button:disabled {
   cursor: auto;
 }
+
+dialog .row > button.primary[data-act="close"] {
+  width: auto;
+  height: auto;
+  background: #007c65;
+  color: white;
+}
+.logo {
+  white-space: nowrap;
+  color: var(--fg);
+  letter-spacing: -0.045em;
+}
+.wordrow {
+  cursor: pointer;
+}
+.wordrow .whead {
+  width: 29%;
+  text-align: left;
+  display: block;
+  color: var(--ink);
+  padding: 3px 0;
+  height: auto;
+  line-height: 1.45;
+}
+.wordrow .whead strong {
+  border-bottom: 1px dashed #76a79b;
+}
+.wordrow:hover .whead strong {
+  color: #00735b;
+  border-color: #00735b;
+}
+.clue {
+  margin: 6px 0 10px;
+}
+.term {
+  margin: 25px 0 12px;
+}
+.term h2 {
+  font-size: 30px;
+  word-break: break-word;
+}
+.term p {
+  font-size: 18px;
+}
+.sample {
+  margin: 20px 0 12px;
+  padding: 18px;
+  background: #eff9f4;
+  border-radius: 16px;
+  line-height: 1.65;
+}
+.sample p[lang="en"] {
+  font-size: 20px;
+  font-weight: 650;
+  word-break: normal;
+  letter-spacing: 0;
+}
+.sample mark {
+  background: #c0f0d8;
+  color: #035f4b;
+  border-radius: 4px;
+}
+.sample .row {
+  margin-bottom: 12px;
+}
+.sample p + p {
+  margin-top: 10px;
+}
+.sample .audio,
+.sounds .audio,
+.reviewQ .audio {
+  width: auto;
+  border-radius: 12px;
+  background: white;
+  color: #006752;
+  padding: 6px 12px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  height: auto;
+  min-height: 40px;
+}
+.sounds .audio,
+.reviewQ .audio {
+  background: #e2f6ee;
+}
+.sounds {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.sample .audio.talk,
+.sounds .audio.talk,
+.reviewQ .audio.talk,
+.kept.outline {
+  background: #00745c;
+  color: white;
+}
+#pop > .row:last-child {
+  margin-top: 18px;
+}
+#cardExample {
+  margin: 15px 0;
+}
+.wordtabs a:first-child:not(.on) {
+  background: #e5f7ef;
+  color: #00684f;
+}
+.topics,
+.refs,
+.drills,
+.numbers,
+.subunit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.topics {
+  margin: 16px 0;
+  font-size: 14px;
+}
+.topics a {
+  border: 1px solid #d8e4df;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-weight: 600;
+}
+.topics a:hover,
+.topics a.selected,
+.option.selected {
+  background: #dcf5eb;
+  color: #006c55;
+  border-color: #00765f;
+}
+.topics small {
+  font-size: 0.85em;
+  color: #446962;
+  margin-left: 3px;
+}
+.refs {
+  margin-top: 15px;
+  gap: 14px;
+}
+.subunit {
+  background: #f3f7f6;
+  padding: 11px 16px;
+  margin-top: 20px;
+  border-radius: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+[hidden] {
+  display: none !important;
+}
+.wordinfo .criteria {
+  line-height: 1.7;
+}
+.longread .line strong {
+  font-size: 18px;
+  line-height: 1.85;
+  font-weight: 540;
+  letter-spacing: 0;
+}
+.longread .line > div {
+  min-width: 0;
+}
+.longread .line p {
+  line-height: 1.8;
+}
+.longread .line {
+  align-items: flex-start;
+}
+.papers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.paper {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin: 0;
+}
+.paper .primary {
+  margin-top: auto;
+}
+.bankDrill,
+.bankIntro,
+.reviewQ {
+  line-height: 1.75;
+}
+.bankDrill + .bankDrill {
+  margin-top: 18px;
+}
+.bankDrill p,
+.bankIntro p {
+  margin: 8px 0;
+}
+.bankIntro {
+  background: linear-gradient(108deg, #effbf6, #e6f6f4);
+}
+.drills {
+  margin: 17px 0 22px;
+}
+.drills button {
+  flex: 1;
+  min-width: 165px;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  margin: 14px 0;
+}
+.numbers button {
+  padding: 6px;
+  min-height: 38px;
+}
+.paperQ progress {
+  margin-top: 10px;
+}
+.paperQ .options,
+.resumeExam,
+.paperQ details {
+  margin: 20px 0;
+}
+.resumeExam small {
+  display: block;
+  margin-top: 8px;
+}
+.reviewQ {
+  border-bottom: 1px solid #dde6e4;
+  padding: 15px 0;
+}
+.reviewQ p {
+  margin: 10px 0;
+}
+#pop .question {
+  max-height: 38vh;
+  overflow: auto;
+  white-space: pre-line;
+  word-break: normal;
+  line-height: 1.6;
+}
+.excerpt {
+  white-space: pre-line;
+  word-break: normal;
+  line-height: 1.8;
+}
+.paperQ .option {
+  word-break: normal;
+}
+@media (max-width: 800px) {
+  .papers {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .papers .paper {
+    gap: 10px;
+  }
+  .topics {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .topics a {
+    padding: 7px 9px;
+  }
+  .longread .line {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .longread .line > div {
+    grid-area: 2/1/3/3;
+  }
+  .longread .line > b {
+    justify-self: start;
+  }
+  .longread .line strong {
+    font-size: 17px;
+  }
+  .drills button {
+    font-size: 13px;
+    min-width: 130px;
+    padding: 8px;
+  }
+  .numbers {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  .wordrow .whead {
+    width: 100%;
+  }
+  .wordrow {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) 32px minmax(0, 1.3fr) 30px;
+  }
+  .wordrow .grade {
+    grid-column: 1/4;
+  }
+  .wordrow [data-act="star"] {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .term h2 {
+    font-size: 24px;
+  }
+  .sample {
+    padding: 14px;
+  }
+  .sample p[lang="en"] {
+    font-size: 18px;
+  }
+  .bankDrill > .row,
+  .paperQ > .row {
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .bankIntro h2 {
+    font-size: 18px;
+  }
+}

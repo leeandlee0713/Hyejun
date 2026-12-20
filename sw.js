@@ -1,5 +1,5 @@
 const prefix = "hyejun-english-",
-  cacheName = prefix + "2";
+  cacheName = prefix + "3.0.0";
 const base = [
   "./",
   "index.html",
@@ -27,7 +27,9 @@ self.addEventListener("install", (event) =>
   event.waitUntil(
     caches
       .open(cacheName)
-      .then((c) => c.addAll(base))
+      .then((c) =>
+        c.addAll(base.map((url) => new Request(url, { cache: "reload" }))),
+      )
       .then(() => self.skipWaiting()),
   ),
 );
