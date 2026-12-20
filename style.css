@@ -3140,3 +3140,226 @@ footer {
     margin-left: 0;
   }
 }
+
+/* ==========================================================
+   Football theme
+   Night-stadium green header and hero, pitch green actions,
+   floodlight yellow for highlights, scoreboard stage numbers.
+   ========================================================== */
+html {
+  --blue: #0a7f3f;
+  --blue-dark: #07642f;
+  --blue-weak: #e3f3e8;
+  --night: #0a3520;
+  --night2: #0f4a2c;
+  --flood: #ffd23f;
+  --grey100: #eef2ee;
+  --grey50: #f6f8f6;
+  --line: var(--grey100);
+  background: var(--grey100);
+}
+body {
+  background: var(--grey100);
+}
+:focus-visible {
+  outline-color: #7fd3a0;
+}
+.num,
+.stageprog small,
+.stop .index {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Header: stadium night */
+header {
+  background: var(--night);
+}
+header .logo,
+header .logo span {
+  color: #fff;
+}
+header nav a {
+  color: #a8c7b3;
+}
+header nav a:hover,
+header nav .here {
+  color: #fff;
+}
+header nav .here:after {
+  background: var(--flood);
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+}
+header nav a:last-child:before {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+header .account {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+  color: #fff;
+}
+header .account:hover,
+header .account.here {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+header .account svg {
+  color: var(--flood);
+}
+
+/* Hero: floodlit pitch */
+.hero,
+.journey {
+  background: var(--night) url(assets/pitch.svg) no-repeat right bottom;
+  background-size: auto 100%;
+}
+.hero:before {
+  background: linear-gradient(
+    90deg,
+    var(--night) 0%,
+    var(--night) 34%,
+    rgba(10, 53, 32, 0) 58%
+  );
+}
+.hero h1,
+.copy {
+  color: #fff;
+}
+.hero .copy p,
+.journey .copy p {
+  color: #c4dccd;
+}
+.journey small {
+  color: #a8c7b3;
+}
+.hero .eyebrow,
+.journey .eyebrow {
+  color: var(--flood);
+}
+.journey .eyebrow svg {
+  stroke: var(--flood);
+  fill: none;
+}
+.heroBtns .primary {
+  background: var(--flood);
+  color: var(--night);
+}
+.heroBtns .primary:hover {
+  background: #ffdf6b;
+}
+.heroBtns .outline {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #fff;
+}
+.heroBtns .outline:hover {
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #fff;
+}
+
+/* Stage cards: kit stripe on top, scoreboard number */
+.stop {
+  box-shadow: inset 0 4px 0 var(--blue);
+}
+.stop:hover {
+  box-shadow:
+    inset 0 4px 0 var(--blue),
+    0 8px 24px rgba(10, 53, 32, 0.1);
+}
+.stop .index {
+  background: var(--night) !important;
+  color: var(--flood) !important;
+  border-radius: 8px;
+  font-weight: 800;
+}
+.stop .index svg {
+  color: var(--flood);
+}
+
+/* Chips and tabs: dark pitch when selected */
+.tabs .on,
+.tabs a:hover,
+.topics .selected,
+.foottabs .on {
+  background: var(--night) !important;
+  color: #fff !important;
+}
+.tabs .on small,
+.topics .selected small {
+  color: #a8c7b3;
+}
+
+/* Section titles get a short touchline */
+section > .row h2,
+.panel > .row h2,
+.pagehead h1 {
+  position: relative;
+  padding-left: 14px;
+}
+section > .row h2:before,
+.panel > .row h2:before,
+.pagehead h1:before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.28em;
+  bottom: 0.28em;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--blue);
+}
+
+/* Week: today ringed in floodlight yellow */
+.week .today b {
+  box-shadow: inset 0 0 0 2px var(--flood);
+  color: var(--night);
+  background: #fff8db !important;
+}
+
+/* Footer: quiet pitch-line rule */
+footer {
+  border-top: 1px solid #dde5de;
+}
+
+@media (max-width: 1100px) {
+  .hero:before {
+    background:
+      linear-gradient(90deg, var(--night) 26%, rgba(10, 53, 32, 0) 58%),
+      linear-gradient(var(--night), rgba(10, 53, 32, 0) 30%);
+  }
+}
+@media (max-width: 640px) {
+  header {
+    background: var(--night);
+  }
+  .hero,
+  .journey {
+    background-color: var(--night);
+    background-size: auto 52%;
+    background-position: 72% 100%;
+  }
+  .hero:before {
+    background: linear-gradient(var(--night) 46%, rgba(10, 53, 32, 0) 64%);
+  }
+  nav {
+    background: #fff !important;
+  }
+  header nav a {
+    color: var(--grey400);
+  }
+  header nav .here {
+    color: var(--blue);
+  }
+  header nav .here:after {
+    display: none;
+  }
+}
+@media (min-width: 480px) and (max-width: 640px) {
+  .hero,
+  .journey {
+    background-size: 100% auto;
+    background-position: right bottom;
+  }
+  .hero:before {
+    background: linear-gradient(var(--night) 38%, rgba(10, 53, 32, 0) 60%);
+  }
+}

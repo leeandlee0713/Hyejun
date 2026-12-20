@@ -353,7 +353,7 @@ function hero() {
   const start = routeStart(),
     ongoing = db.recent != null || db.level != null;
   return `<div class="hero journey"><div class="copy">
- <div class="eyebrow">${I("book-open", 21)} Goal-to-Goal</div>
+ <div class="eyebrow">${ball} Goal-to-Goal</div>
  <h1>ABC부터 수능 영어까지</h1><p>7단계 210강 · 듣기부터 장문 독해까지</p>
  <div class="heroBtns">${go(ongoing && start ? "lesson/" + start.id : "lesson/33", ongoing && start ? "이어서 학습하기" : "첫 수업 시작하기" + "", "primary")}${go("test", I("scan-line", 17) + "내 레벨 찾기", "outline")}</div>
  ${ongoing && start ? "<small>다음 수업 · " + school[start.l] + " / " + start.t + "</small>" : ""}
