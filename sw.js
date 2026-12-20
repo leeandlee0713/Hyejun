@@ -1,5 +1,5 @@
 const prefix = "hyejun-english-",
-  cacheName = prefix + "4.0.0";
+  cacheName = prefix + "4.1.0";
 const base = [
   "./",
   "index.html",
@@ -9,6 +9,7 @@ const base = [
   "exam.js",
   "lessons.js",
   "football.js",
+  "news.js",
   "manifest.webmanifest",
   ...[
     "brand.svg",
@@ -21,6 +22,7 @@ const base = [
     "course1.svg",
     "course2.svg",
     "course3.svg",
+    ...Array.from({ length: 10 }, (_, i) => "news/news" + (i + 1) + ".svg"),
   ].map((n) => "assets/" + n),
 ];
 self.addEventListener("install", (event) =>
