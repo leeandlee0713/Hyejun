@@ -3021,3 +3021,122 @@ footer {
 .row.bottom .outline {
   background: #fff !important;
 }
+
+/* Football news reading */
+.foottabs {
+  margin: 4px 0 18px;
+}
+.newsgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.newscard {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.newscard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 27, 55, 0.08);
+}
+.newscard img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+.newscard > div {
+  padding: 18px 20px 22px;
+}
+.newscard h3 {
+  font-size: 18px;
+  line-height: 1.4;
+  margin: 6px 0 8px;
+}
+.newscard p {
+  font-size: 14px;
+  line-height: 1.55;
+  font-weight: 500;
+}
+.newsmeta {
+  font-size: 13px;
+  color: var(--grey600);
+}
+.newsmeta b {
+  color: var(--blue);
+}
+.article h1 {
+  margin: 8px 0 10px;
+  font-size: 28px;
+}
+.article .deck {
+  font-size: 17px;
+  color: var(--grey700);
+  font-weight: 500;
+}
+.newsart {
+  width: 100%;
+  border-radius: 18px;
+  margin: 22px 0 16px;
+  display: block;
+}
+.articletools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.articletools > .audio {
+  width: auto;
+  padding: 0 16px;
+  height: 42px;
+  border-radius: 999px;
+  gap: 6px;
+  font-size: 14px;
+}
+.articletools .outline {
+  margin-left: auto;
+}
+.para {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px 0;
+}
+.para + .para {
+  border-top: 1px solid var(--grey100);
+}
+.para > div {
+  flex: 1;
+}
+.para .en {
+  color: var(--grey900);
+  font-size: 18px;
+  line-height: 1.75;
+  font-weight: 500;
+}
+.para .ko {
+  margin-top: 8px;
+  font-size: 15px;
+}
+.article .lessonWords {
+  margin-top: 24px;
+}
+@media (max-width: 640px) {
+  .article h1 {
+    font-size: 23px;
+  }
+  .para .en {
+    font-size: 16.5px;
+  }
+  .articletools .outline {
+    margin-left: 0;
+  }
+}

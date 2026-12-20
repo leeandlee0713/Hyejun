@@ -259,7 +259,9 @@ function shell() {
         : "course"
       : ["stage", "exam", "play"].includes(route)
         ? "course"
-        : route;
+        : route === "news"
+          ? "football"
+          : route;
   $("#header").innerHTML =
     `<div class="wrap bar">${logo}<nav>${tabs.map(([k, name, ico]) => go(k, `<i>${ico === "ball" ? ball : I(ico)}</i>${name}`, r === k ? "here" : "")).join("")}</nav>${go("me", I("chart-no-axes-column", 19) + "내 학습", "account " + (r === "me" ? "here" : ""))}</div>`;
   $("#footer").innerHTML =
@@ -373,7 +375,7 @@ function home() {
  <section class="shortcuts">${go("play", art(0) + "<span><b>그림으로 듣기</b><small>글자를 몰라도 시작해요</small></span>" + I("chevron-right", 19), "shortcut c0")}
  ${go("words/0", art(1) + "<span><b>기본 어휘 3,000</b><small>하루 20개씩 150일</small></span>" + I("chevron-right", 19), "shortcut c1")}
  ${go("exam", art(2) + "<span><b>수능 문제은행</b><small>45문항씩 3회 · 유형 연습</small></span>" + I("chevron-right", 19), "shortcut c2")}
- ${go("football", art(3) + "<span><b>축구 영어</b><small>회화 " + unitList(3).length + "강 · 현장 어휘 135</small></span>" + I("chevron-right", 19), "shortcut c3")}</section>
+ ${go("football", art(3) + "<span><b>축구 영어</b><small>회화 " + unitList(3).length + "강 · 기사 " + news.length + "편 · 어휘 135</small></span>" + I("chevron-right", 19), "shortcut c3")}</section>
  <section class="columns"><article class="panel" id="daily">${daily()}</article><article class="panel"><div class="row"><h2>이번 주 학습</h2>${link("me", "기록 보기")}</div>${week()}${resume()}</article></section>
  <section class="panel"><div class="row"><h2>나의 추천 단어</h2>${link("words/" + vocabTarget[selectedLevel()], "단어장 보기")}</div>${dayWords.slice(0, 4).map(wordRow).join("")}</section>`;
 }
@@ -537,6 +539,7 @@ function catalog(c) {
       "축구 영어",
       go("words/3", "축구 단어장 " + I("arrow-right", 17), "outline"),
     ) +
+    footTabs("football") +
     `<section class="panel catalog c3" data-accent="uk"><div class="ctop">${art(3)}<div><h2>영국 훈련장부터 생활까지</h2><p>음성은 영국식 영어로 재생돼요. · ${count(arr)} / ${arr.length}강 완료</p></div></div>
  <div class="tools">${btn("ftest", I("scan-line", 16) + (db.flevel != null ? "축구 레벨 테스트 · 최근 " + db.flevel + "/10" : "축구 레벨 테스트 10문항"), "outline")}${speedBar()}</div>
  ${tracks
@@ -545,6 +548,41 @@ function catalog(c) {
      return `<h3 class="track">${String(t + 1).padStart(2, "0")} ${name}<small>${count(list)} / ${list.length}</small></h3>${list.map(item).join("")}`;
    })
    .join("")}</section>`;
+}
+const footTabs = (on) =>
+  `<div class="tabs foottabs">${[
+    ["football", "회화 수업", unitList(3).length + "강"],
+    ["news", "기사 읽기", news.length + "편"],
+    ["words/3", "축구 단어장", "135"],
+  ]
+    .map(([to, name, n]) => go(to, name + " <small>" + n + "</small>", on === to ? "on" : ""))
+    .join("")}</div>`;
+const newsDone = () => db.news || [];
+function newsList() {
+  root.innerHTML =
+    heading("축구 영어", "축구 영어 기사 읽기") +
+    footTabs("news") +
+    `<p class="fine guide">영국 축구 매체의 기사 형식(경기 결과, 전술 분석, 이적, 부상, 기자회견)을 참고해 이 사이트에서 직접 쓴 연습용 기사예요. 구단과 선수는 모두 가상이며 실제 사건이 아닙니다. 음성은 영국식 영어로 재생돼요.</p>
+ <div class="newsgrid">${news
+   .map(
+     (a, i) =>
+       `<a class="panel newscard" href="#news/${i}"><img src="assets/news/${a.art}.svg" alt="" loading="lazy"><div><p class="newsmeta"><b>${a.cat}</b> · ${a.level}${newsDone().includes(i) ? ' · <span class="passed">완료</span>' : ""}</p><h3 lang="en">${a.title}</h3><p lang="en">${a.deck}</p></div></a>`,
+   )
+   .join("")}</div>`;
+}
+function newsPage(i) {
+  const a = news[i];
+  db.lastNews = i;
+  save();
+  const all = a.paragraphs.map((p) => p[0]).join(" ");
+  root.innerHTML = `<div class="narrow"><div class="crumb">${go("news", I("arrow-left", 17) + "기사 읽기")} · ${i + 1} / ${news.length}</div>
+ <article class="panel article" data-accent="uk"><p class="newsmeta"><b>${a.cat}</b> · ${a.level}</p><h1 lang="en">${a.title}</h1><p class="deck" lang="en">${a.deck}</p>
+ <img class="newsart" src="assets/news/${a.art}.svg" alt="${a.cat} 일러스트">
+ <div class="articletools">${speak(all, 20, " 기사 전체 듣기")}${speedBar()}${btn("newsKo", "해석 보기", "outline")}</div>
+ ${a.paragraphs.map(([en, ko]) => `<div class="para"><div><p lang="en" class="en">${en}</p><p class="ko" hidden>${ko}</p></div>${speak(en, 18)}</div>`).join("")}
+ <div class="lessonWords"><h3>핵심 표현</h3>${a.key.map(([en, ko]) => `<div class="wordrow"><div class="whead"><strong lang="en">${en}</strong></div>${speak(en, 18)}<span>${ko}</span></div>`).join("")}</div>
+ <div class="row">${btn("newsQuiz", "확인 문제 " + a.quiz.length + "개 풀기 " + I("arrow-right", 18), "primary", i)}</div></article>
+ <div class="row bottom">${i ? go("news/" + (i - 1), I("arrow-left", 17) + "이전 기사") : ""}${go("news", "기사 목록")}${i < news.length - 1 ? go("news/" + (i + 1), "다음 기사" + I("arrow-right", 17)) : ""}</div></div>`;
 }
 function alphabet() {
   return (
@@ -1219,6 +1257,7 @@ function question() {
     test: "내 레벨 찾기",
     words: "단어 시험",
     lesson: "확인 문제",
+    news: "기사 확인 문제",
     review: "다시 풀기",
     ftest: "축구 레벨 테스트",
   }[type];
@@ -1319,6 +1358,15 @@ function result() {
       scores.map((v, i) => sign(i) + "　" + v + "/3").join("　 ") +
       "</p>";
     action = go("stage/" + l, "추천 단계 열기", "primary wide");
+  } else if (type === "news") {
+    if (n === arr.length && !newsDone().includes(u)) db.news = [...newsDone(), u];
+    t = n === arr.length ? "기사를 완료했어요!" : "기사를 다시 읽고 도전해 보세요.";
+    action =
+      n === arr.length && u < news.length - 1
+        ? go("news/" + (u + 1), "다음 기사 " + I("arrow-right", 17), "primary wide")
+        : n === arr.length
+          ? go("news", "기사 목록", "primary wide")
+          : btn("newsQuiz", "다시 풀기", "primary wide", u);
   } else if (type === "lesson") {
     if (n === arr.length) {
       mark("done", u.id, true);
@@ -1474,6 +1522,8 @@ function render() {
   shell();
   if (route === "lesson" && units[param]) lesson(units[param]);
   else if (route === "football") catalog(3);
+  else if (route === "news")
+    param !== "" && news[param] ? newsPage(+param) : newsList();
   else if (route === "stage")
     curriculum(param !== "" && +param < 7 ? +param : -1);
   else if (route === "play") playPage();
@@ -1695,6 +1745,19 @@ document.addEventListener("click", (e) => {
     case "placement":
       begin("test", placement);
       break;
+    case "newsQuiz":
+      begin(
+        "news",
+        news[id].quiz.map((q) => [...q]),
+        id,
+      );
+      break;
+    case "newsKo": {
+      let show = b.textContent === "해석 보기";
+      root.querySelectorAll(".para .ko").forEach((k) => (k.hidden = !show));
+      b.textContent = show ? "해석 숨기기" : "해석 보기";
+      break;
+    }
     case "ftest":
       begin("ftest", footballPlacement);
       break;
