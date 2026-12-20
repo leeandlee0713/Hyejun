@@ -37,6 +37,8 @@
 
 ## 오픈 소스
 
+듣기 55문항에는 직접 쓴 대본에 맞춰 [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)과 [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx)로 합성한 영어 음성을 사용합니다. 각 회차의 마지막 두 문항은 같은 담화를 공유하여 음성 파일은 52개입니다. 문제은행에서 ‘듣기 전체 오프라인 저장’을 누르면 이 브라우저에 음성이 저장됩니다.
+
 [Manrope](assets/licenses/manrope.txt)와 [Noto Sans KR](assets/licenses/noto.txt) 글꼴, [Lucide](assets/licenses/lucide.txt) 아이콘을 사용합니다.
 
 ## 자료와 범위

@@ -1,10 +1,24 @@
 // Run from the repository root with node --test tools/content.test.cjs
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { readFileSync } = require("node:fs");
+const { readFileSync, statSync } = require("node:fs");
 const { join } = require("node:path");
 const { words, topics } = require("../words");
 const { units } = require("../lessons");
+test("Listening passages have audio files, including shared scripts", () => {
+  const clips = new Set();
+  bank.forEach((q, i) => {
+    if (!q.listen || clips.has(q.passage)) return;
+    clips.add(q.passage);
+    const f = join(
+      __dirname,
+      "../audio",
+      "listen-" + String(i).padStart(3, "0") + ".mp3",
+    );
+    assert.ok(statSync(f).size > 10000);
+  });
+  assert.equal(clips.size, 52);
+});
 const bank = require("node:vm").runInNewContext(
   readFileSync(join(__dirname, "../exam.js"), "utf8") + "\nexam",
 );
