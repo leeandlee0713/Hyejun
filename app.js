@@ -305,7 +305,7 @@ const order = [
   [63, 64, 65, 66, 67, 15, 16, 17, 68],
   [18, 19, 20, 69, 70, 71, 72, 73, 74],
 ];
-for (const u of units.slice(75)) order[u.l].push(u.id);
+for (const u of units.slice(75)) if (u.c !== 3) order[u.l].push(u.id);
 const paths = order.map((ids) => ids.map((i) => units[i])),
   general = paths.flat();
 const listFor = (u) => (u.c === 3 ? unitList(3) : paths[u.l]);
