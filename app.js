@@ -76,6 +76,14 @@ const shuffle = (arr) => {
   }
   return arr;
 };
+const rates = [
+  ["느리게", 0.72],
+  ["보통", 0.9],
+  ["경기 속도", 1.08],
+];
+let warnedUK = false;
+const speedBar = () =>
+  `<div class="speed" role="group" aria-label="음성 속도"><small>${I("volume-2", 15)}속도</small>${rates.map(([name], i) => `<button data-act="rate" data-id="${i}" aria-pressed="${(db.rate ?? 1) === i}">${name}</button>`).join("")}</div>`;
 // Linked listening items share a single recording of their common passage.
 const recordings = new Map();
 exam.forEach((q, index) => {
@@ -128,10 +136,17 @@ function sayText(btn) {
     toast("이 기기에서는 음성 재생을 지원하지 않아요.");
     return;
   }
-  const voices = speechSynthesis
-    .getVoices()
-    .filter((v) => /^en[-_]/i.test(v.lang))
-    .sort((a, b) => Number(b.localService) - Number(a.localService));
+  const uk = !!(btn.dataset.uk || btn.closest("[data-accent=uk]")),
+    english = speechSynthesis
+      .getVoices()
+      .filter((v) => /^en[-_]/i.test(v.lang))
+      .sort((a, b) => Number(b.localService) - Number(a.localService)),
+    british = english.filter((v) => /^en[-_]gb/i.test(v.lang)),
+    voices = uk && british.length ? british : english;
+  if (uk && english.length && !british.length && !warnedUK) {
+    warnedUK = true;
+    toast("이 기기에는 영국 영어 음성이 없어 다른 영어 음성으로 들려줘요.");
+  }
   const parts = decodeURIComponent(btn.dataset.say)
     .split(/\s+\/\s+|(?<=[?!.])\s+/)
     .flatMap((s, i) => (s.trim() ? [{ s, i }] : []));
@@ -147,8 +162,8 @@ function sayText(btn) {
       return;
     }
     const line = new SpeechSynthesisUtterance(part.s);
-    line.lang = "en-US";
-    line.rate = Number(btn.dataset.speed || 0.9);
+    line.lang = uk ? "en-GB" : "en-US";
+    line.rate = Number(btn.dataset.speed || rates[db.rate ?? 1][1]);
     const dialog = decodeURIComponent(btn.dataset.say).includes(" / ");
     const index = dialog
       ? decodeURIComponent(btn.dataset.say)
@@ -211,8 +226,8 @@ async function downloadListening() {
   }
 }
 
-const speak = (t, s = 20, label = "") =>
-  `<button class="audio" aria-label="영어 듣기 ${t}" data-say="${encodeURIComponent(t)}">${I("volume-2", s)}${label}</button>`;
+const speak = (t, s = 20, label = "", uk = false) =>
+  `<button class="audio" aria-label="영어 듣기 ${t}" data-say="${encodeURIComponent(t)}"${uk ? ' data-uk="1"' : ""}>${I("volume-2", s)}${label}</button>`;
 const btn = (a, t, cls = "", id = "") =>
   `<button class="${cls}" data-act="${a}" data-id="${id}">${t}</button>`;
 const go = (to, t, cls = "") => `<a href="#${to}" class="${cls}">${t}</a>`;
@@ -224,7 +239,8 @@ const logo = go(
 const link = (target, title) =>
   go(target, title + I("chevron-right", 17), "link");
 const art = (i) => `<img class="art" src="assets/course${i}.svg" alt="">`;
-const unitList = (c) => units.filter((u) => u.c === c);
+const unitList = (c) =>
+  c === 3 ? footballOrder : units.filter((u) => u.c === c);
 const heading = (s, t, info = "") =>
   `<div class="pagehead"><div><div class="crumb">${go("home", "홈")} ${I("chevron-right", 14)} ${s}</div><h1>${t}</h1></div>${info}</div>`;
 const count = (arr) => arr.filter((u) => has("done", u.id)).length;
@@ -289,7 +305,7 @@ const order = [
   [63, 64, 65, 66, 67, 15, 16, 17, 68],
   [18, 19, 20, 69, 70, 71, 72, 73, 74],
 ];
-for (const u of units.slice(75)) order[u.l].push(u.id);
+for (const u of units.slice(75)) if (u.c !== 3) order[u.l].push(u.id);
 const paths = order.map((ids) => ids.map((i) => units[i])),
   general = paths.flat();
 const listFor = (u) => (u.c === 3 ? unitList(3) : paths[u.l]);
@@ -357,7 +373,7 @@ function home() {
  <section class="shortcuts">${go("play", art(0) + "<span><b>그림으로 듣기</b><small>글자를 몰라도 시작해요</small></span>" + I("chevron-right", 19), "shortcut c0")}
  ${go("words/0", art(1) + "<span><b>기본 어휘 3,000</b><small>하루 20개씩 150일</small></span>" + I("chevron-right", 19), "shortcut c1")}
  ${go("exam", art(2) + "<span><b>수능 문제은행</b><small>45문항씩 3회 · 유형 연습</small></span>" + I("chevron-right", 19), "shortcut c2")}
- ${go("football", art(3) + "<span><b>축구 영어</b><small>회화 12강 · 현장 어휘 135</small></span>" + I("chevron-right", 19), "shortcut c3")}</section>
+ ${go("football", art(3) + "<span><b>축구 영어</b><small>회화 " + unitList(3).length + "강 · 현장 어휘 135</small></span>" + I("chevron-right", 19), "shortcut c3")}</section>
  <section class="columns"><article class="panel" id="daily">${daily()}</article><article class="panel"><div class="row"><h2>이번 주 학습</h2>${link("me", "기록 보기")}</div>${week()}${resume()}</article></section>
  <section class="panel"><div class="row"><h2>나의 추천 단어</h2>${link("words/" + vocabTarget[selectedLevel()], "단어장 보기")}</div>${dayWords.slice(0, 4).map(wordRow).join("")}</section>`;
 }
@@ -521,7 +537,14 @@ function catalog(c) {
       "축구 영어",
       go("words/3", "축구 단어장 " + I("arrow-right", 17), "outline"),
     ) +
-    `<section class="panel catalog c3"><div class="ctop">${art(3)}<div><h2>훈련부터 전술 미팅까지</h2><p>일반 영어와 별도로 학습해요. · ${count(arr)} / 12강 완료</p></div></div>${arr.map(item).join("")}</section>`;
+    `<section class="panel catalog c3" data-accent="uk"><div class="ctop">${art(3)}<div><h2>영국 훈련장부터 생활까지</h2><p>음성은 영국식 영어로 재생돼요. · ${count(arr)} / ${arr.length}강 완료</p></div></div>
+ <div class="tools">${btn("ftest", I("scan-line", 16) + (db.flevel != null ? "축구 레벨 테스트 · 최근 " + db.flevel + "/10" : "축구 레벨 테스트 10문항"), "outline")}${speedBar()}</div>
+ ${tracks
+   .map((name, t) => {
+     const list = arr.filter((u) => u.track === t);
+     return `<h3 class="track">${String(t + 1).padStart(2, "0")} ${name}<small>${count(list)} / ${list.length}</small></h3>${list.map(item).join("")}`;
+   })
+   .join("")}</section>`;
 }
 function alphabet() {
   return (
@@ -634,17 +657,19 @@ function lesson(u) {
   save();
   let list = listFor(u),
     idx = list.indexOf(u),
-    read = u.c === 2;
+    read = u.c === 2,
+    lines = [
+      [u.a, u.ak],
+      [u.b, u.bk],
+      ...(u.more || []),
+    ];
   root.innerHTML = `<div class="narrow"><div class="crumb">${go(backFor(u), I("arrow-left", 17) + titles(u))} · ${idx + 1} / ${list.length}강</div>
  <div class="row top"><h1>${u.t}</h1><b class="leveltag">${u.c === 3 ? "Lv." + u.l + " " + levels[u.l] : u.l + 1 + "단계"}</b></div>
- <article class="panel lesson c${u.c} ${u.size ? "longread" : ""}"><h2>${I("headphones")}${u.kind?.includes("문법") ? u.kind : read ? "지문 읽고 듣기" : "듣고 따라 말하기"}${btn("translate", u.size ? "요약 보기" : "해석 숨기기", "outline")}</h2>
- ${[
-   [u.a, u.ak],
-   [u.b, u.bk],
- ]
+ <article class="panel lesson c${u.c} ${u.size ? "longread" : ""}"${u.c === 3 ? ' data-accent="uk"' : ""}><h2>${I("headphones")}${u.kind?.includes("문법") ? u.kind : read ? "지문 읽고 듣기" : "듣고 따라 말하기"}<span class="htools">${u.c === 3 ? btn("hideEn", "영어 가리기", "outline") : ""}${btn("translate", u.size ? "요약 보기" : "해석 숨기기", "outline")}</span></h2>
+ ${u.c === 3 ? speedBar() : ""}${lines
    .map(
      ([e, k], i) =>
-       `<div class="line"><b>${read ? i + 1 : "AB"[i]}</b><div><strong lang="en">${e}</strong><p class="ko" ${u.size ? "hidden" : ""}>${k}</p></div>${e.includes("____") ? "" : speak(e, 22)}</div>`,
+       `<div class="line"><b>${read ? i + 1 : "AB"[i % 2]}</b><div><strong lang="en" class="en">${e}</strong><p class="ko" ${u.size ? "hidden" : ""}>${k}</p></div>${e.includes("____") ? "" : speak(e, 22)}</div>`,
    )
    .join("")}
  ${u.id === 0 ? alphabet() : ""}<div class="tip"><h3>${I("lightbulb", 20)} 학습 포인트</h3><p>${u.n}</p></div>
@@ -749,7 +774,7 @@ const gradeText = [
   "글자를 모르더라도 그림으로 익힐 수 있는 40개를 골랐어요. 일반 영어에서 뽑은 단어로 암기 기록을 공유해요.",
 ];
 const wordRow = (w) =>
-  `<div class="wordrow" data-word="${w.id}"><button class="whead" data-act="example" data-id="${w.id}" aria-label="${w.en} 예문 보기"><strong lang="en">${filter === "5" && route === "words" ? pictures[w.en] + " " : ""}${w.en}</strong>${w.also.length ? "<small>관련 표기 · " + w.also.join(" / ") + "</small>" : ""}</button>${speak(w.spoken, 18)}<span>${w.ko}</span><small class="grade">${w.band === 3 ? sets[w.g] : scopes[w.band] + " · " + w.day + "일차"}</small>${btn("star", I("bookmark", 19), has("saved", w.id) ? "kept" : "", w.id)}</div>`;
+  `<div class="wordrow" data-word="${w.id}"><button class="whead" data-act="example" data-id="${w.id}" aria-label="${w.en} 예문 보기"><strong lang="en">${filter === "5" && route === "words" ? pictures[w.en] + " " : ""}${w.en}</strong>${w.also.length ? "<small>관련 표기 · " + w.also.join(" / ") + "</small>" : ""}</button>${speak(w.spoken, 18, "", w.c === 3)}<span>${w.ko}</span><small class="grade">${w.band === 3 ? sets[w.g] : scopes[w.band] + " · " + w.day + "일차"}</small>${btn("star", I("bookmark", 19), has("saved", w.id) ? "kept" : "", w.id)}</div>`;
 const options = (arr, cur) =>
   arr
     .map(
@@ -1175,7 +1200,7 @@ function drawCard() {
   }
   popup(
     scopes[w.band] + " · " + (card.idx + 1) + " / " + card.arr.length,
-    `<div class="flash"><button data-act="reveal" aria-label="${w.en} 예문 보기"><strong lang="en">${w.en}</strong></button>${speak(w.spoken, 24)}<div>${card.flip ? w.ko : btn("flip", "뜻 확인하기", "outline")}</div></div><details id="cardExample"><summary>예문 보기</summary>${sampleHTML(w)}</details><div class="row">${btn("unlearn", "다시 공부", "outline")}${btn("learn", "외웠어요 " + I("check", 18), "primary")}</div>`,
+    `<div class="flash"><button data-act="reveal" aria-label="${w.en} 예문 보기"><strong lang="en">${w.en}</strong></button>${speak(w.spoken, 24, "", w.c === 3)}<div>${card.flip ? w.ko : btn("flip", "뜻 확인하기", "outline")}</div></div><details id="cardExample"><summary>예문 보기</summary>${sampleHTML(w)}</details><div class="row">${btn("unlearn", "다시 공부", "outline")}${btn("learn", "외웠어요 " + I("check", 18), "primary")}</div>`,
   );
 }
 function testPage() {
@@ -1195,6 +1220,7 @@ function question() {
     words: "단어 시험",
     lesson: "확인 문제",
     review: "다시 풀기",
+    ftest: "축구 레벨 테스트",
   }[type];
   popup(
     title + " · " + (i + 1) + " / " + arr.length,
@@ -1204,7 +1230,7 @@ function question() {
       .map((a) => btn("answer", a, "option", a === y ? 1 : 0))
       .join(
         "",
-      )}${type === "test" ? btn("answer", "잘 모르겠어요", "option", 2) : ""}</div><div id="feedback" aria-live="polite"></div>`,
+      )}${type === "test" || type === "ftest" ? btn("answer", "잘 모르겠어요", "option", 2) : ""}</div><div id="feedback" aria-live="polite"></div>`,
   );
 }
 function chooseAnswer(el, id) {
@@ -1259,6 +1285,19 @@ function result() {
     popup(
       school[u] + " 단계 점검",
       `<div class="finish"><strong>${n} / ${arr.length}</strong><h2>${weak.length ? "복습할 수업" : "모두 맞혔어요!"}</h2><p>점검은 수업 첫 문제로 복습하며 수업 완료 기록과 구분됩니다.</p>${weak.map(item).join("")}</div>${weak.length ? btn("close", "수업 목록", "outline wide") : go(u === 6 ? "exam" : "stage/" + (u + 1), u === 6 ? "수능 문제은행" : "다음 단계", "primary wide")}`,
+    );
+    return;
+  }
+  if (type === "ftest") {
+    db.flevel = n;
+    save(true);
+    const band = n < 4 ? [0, 1] : n < 8 ? [2, 3] : [4, 6],
+      name = n < 4 ? "초급" : n < 8 ? "중급" : "상급",
+      pick = unitList(3).filter((v) => v.l >= band[0] && v.l <= band[1]),
+      start = pick.find((v) => !has("done", v.id)) || pick[0];
+    popup(
+      "축구 레벨 테스트",
+      `<div class="finish"><strong>${n} / 10</strong><h2>추천 · ${name} 수업부터</h2><p>${name} 수업 ${pick.length}개가 있어요. 트랙 순서와 관계없이 원하는 수업을 열 수 있어요.</p>${pick.slice(0, 6).map(item).join("")}</div>${go("lesson/" + start.id, "추천 수업 시작 " + I("arrow-right", 17), "primary wide")}`,
     );
     return;
   }
@@ -1656,6 +1695,23 @@ document.addEventListener("click", (e) => {
     case "placement":
       begin("test", placement);
       break;
+    case "ftest":
+      begin("ftest", footballPlacement);
+      break;
+    case "rate":
+      db.rate = id;
+      save();
+      document
+        .querySelectorAll("[data-act=rate]")
+        .forEach((e) => e.setAttribute("aria-pressed", +e.dataset.id === id));
+      toast("음성 속도 · " + rates[id][0]);
+      break;
+    case "hideEn": {
+      let show = b.textContent === "영어 보기";
+      root.querySelectorAll(".line .en").forEach((k) => (k.hidden = !show));
+      b.textContent = show ? "영어 가리기" : "영어 보기";
+      break;
+    }
     case "review":
       begin(
         "review",
@@ -1694,6 +1750,10 @@ modal.addEventListener("close", () => {
     window.scrollTo(0, y);
   }
   if (route === "me" && !mock) me();
+  if (route === "football" && qu?.type === "ftest") {
+    catalog(3);
+    qu = null;
+  }
   if (qu?.type === "stage" && ["course", "stage"].includes(route)) {
     curriculum(route === "stage" && param !== "" && +param < 7 ? +param : -1);
     qu = null;

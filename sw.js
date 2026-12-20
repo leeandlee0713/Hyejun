@@ -1,5 +1,5 @@
 const prefix = "hyejun-english-",
-  cacheName = prefix + "3.1.0";
+  cacheName = prefix + "4.0.0";
 const base = [
   "./",
   "index.html",
@@ -8,6 +8,7 @@ const base = [
   "words.js",
   "exam.js",
   "lessons.js",
+  "football.js",
   "manifest.webmanifest",
   ...[
     "brand.svg",
@@ -15,8 +16,7 @@ const base = [
     "icon192.png",
     "icon512.png",
     "icons.js",
-    "noto.woff2",
-    "manrope.woff2",
+    "pretendard.woff2",
     "course0.svg",
     "course1.svg",
     "course2.svg",

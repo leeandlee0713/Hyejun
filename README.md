@@ -30,6 +30,7 @@
 
 설치 과정 없이 정적 파일을 제공합니다. 로컬 테스트에는 저장소 폴더에서 `python -m http.server 8000 --bind 127.0.0.1`을 실행하고 `http://127.0.0.1:8000/`을 여세요. GitHub Pages에서는 main 브랜치의 루트 디렉터리를 사용합니다.
 
+- football.js에 축구 코스 확장분(6개 트랙, 추가 회화 수업 26개, 축구 레벨 테스트 10문항)이 들어 있습니다. 기존 수업 배열 뒤에 덧붙이므로 기존 진도는 유지됩니다. 축구 수업과 축구 단어 음성은 영국 영어(en-GB)를 우선 사용합니다.
 - lessons.js에 수업과 진단 문항, words.js에 단어와 분류, exam.js에 전체 문제은행가 들어 있습니다. 기존 학습자의 진도 보존을 위해 수업과 단어의 배열 인덱스는 변경하지 마세요.
 - 게시 후 파일을 변경할 때는 sw.js의 캐시 버전을 올리세요. 책의 QR은 현재 사이트 주소 및 수업 순서에 맞춰져 있습니다.
 - 내 학습과 오답은 브라우저 로컬 저장소에만 남습니다. 기기를 바꾸거나 사이트 데이터를 삭제하면 이어서 볼 수 없습니다. 문장 연습장의 글은 저장하지 않습니다.
@@ -39,7 +40,7 @@
 
 듣기 55문항에는 직접 쓴 대본에 맞춰 [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)과 [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx)로 합성한 영어 음성을 사용합니다. 각 회차의 마지막 두 문항은 같은 담화를 공유하여 음성 파일은 52개입니다. 문제은행에서 ‘듣기 전체 오프라인 저장’을 누르면 이 브라우저에 음성이 저장됩니다.
 
-[Manrope](assets/licenses/manrope.txt)와 [Noto Sans KR](assets/licenses/noto.txt) 글꼴, [Lucide](assets/licenses/lucide.txt) 아이콘을 사용합니다.
+[Pretendard](assets/licenses/pretendard.txt) 글꼴(SIL OFL 1.1, 사이트 문자만 담은 부분 집합), [Lucide](assets/licenses/lucide.txt) 아이콘을 사용합니다.
 
 ## 자료와 범위
 
