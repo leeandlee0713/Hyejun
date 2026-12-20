@@ -2211,3 +2211,83 @@ summary {
 button:disabled {
   cursor: auto;
 }
+
+/* Football course: speed control, tracks, English-hidden mode, word examples */
+.htools {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+.lesson .htools .outline {
+  margin-left: 0;
+}
+.speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+}
+.lesson > .speed {
+  margin-top: 14px;
+}
+.speed small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px 0 6px;
+  color: var(--gray);
+  font-size: 13px;
+}
+.speed button {
+  border: 0;
+  background: none;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #365e56;
+  cursor: pointer;
+}
+.speed button[aria-pressed="true"] {
+  background: var(--accent, #00836a);
+  color: #fff;
+}
+.catalog .track {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 28px 0 4px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--line);
+  font-size: 17px;
+}
+.catalog .track small {
+  color: var(--gray);
+  font-size: 13px;
+  font-weight: 500;
+}
+.wordrow span em {
+  display: block;
+  margin-top: 3px;
+  font-style: normal;
+  font-size: 14px;
+  color: var(--gray);
+  line-height: 1.45;
+}
+.line .en[hidden] {
+  display: none;
+}
+@media (max-width: 640px) {
+  .htools {
+    gap: 6px;
+  }
+  .speed button {
+    padding: 7px 9px;
+  }
+  .wordrow span em {
+    font-size: 13px;
+  }
+}
