@@ -84,8 +84,23 @@ const rates = [
 let warnedUK = false;
 const speedBar = () =>
   `<div class="speed" role="group" aria-label="음성 속도"><small>${I("volume-2", 15)}속도</small>${rates.map(([name], i) => `<button data-act="rate" data-id="${i}" aria-pressed="${(db.rate ?? 1) === i}">${name}</button>`).join("")}</div>`;
+// Linked listening items share a single recording of their common passage.
+const recordings = new Map();
+exam.forEach((q, index) => {
+  if (q.listen && !recordings.has(q.passage))
+    recordings.set(
+      q.passage,
+      "./audio/listen-" + String(index).padStart(3, "0") + ".mp3",
+    );
+});
+let player = null;
 function silence() {
   voiceRun++;
+  if (player) {
+    player.onended = player.onerror = null;
+    player.pause();
+    player = null;
+  }
   if (active) {
     active.classList.remove("talk");
     active = null;
@@ -96,6 +111,27 @@ function say(btn) {
   const cur = active;
   silence();
   if (cur === btn) return;
+  const clip = recordings.get(decodeURIComponent(btn.dataset.say));
+  if (clip && typeof Audio === "function") {
+    active = btn;
+    btn.classList.add("talk");
+    const audio = (player = new Audio(clip));
+    audio.playbackRate = btn.dataset.speed ? 0.78 : 1;
+    audio.onended = () => {
+      if (player === audio) silence();
+    };
+    const fallback = () => {
+      if (player !== audio) return;
+      silence();
+      sayText(btn);
+    };
+    audio.onerror = fallback;
+    audio.play().catch(fallback);
+    return;
+  }
+  sayText(btn);
+}
+function sayText(btn) {
   if (!window.speechSynthesis) {
     toast("이 기기에서는 음성 재생을 지원하지 않아요.");
     return;
@@ -150,6 +186,45 @@ function say(btn) {
   playPart();
 }
 let voiceRun = 0;
+let downloading = false;
+async function downloadListening() {
+  if (downloading) return;
+  if (!window.caches || !navigator.serviceWorker?.controller) {
+    toast("오프라인 기능을 준비하고 있어요. 잠시 후 다시 시도해 주세요.");
+    return;
+  }
+  downloading = true;
+  const update = (label) => {
+    const button = $("[data-act=offlineAudio]");
+    if (button) {
+      button.disabled = downloading;
+      button.textContent = label;
+    }
+  };
+  let n = 0;
+  try {
+    const cache = await caches.open("goal-to-goal-listening-v1");
+    const queue = Array.from(recordings.values());
+    update("음성 저장 중");
+    async function next() {
+      while (queue.length) {
+        const clip = queue.shift();
+        if (!(await cache.match(clip))) await cache.add(clip);
+        update("음성 저장 중 · " + ++n + " / " + recordings.size);
+      }
+    }
+    const results = await Promise.allSettled([next(), next(), next()]);
+    if (results.some((r) => r.status === "rejected"))
+      throw new Error("Audio download incomplete");
+    downloading = false;
+    update("듣기 전체 저장 완료");
+    toast("이 기기에서 오프라인으로 들을 수 있어요.");
+  } catch {
+    downloading = false;
+    update("남은 음성 다시 저장");
+    toast("인터넷 연결과 기기 저장 공간을 확인해 주세요.");
+  }
+}
 
 const speak = (t, s = 20, label = "", uk = false) =>
   `<button class="audio" aria-label="영어 듣기 ${t}" data-say="${encodeURIComponent(t)}"${uk ? ' data-uk="1"' : ""}>${I("volume-2", s)}${label}</button>`;
@@ -934,7 +1009,8 @@ function examPage() {
       "모의고사 문제은행",
       go("stage/6", "수능 수업", "outline"),
     ) +
-    `<article class="panel bankIntro"><h2>회차마다 듣기 17문항 + 독해 28문항</h2><p>세 회차 모두 5지선다예요. 70분을 목표로 풀고 마지막에 답을 제출하면 해설이 열려요. 남은 문제는 이 기기에서 이어 풀 수 있어요.</p><p class="fine">직접 만든 연습 문제로, 실제 기출이나 등급 예측 자료가 아닙니다. 듣기는 기기 영어 음성을 사용합니다.</p>
+    `<article class="panel bankIntro"><h2>회차마다 듣기 17문항 + 독해 28문항</h2><p>세 회차 모두 5지선다예요. 70분을 목표로 풀고 마지막에 답을 제출하면 해설이 열려요. 남은 문제는 이 기기에서 이어 풀 수 있어요.</p><p class="fine">직접 만든 연습 문제로, 실제 기출이나 등급 예측 자료가 아닙니다. 듣기는 영어 합성 음성으로 제작했어요. 느리게 듣기와 대본도 제공해요.</p>
+ ${btn("offlineAudio", downloading ? "음성 저장 중" : "듣기 전체 오프라인 저장 · 약 6MB", "outline")}
  ${resume ? `<div class="resumeExam">${btn("resumeMock", bankLabel(resume.id) + " · " + (resume.i + 1) + "번 이어 풀기", "primary")}<small>한 회차만 저장해요. 다른 회차로 바꿀 때 먼저 확인해요.</small></div>` : ""}</article>
  <div class="papers">${[1, 2, 3].map(set).join("")}</div>
  <article class="panel bankDrill"><div class="row"><h2>유형별 연습</h2><small>총 ${exam.length}문항</small></div><p>회차와 미니 모의고사에 나온 문제, 추가 문법 33문항을 모았어요. 한 문제씩 바로 해설을 확인합니다.</p>
@@ -1463,6 +1539,9 @@ document.addEventListener("click", (e) => {
     case "reveal":
       $("#cardExample").open = !$("#cardExample").open;
       break;
+    case "offlineAudio":
+      downloadListening();
+      break;
     case "mock":
     case "retry":
       startMock(id, a === "retry");
@@ -1652,7 +1731,7 @@ document.addEventListener("click", (e) => {
     case "privacy":
       popup(
         "학습 기록 안내",
-        "<p>진도, 오답, 레벨과 저장한 단어는 이 브라우저에만 보관돼요. 다른 기기와 동기화되지 않으며 사이트 데이터를 지우면 기록이 사라져요.</p><p>영어 음성은 기기나 브라우저의 음성 서비스를 사용해요. 일부 음성은 인터넷이 필요합니다. 연습장에 개인정보를 쓰지 마세요.</p>",
+        "<p>진도, 오답, 레벨과 저장한 단어는 이 브라우저에만 보관돼요. 다른 기기와 동기화되지 않으며 사이트 데이터를 지우면 기록이 사라져요.</p><p>문제은행 듣기는 미리 만든 합성 음성을 사용합니다. 수업과 어휘, 음성 파일을 불러오지 못한 경우에는 기기나 브라우저의 음성 서비스를 사용해요. 일부 음성은 인터넷이 필요합니다. 연습장에 개인정보를 쓰지 마세요.</p>",
       );
       break;
     case "install":
