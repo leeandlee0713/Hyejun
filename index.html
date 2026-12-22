@@ -1,20 +1,81 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-view="home">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
-    />
-    <title>Goal-to-Goal · 유치원부터 수능 영어까지</title>
-    <meta
-      name="description"
-      content="유치원부터 고등학교 수능까지. 7단계 수업과 기본 어휘 3,000개. 영어를 듣고 말하고 퀴즈로 확인하세요. 축구 영어는 별도 코스에서 배워요."
-    />
-    <meta name="theme-color" content="#0a3520" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Goal-to-Goal 축구로 배우는 무료 영어</title>
+    <meta name="description" content="유치부부터 대학까지, 유소년 축구선수를 위한 무료 영어 훈련. 수능과 시험, 유럽 진출, 전부 다. 목표를 고르면 하루 10분 8주 커리큘럼이 나와요." />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://leeandlee0713.github.io/Hyejun/" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:title" content="Goal-to-Goal 축구로 배우는 무료 영어" />
+    <meta property="og:description" content="축구는 그대로, 영어는 하루 10분. 유치부부터 대학까지 목표에 맞춘 8주 커리큘럼" />
+    <meta property="og:image" content="https://leeandlee0713.github.io/Hyejun/assets/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./assets/brand.svg" />
     <link rel="apple-touch-icon" href="./assets/icon192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preload" href="./assets/pretendard.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      #intro {
+        display: none;
+      }
+      .opening #intro,
+      .landing #intro {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        overflow: hidden;
+        background: linear-gradient(#aeeccf, #dff5ea 46%, #17b56f 50%, #0f9f60);
+      }
+      .opening body {
+        overflow: hidden;
+      }
+      #intro canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #intro.ready {
+        background: none;
+      }
+      #skip {
+        position: absolute;
+        right: 16px;
+        top: calc(12px + env(safe-area-inset-top));
+        z-index: 2;
+        min-height: 44px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 22px;
+        background: rgba(12, 46, 30, 0.55);
+        color: #fff;
+        font: 600 15px/1 "Pretendard", sans-serif;
+        cursor: pointer;
+      }
+      .landing #skip {
+        display: none;
+      }
+    </style>
+    <script>
+      // 처음 들어왔을 때와 홈에서 새로고침했을 때만 첫 장면을 보여 준다
+      (function () {
+        var page = location.hash.slice(1).split(/[?/]/)[0];
+        if (page && page !== "home") return;
+        document.documentElement.classList.add("opening");
+        ["stage3d.js", "intro.js"].forEach(function (f) {
+          var s = document.createElement("script");
+          s.src = "./" + f;
+          s.async = false;
+          document.head.appendChild(s);
+        });
+      })();
+    </script>
     <link rel="stylesheet" href="./style.css" />
     <script src="./assets/icons.js" defer></script>
     <script src="./words.js" defer></script>
@@ -22,17 +83,95 @@
     <script src="./football.js" defer></script>
     <script src="./news.js" defer></script>
     <script src="./exam.js" defer></script>
+    <script src="./camp.js" defer></script>
+    <script src="./core.js" defer></script>
+    <script src="./plan.js" defer></script>
+    <script src="./shelf.js" defer></script>
+    <script src="./session.js" defer></script>
+    <script src="./home.js" defer></script>
+    <script src="./pages.js" defer></script>
     <script src="./app.js" defer></script>
   </head>
   <body>
+    <div id="intro"><button type="button" id="skip">건너뛰기</button></div>
     <header id="header"></header>
-    <main id="page"></main>
-    <footer id="footer"></footer>
+    <main id="page" tabindex="-1"></main>
+    <nav id="tabs" aria-label="하단 메뉴"></nav>
+    <footer id="footer" hidden></footer>
+    <div id="play" hidden role="region" aria-label="훈련"></div>
+    <dialog id="sheet" aria-labelledby="sheetT"></dialog>
     <div id="toast" role="status"></div>
-    <dialog id="pop"></dialog>
-    <noscript
-      >학습하려면 브라우저에서 자바스크립트를 켜 주세요.
-      <a href="./books/words.pdf">단어장 PDF</a></noscript
-    >
+    <noscript>훈련하려면 브라우저에서 자바스크립트를 켜 주세요. <a href="./books/words.pdf">단어장 PDF</a></noscript>
+    <script>
+      (function () {
+        var html = document.documentElement, box = document.getElementById("intro");
+        var started = false, show = null;
+        // 파일을 다 받지 못했으면 빈 화면 대신 다시 여는 버튼을 보여 준다
+        addEventListener("load", function () {
+          if (html.classList.contains("built")) return;
+          show ? show.finish() : end();
+          document.getElementById("page").innerHTML =
+            '<div class="wrap narrow"><section class="empty"><b>화면을 불러오지 못했어요</b><p>인터넷 연결을 확인하고 다시 열어 주세요</p><button type="button" class="btn l" onclick="location.reload()">다시 열기</button></section></div>';
+        });
+        if (!html.classList.contains("opening")) return box.remove();
+        // 장면이 나오는 동안 다른 화면으로 가면 바로 비켜 준다
+        addEventListener("hashchange", function () {
+          if (box.isConnected && !/^#?(home)?$/.test(location.hash)) show ? show.finish() : end();
+        });
+        function end() {
+          html.classList.remove("opening", "landing");
+          box.remove();
+        }
+        function start() {
+          if (started) return;
+          if (typeof Intro === "undefined") return end();
+          started = true;
+          var num = 10;
+          try {
+            num = JSON.parse(localStorage.getItem("hyejun.english.v1")).me.num || 10;
+          } catch (e) {}
+          try {
+            show = Intro.play({
+              root: box,
+              number: num,
+              ready: function () {
+                return html.classList.contains("built");
+              },
+              targets: function () {
+                var L = document.querySelector("#header .wordmark"), H = document.querySelector(".hero"), l = L && L.getBoundingClientRect(), h = H && H.getBoundingClientRect();
+                return {
+                  header: l && { x: l.left, base: l.top + (l.height * 32.4) / 33.2, w: l.width },
+                  hero: h && { x: h.left, y: h.top, w: h.width, h: h.height, r: parseFloat(getComputedStyle(H).borderTopLeftRadius) || 0 },
+                };
+              },
+              onReveal: function () {
+                html.classList.add("landing");
+                html.classList.remove("opening");
+              },
+              onDone: end,
+            });
+          } catch (e) {
+            end();
+          }
+        }
+        document.getElementById("skip").onclick = function () {
+          show ? show.skip() : end();
+        };
+        addEventListener("keydown", function key(e) {
+          if (!box.isConnected) return removeEventListener("keydown", key);
+          if (e.key === "Escape") document.getElementById("skip").click();
+        });
+        var last = document.head.querySelector('script[src$="intro.js"]');
+        if (typeof Intro !== "undefined") start();
+        else {
+          last.addEventListener("load", start);
+          last.addEventListener("error", end);
+        }
+        // 느린 연결에서 장면을 못 불러오면 홈을 바로 보여 준다
+        setTimeout(function () {
+          if (!started) end();
+        }, 6000);
+      })();
+    </script>
   </body>
 </html>

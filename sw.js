@@ -1,37 +1,22 @@
+// 파일을 하나라도 고치면 버전을 올린다. 한 버전의 파일을 모두 받은 뒤에 한꺼번에 바꾼다
 const prefix = "hyejun-english-",
-  cacheName = prefix + "4.2.0";
-const base = [
+  cacheName = prefix + "5.0.0";
+const list = (folder, names, ext = "") => names.split(" ").map((n) => folder + n + ext);
+const files = [
   "./",
-  "index.html",
-  "style.css",
-  "app.js",
-  "words.js",
-  "exam.js",
-  "lessons.js",
-  "football.js",
-  "news.js",
-  "manifest.webmanifest",
-  ...[
-    "brand.svg",
-    "pitch.svg",
-    "icon192.png",
-    "icon512.png",
-    "icons.js",
-    "pretendard.woff2",
-    "course0.svg",
-    "course1.svg",
-    "course2.svg",
-    "course3.svg",
-    ...Array.from({ length: 10 }, (_, i) => "news/news" + (i + 1) + ".svg"),
-  ].map((n) => "assets/" + n),
+  ...list("", "index.html style.css manifest.webmanifest"),
+  ...list("", "stage3d intro words lessons football news exam camp core plan shelf session home pages app", ".js"),
+  ...list("data/", "k e1 e2 m h u", ".js"),
+  ...list("assets/", "brand.svg icon192.png icon512.png icons.js pretendard.woff2"),
+  ...list("assets/3d/", "hero hero-m win duo stage-k stage-e stage-m stage-h stage-u", ".webp"),
+  ...list("assets/3d/i-", "all ball cards euro exam lesson library listen medal mock news report talk watch whistle", ".webp"),
+  ...list("assets/news/news", "1 2 3 4 5 6 7 8 9 10", ".webp"),
 ];
 self.addEventListener("install", (event) =>
   event.waitUntil(
     caches
       .open(cacheName)
-      .then((c) =>
-        c.addAll(base.map((url) => new Request(url, { cache: "reload" }))),
-      )
+      .then((c) => c.addAll(files.map((url) => new Request(url, { cache: "reload" }))))
       .then(() => self.skipWaiting()),
   ),
 );
@@ -39,17 +24,11 @@ self.addEventListener("activate", (event) =>
   event.waitUntil(
     caches
       .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((k) => k.startsWith(prefix) && k !== cacheName)
-            .map((k) => caches.delete(k)),
-        ),
-      )
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(prefix) && k !== cacheName).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   ),
 );
-// Some mobile media players request only part of a cached MP3.
+// 휴대폰의 재생기는 MP3를 조각으로 나눠 달라고 한다
 async function listeningResponse(req) {
   const cache = await caches.open("goal-to-goal-listening-v1");
   const stored = await cache.match(req.url);
@@ -60,9 +39,7 @@ async function listeningResponse(req) {
   if (!match) return stored;
   const bytes = await stored.blob();
   const start = Number(match[1]),
-    end = match[2]
-      ? Math.min(Number(match[2]), bytes.size - 1)
-      : bytes.size - 1;
+    end = match[2] ? Math.min(Number(match[2]), bytes.size - 1) : bytes.size - 1;
   if (start > end)
     return new Response(null, {
       status: 416,
@@ -80,16 +57,10 @@ async function listeningResponse(req) {
 }
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET" || !req.url.startsWith(self.registration.scope))
-    return;
+  if (req.method !== "GET" || !req.url.startsWith(self.registration.scope)) return;
   if (new URL(req.url).pathname.endsWith(".mp3")) {
     event.respondWith(listeningResponse(req).catch(() => fetch(req)));
     return;
   }
-  event.respondWith(
-    caches.open(cacheName).then(async (c) => {
-      let hit = await c.match(req, { ignoreSearch: true });
-      return hit || fetch(req);
-    }),
-  );
+  event.respondWith(caches.open(cacheName).then(async (c) => (await c.match(req, { ignoreSearch: true })) || fetch(req)));
 });
