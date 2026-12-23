@@ -578,6 +578,20 @@ function keepMock() {
     save();
   }
 }
+// 다른 창에서 같은 회차를 더 풀었으면 그 답으로 이어 가고, 제출했거나 다른 회차로 바꿨으면 닫는다
+function syncMock() {
+  const now = db.attempt, { i, answers } = M;
+  if (M.over || now === M) return;
+  if (now?.id !== M.id) {
+    M.over = true;
+    closeMock();
+    history.back();
+    return toast("다른 창에서 저장한 기록을 불러왔어요");
+  }
+  M = now;
+  M.stamp = Date.now();
+  if (M.i !== i || !same(M.answers, answers)) drawMock();
+}
 function drawMock() {
   silence();
   const { i, ids, answers, order } = M, q = exam[ids[i]], st = { listen: q.listen, x: { p: q.passage, k: "" }, q: q.q, label: `${i + 1}번 · ${q.type}`, opts: order[i], optEn: !/[가-힣]/.test(order[i][0]) };
@@ -684,6 +698,7 @@ function drawMockPick() {
   });
   setTrack($(".track", playEl), Object.keys(M.answers).length / M.ids.length);
   $(".pl-foot [data-act=mockSheet]", playEl).textContent = M.i < M.ids.length - 1 ? `답안지 ${Object.keys(M.answers).length}/${M.ids.length}` : $(".pl-foot [data-act=mockSheet]", playEl).textContent;
+  db.attempt = M;
   save(true);
 }
 

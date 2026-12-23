@@ -102,6 +102,36 @@ function moved() {
   root.focus({ preventScroll: true });
 }
 
+/* ---------- 창을 여러 개 열었을 때 ---------- */
+// 기록을 보여 주는 화면. 글을 쓰는 화면과 그리면서 저장하는 화면은 빼서, 쓰던 글이 지워지거나 두 창이 서로를 부르지 않게 한다
+const LIVE = ["home", "today", "plan", "me", "report", "review", "course", "stage", "exam"];
+// 다른 창이 저장한 기록을 따라간다. 훈련은 이어서 풀게 두고, 선수가 바뀌었으면 새 선수로 연다
+function follow() {
+  const ours = pull();
+  if (ours && M) syncMock(); // 보이지 않는 창도 시험 시간을 저장하니 답은 바로 맞춘다
+  if (document.hidden) return; // 화면은 돌아왔을 때 맞춘다
+  if (!ours) return reopen("today", "other");
+  if (!stale) return;
+  stale = false;
+  shell();
+  if (P && !P.over) P.onSync?.(P);
+  else if (!P && !M && LIVE.includes(route.name)) PAGES[route.name]();
+}
+// 선수가 바뀌면 화면을 통째로 새로 연다. by는 새로 연 뒤 누가 바꿨는지 알릴 때 쓴다
+let leaving = false;
+function reopen(to, by) {
+  if (leaving) return;
+  leaving = true;
+  history.replaceState({ by }, "", "#" + to);
+  location.reload();
+}
+
+// 선수가 여럿이면 화면을 떠날 때 지금 선수의 기록도 보관해 둔다. 예전 버전을 띄워 둔 창이 나중에 뛰는 자리를 덮어써도 되찾을 수 있다
+function leave() {
+  if (M) keepMock();
+  if (pull() && roster().length > 1 && !isEmpty(db)) park();
+}
+
 /* ---------- 누르기 ---------- */
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button, a, summary");
@@ -154,10 +184,17 @@ Object.assign(act, {
 /* ---------- 시작 ---------- */
 history.scrollRestoration = "manual";
 window.addEventListener("hashchange", moved);
-window.addEventListener("pagehide", () => M && keepMock());
-document.addEventListener("visibilitychange", () => document.hidden && silence());
+window.addEventListener("pagehide", leave);
+// 잠든 창은 storage 소식을 놓칠 수 있어 돌아왔을 때도 확인한다
+window.addEventListener("storage", (e) => (e.key === KEY || e.key === null) && follow());
+window.addEventListener("pageshow", (e) => e.persisted && follow());
+document.addEventListener("visibilitychange", () => (document.hidden ? (silence(), leave()) : follow()));
 render();
 document.documentElement.classList.add("built");
+if (history.state?.by) {
+  toast(`${history.state.by === "other" ? "다른 창에서 " : ""}${db.me ? db.me.num + "번" : "새"} 선수로 바꿨어요`);
+  history.replaceState(null, "");
+}
 if ("serviceWorker" in navigator) {
   const sw = navigator.serviceWorker, had = !!sw.controller;
   sw.addEventListener("controllerchange", () => (renewed = had));

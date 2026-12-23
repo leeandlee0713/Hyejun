@@ -19,39 +19,71 @@ function element() {
     querySelector: (s) => el.parts[s] || null,
     querySelectorAll: () => [],
     setAttribute() {}, getAttribute: () => null, removeAttribute() {}, addEventListener() {}, removeEventListener() {},
-    append() {}, remove() {}, focus() {}, closest: () => null, contains: () => false, scrollIntoView() {},
+    append() {}, remove() {}, focus() {}, click() {}, closest: () => null, contains: () => false, scrollIntoView() {},
     showModal() { el.open = true; }, close() { el.open = false; },
   };
   return el;
 }
-// saved: what is in localStorage before the page opens. hash: the address after #
-function boot({ saved, hash = "library" } = {}) {
-  const byId = {}, store = new Map(saved ? [["hyejun.english.v1", JSON.stringify(saved)]] : []);
+// One browser's localStorage. Every window opened on it shares it. steps: a copy after each change. room: writes left before it is full
+const ACTIVE = "hyejun.english.v1", KEPT = "g2g.player.", TEAM = "g2g.players";
+function device(store = {}) {
+  const d = {
+    store: new Map(Object.entries(store).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)])), steps: [], room: Infinity,
+    getItem: (k) => d.store.get(k) ?? null,
+    setItem(k, v) {
+      if (d.room-- <= 0) throw new Error("QuotaExceededError");
+      d.store.set(k, String(v));
+      d.steps.push(Object.fromEntries(d.store));
+    },
+    removeItem(k) {
+      if (d.store.delete(k)) d.steps.push(Object.fromEntries(d.store));
+    },
+    read: (k) => JSON.parse(d.store.get(k) ?? "null"),
+  };
+  return d;
+}
+// saved: the record in localStorage before the page opens. on: a device that other windows use too. hash: the address after #
+function boot({ saved, hash = "library", on = device(saved && { [ACTIVE]: saved }), state = null, calm = false } = {}) {
+  const byId = { "#sheet": element() }, heard = {}, hear = (type, f) => (heard[type] ??= []).push(f);
+  byId["#sheet"].parts[".sheet-in"] = element();
   const g = {
-    console, URLSearchParams, performance, setTimeout, clearTimeout, setInterval, clearInterval,
-    requestAnimationFrame: (f) => setTimeout(f, 0), matchMedia: () => ({ matches: false, addEventListener() {} }),
-    navigator: { userAgent: "test", onLine: true }, scrollTo() {}, scrollY: 0, addEventListener() {}, removeEventListener() {},
-    location: { hash: "#" + hash, href: "http://localhost/#" + hash, origin: "http://localhost", replace(to) { g.location.hash = to.slice(to.indexOf("#")); }, reload() {} },
-    history: { length: 1, scrollRestoration: "auto", replaceState() {}, pushState() {}, back() {} },
-    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
+    console, URLSearchParams, performance, setTimeout, clearTimeout, clearInterval,
+    setInterval: (f, ms) => setInterval(f, ms).unref(),
+    requestAnimationFrame: (f) => setTimeout(f, 0), matchMedia: () => ({ matches: calm, addEventListener() {} }),
+    navigator: { userAgent: "test", onLine: true }, scrollTo() {}, scrollY: 0, addEventListener: hear, removeEventListener() {},
+    location: { hash: "#" + hash, href: "http://localhost/#" + hash, origin: "http://localhost", replace(to) { g.location.hash = to.slice(to.indexOf("#")); }, reload() { app.reloads++; } },
+    history: { length: 1, scrollRestoration: "auto", state, replaceState(s, _, to) { g.history.state = s; if (to) g.location.hash = to; }, pushState() {}, back() {} },
+    localStorage: on,
+    Blob: class { constructor(parts) { this.text = parts.join(""); } }, URL: { createObjectURL: (b) => (app.file = b.text), revokeObjectURL() {} },
     MutationObserver: class { observe() {} disconnect() {} },
     document: {
-      title: "", hidden: false, body: element(), head: element(), documentElement: element(), createElement: element, addEventListener() {},
+      title: "", hidden: false, body: element(), head: element(), documentElement: element(), createElement: () => (app.made = element()), addEventListener: hear,
       querySelector: (s) => (byId[s] ??= element()), querySelectorAll: () => [],
     },
   };
   g.window = g;
   g.self = g;
   const ctx = vm.createContext(g);
+  const app = (code) => vm.runInContext(code, ctx);
+  Object.assign(app, { on, store: on.store, reloads: 0 });
   for (const f of levelFiles) {
     g.LEVELS ??= {};
     compiled.get(f).runInContext(ctx);
   }
   for (const f of pageScripts) compiled.get(f).runInContext(ctx);
-  const app = (code) => vm.runInContext(code, ctx);
   app.shown = () => byId["#page"].innerHTML;
-  app.store = store;
+  app.sheet = () => byId["#sheet"].innerHTML;
+  app.told = () => byId["#toast"]?.textContent || "";
   app.play = () => byId["#play"];
+  // Browsers tell the other windows about a change, but a sleeping window hears nothing until it is shown again
+  app.fire = (type, e = {}) => (heard[type] || []).forEach((f) => f(e));
+  app.hear = () => app.fire("storage", { key: ACTIVE });
+  app.show = (on) => {
+    g.document.hidden = !on;
+    app.fire("visibilitychange");
+  };
+  // What the person sees after this window reloads itself
+  app.reopened = () => boot({ on, hash: g.location.hash.slice(1), state: g.history.state });
   app.give = (name, value) => {
     g.given = value;
     app(`${name} = given`);
@@ -373,8 +405,360 @@ test("Records from earlier versions open unchanged", () => {
   assert.equal(now2.me, null);
 });
 
+/* ---------- Several players and several windows ---------- */
+// A player with something in every kind of record, so a lost part shows
+const veteran = {
+  done: [1, 2], retry: [4], checks: { 25: 2 }, saved: [10], known: [5], miss: [6], errors: ["25.0"], dates: ["2026-12-21", "2026-12-22"], last: 2, level: 2,
+  me: { goal: "exam", stage: "E2", min: 10, num: 10, start: "2026-12-14" },
+  runs: { "exam-E2": { pos: 3, done: { 0: [20808, 14, 12, 300], 1: [20808, 10, 9, 280], 2: [20809, 14, 13, 310] }, wk: {} } },
+  log: { "2026-12-22": { s: 600, q: 24, ok: 21, h: 2, a: { word: [14, 13], read: [10, 8] } } }, srs: { "E2.0.0": [1, 20809] },
+  sess: { v: 1, id: "exam-E2", pos: 3, seed: 7, i: 2, ok: 1, q: 1, sec: 40, wrong: [] }, best: { calls: 9 }, rate: 1, results: { 1: 30 },
+};
+const rookie = { goal: "euro", stage: "M", min: 5, num: 7, start: "2026-12-23" };
+const add = (me = rookie) => `switchTo(newId(), { ...blank(), me: ${JSON.stringify(me)} })`;
+const noPid = ({ pid, ...record }) => record;
+// Two players on one device. The rookie has trained a little and is on the pitch
+function pair() {
+  const on = device({ [ACTIVE]: veteran });
+  assert.equal(boot({ on })(add()), true);
+  const app = boot({ on });
+  app(`mark("saved", 77, true); logAnswer(true, "talk"); save(true)`);
+  return { on, app, id: app("db.pid"), rookieRecord: on.read(ACTIVE) };
+}
+// Every record on the device by player number, after a window opens on it. No player may be stored twice or listed without a record
+function records(store) {
+  const app = boot({ on: device(store) }), found = {};
+  const all = [app.on.read(ACTIVE), ...[...app.store.keys()].filter((k) => k.startsWith(KEPT)).map((k) => app.on.read(k))];
+  all.forEach((r) => {
+    assert.ok(!(r.me?.num in found), `player ${r.me?.num} is stored twice`);
+    found[r.me?.num] = noPid(r);
+  });
+  assert.deepEqual(plain(app("roster().map((p) => p.num)")).sort(), all.map((r) => r.me?.num).sort());
+  assert.deepEqual(plain(app("roster().filter((p) => p.id !== pidOf(db) && !stored(PARK + p.id))")), []);
+  return found;
+}
+
+test("A device with one player keeps using the one old key", () => {
+  const app = boot({ saved: veteran });
+  app("save()");
+  assert.deepEqual([...app.store.keys()], [ACTIVE]);
+  assert.deepEqual(app.on.read(ACTIVE), { ...veteran });
+});
+
+test("Two players take turns without mixing their records", async () => {
+  const on = device({ [ACTIVE]: veteran }), first = boot({ on, hash: "start/new", calm: true });
+  assert.match(text(first.shown()), /새 선수는 어느 단계인가요\?/);
+  assert.equal(first("ob.num"), 7);
+  // The same number at the same level could not be told apart in the list
+  first(`Object.assign(ob, { stage: "E1", goal: "all", min: 5, num: 10 }); act.obDone()`);
+  assert.match(first.told(), /번호를 바꿔 주세요/);
+  assert.deepEqual([...on.store.keys()], [ACTIVE]);
+  first(`Object.assign(ob, { stage: "M", goal: "euro", num: 7 })`);
+  await first("act.obDone()");
+  assert.equal(first.reloads, 1);
+  const second = first.reopened();
+  assert.equal(second("location.hash"), "#plan/new");
+  assert.deepEqual([second("db.me.num"), second("db.me.stage"), second("run().pos"), second("db.dates.length")], [7, "M", 0, 0]);
+  // index.html draws this number on the first scene
+  assert.equal(on.read(ACTIVE).me.num, 7);
+  assert.deepEqual(noPid(on.read(KEPT + 1)), veteran);
+  assert.deepEqual(on.read(TEAM).map((p) => Object.keys(p)), [["id", "num", "stage"], ["id", "num", "stage"]]);
+  second(`mark("saved", 77, true); logAnswer(true, "talk"); save(true)`);
+  const kept = on.read(ACTIVE);
+  second(`act.player(null, "1")`);
+  assert.equal(second.reloads, 1);
+  const third = second.reopened();
+  assert.deepEqual([third("location.hash"), third("history.state")], ["#today", null]);
+  assert.match(third.told(), /^10번 선수로 바꿨어요$/);
+  assert.deepEqual(noPid(on.read(ACTIVE)), veteran);
+  third(`act.player(null, ${JSON.stringify(kept.pid)})`);
+  assert.deepEqual(on.read(ACTIVE), kept);
+  assert.deepEqual(records(Object.fromEntries(on.store)), { 7: noPid(kept), 10: veteran });
+});
+
+test("A switch cut off after any write loses no record", () => {
+  const start = device({ [ACTIVE]: veteran });
+  boot({ on: start })(add());
+  const { on, app, rookieRecord } = pair(), before = on.steps.length;
+  app(`switchTo("1")`);
+  const adding = start.steps, switching = on.steps.slice(before);
+  assert.deepEqual([adding.length, switching.length], [3, 4]);
+  adding.forEach((store) => assert.deepEqual(records(store)[10], veteran));
+  switching.forEach((store) => assert.deepEqual(records(store), { 7: noPid(rookieRecord), 10: veteran }));
+});
+
+test("A switch that runs out of space changes nothing", () => {
+  for (const room of [0, 1, 2]) {
+    const { on, app, id, rookieRecord } = pair();
+    on.room = room;
+    assert.equal(app(`switchTo("1")`), false, `${room} writes left`);
+    assert.deepEqual([app.reloads, on.read(ACTIVE)], [0, rookieRecord]);
+    assert.deepEqual(noPid(on.read(KEPT + 1)), veteran);
+    assert.equal(on.getItem(KEPT + id), null);
+    on.room = Infinity;
+    app("save(true)");
+    assert.deepEqual(records(Object.fromEntries(on.store)), { 7: noPid(rookieRecord), 10: veteran });
+  }
+  const alone = device({ [ACTIVE]: veteran });
+  alone.room = 0;
+  assert.equal(boot({ on: alone })(add()), false);
+  assert.deepEqual([...alone.store.keys()], [ACTIVE]);
+});
+
+test("Two windows of one player keep the work of both", () => {
+  for (const awake of [true, false]) {
+    const on = device({ [ACTIVE]: veteran }), a = boot({ on }), b = boot({ on, hash: "me" });
+    a(`mark("saved", 20, true); mark("known", 5, false); mark("done", 30, true); logAnswer(true, "word"); db.runs["exam-E2"].pos = 4; save(true)`);
+    if (awake) {
+      b.hear();
+      assert.ok(b("has('saved', 20)"));
+    }
+    b(`mark("saved", 21, true); mark("retry", 4, false); logAnswer(false, "word"); logAnswer(true, "talk"); db.srs["E2.9.9"] = [0, 1]; save(true)`);
+    a.hear();
+    const now = on.read(ACTIVE), today = now.log[a("dateKey()")], at = awake ? "awake" : "asleep";
+    assert.deepEqual([now.saved.sort(), now.known, now.retry, now.done], [[10, 20, 21], [], [], [1, 2, 30]], at);
+    assert.deepEqual([today.q, today.ok, today.a], [3, 2, { word: [2, 1], talk: [1, 1] }], at);
+    assert.deepEqual([now.runs["exam-E2"].pos, now.srs], [4, { "E2.0.0": [1, 20809], "E2.9.9": [0, 1] }], at);
+    assert.deepEqual([now.me, now.sess, now.log["2026-12-22"]], [veteran.me, veteran.sess, veteran.log["2026-12-22"]], at);
+    assert.deepEqual([plain(a("db")), plain(b("db"))], [now, now], at);
+    // Both windows agree now, so neither writes again
+    const writes = on.steps.length;
+    a("save()"), b.hear(), b("save()"), a.hear();
+    assert.equal(on.steps.length, writes, at);
+  }
+});
+
+test("A record wiped or loaded in one window does not come back from another", async () => {
+  const on = device({ [ACTIVE]: veteran }), a = boot({ on }), b = boot({ on });
+  a("act.wipeNow()");
+  b("save(true)");
+  const wiped = on.read(ACTIVE);
+  assert.deepEqual([wiped.me, wiped.saved, wiped.runs, wiped.log], [null, [], {}, {}]);
+  a("act.import()");
+  a.made.files = [{ text: async () => JSON.stringify({ app: "goal-to-goal", v: 1, db: { ...veteran, pid: "zz", extra: 1 } }) }];
+  await a.made.onchange();
+  b.hear();
+  assert.deepEqual(plain(b("db.me")), veteran.me);
+  assert.deepEqual([on.read(ACTIVE).pid, on.read(ACTIVE).extra, on.read(ACTIVE).saved], [undefined, undefined, [10]]);
+  // A wipe also covers what the other window saved a moment ago
+  b(`mark("saved", 30, true); save(true)`);
+  a("act.wipeNow()");
+  assert.deepEqual([on.read(ACTIVE).me, on.read(ACTIVE).saved, on.read(ACTIVE).dates], [null, [], []]);
+});
+
+test("A window left on the other player never writes over the new one", () => {
+  const { on, id, rookieRecord } = pair(), old = boot({ on, hash: "words" }), asleep = boot({ on, hash: "me" }), app = boot({ on });
+  asleep.show(false);
+  app(`switchTo("1")`);
+  const after = JSON.stringify([...on.store]);
+  // Saving before the news arrives, the news itself, and a sleeping window that wakes up later
+  old(`mark("saved", 99, true); save(true)`);
+  old.hear();
+  asleep.hear();
+  asleep(`mark("saved", 98, true); save(true)`);
+  assert.equal(JSON.stringify([...on.store]), after);
+  assert.deepEqual([old.reloads, asleep.reloads], [1, 0]);
+  asleep.show(true);
+  assert.equal(asleep.reloads, 1);
+  for (const w of [old, asleep]) {
+    const again = w.reopened();
+    assert.deepEqual([again("location.hash"), again("db.me.num")], ["#today", 10]);
+    assert.equal(again.told(), "다른 창에서 10번 선수로 바꿨어요");
+  }
+  assert.deepEqual(on.read(KEPT + id), rookieRecord);
+});
+
+test("A window still running an older version cannot wipe out the player on the pitch", () => {
+  const { on, app, id, rookieRecord } = pair();
+  // versions without player switching write their whole record over whatever is there
+  on.setItem(ACTIVE, JSON.stringify(veteran));
+  app.hear();
+  assert.equal(app.reloads, 1);
+  assert.deepEqual(on.read(KEPT + id), rookieRecord);
+  assert.deepEqual(records(Object.fromEntries(on.store)), { 7: noPid(rookieRecord), 10: veteran });
+});
+
+test("A player survives an older window that saves after the newer one has gone", () => {
+  const { on, app, id, rookieRecord } = pair();
+  // Leaving the page keeps a copy, and the next window to open on a good record clears it
+  app.fire("pagehide");
+  assert.deepEqual(on.read(KEPT + id), rookieRecord);
+  assert.deepEqual(records(Object.fromEntries(on.store)), { 7: noPid(rookieRecord), 10: veteran });
+  const late = { ...veteran, saved: [10, 11] };
+  on.setItem(ACTIVE, JSON.stringify(late));
+  assert.deepEqual(records(Object.fromEntries(on.store)), { 7: noPid(rookieRecord), 10: late });
+});
+
+test("The copy kept on leaving never brings back older or wiped work", () => {
+  const { on, app, id } = pair(), asleep = boot({ on, hash: "me" });
+  asleep.show(false);
+  app(`mark("saved", 78, true); save(true)`);
+  app(`switchTo("1")`);
+  // Both windows still hold the other player when they close
+  const after = JSON.stringify([...on.store]);
+  app.fire("pagehide");
+  asleep.fire("pagehide");
+  assert.equal(JSON.stringify([...on.store]), after);
+  assert.deepEqual(on.read(KEPT + id).saved, [77, 78]);
+  boot({ on })(`switchTo(${JSON.stringify(id)})`);
+  const back = boot({ on, hash: "me" });
+  back.show(false);
+  back.show(true);
+  assert.deepEqual(on.read(KEPT + id).saved, [77, 78]);
+  back("act.wipeNow()");
+  back.show(false);
+  assert.equal(on.read(KEPT + id), null);
+  // One player alone needs no copy
+  const one = boot({ saved: veteran });
+  one.show(false);
+  one.fire("pagehide");
+  assert.deepEqual([...one.store.keys()], [ACTIVE]);
+});
+
+test("A broken active record leaves the resting players alone", () => {
+  for (const broken of [undefined, "{", "null"]) {
+    const { on, id, rookieRecord } = pair();
+    on.setItem(KEPT + id, JSON.stringify(rookieRecord));
+    broken === undefined ? on.removeItem(ACTIVE) : on.setItem(ACTIVE, broken);
+    const app = boot({ on, hash: "me" });
+    app("save()");
+    assert.equal(app("db.me"), null);
+    assert.deepEqual([noPid(on.read(KEPT + 1)), on.read(KEPT + id)], [veteran, rookieRecord]);
+    assert.deepEqual(plain(app("roster().map((p) => p.num ?? null)")), [10, 7, null]);
+    assert.match(app.shown(), /data-act="players"/);
+  }
+});
+
+// The parts of the training screen that the app writes into
+const stage = (app) => {
+  for (const s of [".pl-in", ".pl-foot", ".pl-main", ".pl-clock", ".track", ".pl-foot [data-act=mockSheet]"]) app.play().parts[s] = element();
+  return app;
+};
+const settle = () => new Promise((ok) => setTimeout(ok, 5));
+
+test("An open half follows the other window", async () => {
+  const on = device({ [ACTIVE]: { ...veteran, sess: null } }), a = stage(boot({ on })), b = stage(boot({ on }));
+  const open = async (w) => {
+    w(`location.hash = "#match/3"; render()`);
+    await settle();
+  };
+  const steps = (w) => plain(w("P.steps.map((s) => s.t + (s.opts || s.s || s.w?.en))"));
+  await open(a);
+  a("nextStep()");
+  // A window that missed the news finds out when it saves, and goes on from the step the first one reached
+  await open(b);
+  await settle();
+  assert.deepEqual([a("P.i"), b("P.i"), steps(b)], [1, 1, steps(a)]);
+  // One more step there moves this window to the same step
+  b("nextStep()");
+  a.hear();
+  await settle();
+  assert.deepEqual([a("P.i"), b("P.i"), steps(b)], [2, 2, steps(a)]);
+  // Finishing there closes the training here, and the half is counted once
+  b("P.over = true; endHalf(P, 3)");
+  a.hear();
+  await settle();
+  assert.deepEqual([a("P"), a("location.hash"), a("run().pos"), a.told()], [null, "#today", 4, "다른 창에서 저장한 기록을 불러왔어요"]);
+  assert.equal(on.read(ACTIVE).log[a("dateKey()")].h, 1);
+  // A player switched elsewhere takes over this window, and the half waits for its own player
+  a(`location.hash = "#match/4"; render()`);
+  await settle();
+  a("nextStep()");
+  const sess = on.read(ACTIVE).sess;
+  assert.equal(sess.i, 1);
+  b.hear();
+  b(add());
+  a.hear();
+  assert.equal(a.reloads, 1);
+  a("nextStep()");
+  assert.equal(on.read(ACTIVE).me.num, 7);
+  assert.deepEqual(on.read(KEPT + 1).sess, sess);
+  [a, b].forEach((w) => w("closePlay(true)"));
+});
+
+test("An open mock exam follows the other window", () => {
+  const on = device({ [ACTIVE]: { ...veteran, me: { ...veteran.me, stage: "H" } } }), a = stage(boot({ on, hash: "exam" })), b = stage(boot({ on, hash: "exam" }));
+  a("openMock(1)");
+  a("M.answers[0] = 2; drawMockPick()");
+  b.hear();
+  b("openMock(1)");
+  assert.deepEqual(plain(b("M.answers")), { 0: 2 });
+  b("M.answers[1] = 1; M.i = 2; drawMock()");
+  // Even a hidden window takes the answers at once, because it keeps saving the time
+  a.show(false);
+  a.hear();
+  a("M.seconds = 5; keepMock()");
+  assert.deepEqual([on.read(ACTIVE).attempt.answers, on.read(ACTIVE).attempt.i], [{ 0: 2, 1: 1 }, 2]);
+  a.show(true);
+  b.hear();
+  b("endMock()");
+  a.hear();
+  assert.equal(a("M"), null);
+  assert.equal(on.read(ACTIVE).attempt, undefined);
+  a("keepMock()");
+  assert.equal(on.read(ACTIVE).attempt, undefined);
+  b("closeMock()");
+});
+
+test("Saving, loading and wiping a record touch only the player on the pitch", async () => {
+  const { on, app, id } = pair();
+  app(`act.export()`);
+  assert.deepEqual([JSON.parse(app.file).db.me.num, app.made.download.startsWith("goal-to-goal-no7-")], [7, true]);
+  app("act.import()");
+  app.made.files = [{ text: async () => JSON.stringify({ app: "goal-to-goal", v: 1, db: { ...veteran, pid: "1", me: { ...veteran.me, num: 3 } } }) }];
+  await app.made.onchange();
+  assert.deepEqual([on.read(ACTIVE).pid, on.read(ACTIVE).me.num, on.read(ACTIVE).saved], [id, 3, [10]]);
+  app("act.wipe()");
+  assert.match(text(app.sheet()), /3번 선수의 기록을 모두 지울까요\?.*다른 선수의 기록은 그대로 남아요/);
+  app("act.wipeNow()");
+  assert.deepEqual([on.read(ACTIVE).pid, on.read(ACTIVE).me], [id, null]);
+  assert.deepEqual(noPid(on.read(KEPT + 1)), veteran);
+  // The wiped place is given up when another player comes on
+  app(`act.player(null, "1")`);
+  assert.deepEqual(plain(app.reopened()("roster().map((p) => p.num)")), [10]);
+  assert.deepEqual([...on.store.keys()].sort(), [TEAM, ACTIVE]);
+});
+
+test("A record without a curriculum is put away too", async () => {
+  // An old file can hold words or a level test but no curriculum and no training days
+  for (const db of [{ known: [5, 6] }, { level: 3 }, { checks: { 25: 2 } }]) {
+    const { on, app, id } = pair();
+    app("act.import()");
+    app.made.files = [{ text: async () => JSON.stringify({ app: "goal-to-goal", v: 1, db }) }];
+    await app.made.onchange();
+    app(`act.player(null, "1")`);
+    const next = app.reopened(), [key] = Object.keys(db);
+    assert.deepEqual(on.read(KEPT + id)?.[key], db[key], key);
+    next("act.players()");
+    assert.match(text(next.sheet()), /10번 · 초등부 지금 뛰고 있어요.*새 선수/);
+    next(`act.player(null, "${id}")`);
+    assert.deepEqual(plain(next.reopened()(`db.${key}`)), db[key]);
+  }
+});
+
+test("Three players share a device, and the list says how to free a place", () => {
+  const { on, app } = pair();
+  app("act.players()");
+  assert.match(text(app.sheet()), /10번 · 초등부.*7번 · 중등부 지금 뛰고 있어요.*선수 추가하기/);
+  assert.equal(app(add({ ...rookie, num: 9, stage: "K" })), true);
+  const full = boot({ on, hash: "start/new" });
+  assert.equal(full("location.hash"), "#me");
+  full("render(); act.players()");
+  assert.match(text(full.sheet()), /3명이 모두 찼어요.*10번 · 초등부.*7번 · 중등부.*9번 · 유치부 지금 뛰고 있어요/);
+  assert.doesNotMatch(full.sheet(), /addPlayer/);
+  assert.match(text(full.shown()), /선수마다 내려받아 두세요/);
+  full("act.wipeNow()");
+  assert.match(full.shown(), /data-act="players"/);
+  full("act.players()");
+  assert.match(text(full.sheet()), /새 선수 지금 뛰고 있어요.*선수 추가하기/);
+  // A wiped player picks a new curriculum in the same place
+  full(`ob = null; start("new")`);
+  assert.equal(full("!!ob.add"), false);
+  assert.equal(on.read(TEAM).length, 3);
+});
+
 test("Every address opens a screen with a title, with and without a player", async () => {
-  const pages = ["home", "today", "plan", "start", "course", "stage/0", "lesson/25", "football", "calls", "news", "news/0", "words", "words/0", "exam", "sets/M", "toeic", "test", "play", "library", "me", "report", "review", "없는주소"];
+  const pages = ["home", "today", "plan", "start", "start/new", "course", "stage/0", "lesson/25", "football", "calls", "news", "news/0", "words", "words/0", "exam", "sets/M", "toeic", "test", "play", "library", "me", "report", "review", "없는주소"];
   for (const saved of [undefined, player("K"), player("E2", "euro"), player("H"), player("U", "exam")])
     for (const hash of pages) {
       const app = boot({ saved, hash: encodeURI(hash) });

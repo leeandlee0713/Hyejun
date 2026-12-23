@@ -103,12 +103,15 @@ const OB = ["stage", "goal", "min", "num"];
 // 유치부는 모두 같은 놀이로 시작하니 목표를 묻지 않는다. 홈에서 목표를 눌러 들어왔을 때(kept)도 건너뛴다
 const obSteps = () => OB.filter((k) => k !== "goal" || (ob.stage !== "K" && !ob.kept));
 const MINS = { 5: ["5분", "하루에 전반이나 후반만 뛰어요", 16], 10: ["10분", "전반과 후반을 모두 뛰어요", 8], 20: ["20분", "하루에 두 경기를 뛰어요", 4] };
+// #start/new는 새 선수를 더한다. 마지막 단계를 마칠 때까지 아무것도 저장하지 않는다
 function start(sub) {
-  if (!ob) ob = { i: 0, goal: db.me?.goal, stage: db.me?.stage, min: db.me?.min, num: db.me?.num || 10 };
+  const add = sub === "new" && !!db.me, team = roster();
+  if (add && team.length >= MAX_PLAYERS) return swap("me");
+  if (!ob || !!ob.add !== add) ob = add ? { i: 0, add, num: [10, 7, 9, 11].find((n) => !team.some((p) => p.num === n)) } : { i: 0, goal: db.me?.goal, stage: db.me?.stage, min: db.me?.min, num: db.me?.num || 10 };
   if (GOALS[sub]) Object.assign(ob, { goal: sub, kept: true, i: 0 }), history.replaceState(null, "", "#start");
   drawStart();
 }
-const pickRow = (k, on, ico, t, d) => `<button type="button" class="pickrow${on ? " on" : ""}" data-act="ob" data-id="${k}">${ico}<span class="row-t"><b>${t}</b><small>${d}</small></span>${I("check", 22)}</button>`;
+const pickRow = (k, on, ico, t, d, a = "ob") => `<button type="button" class="pickrow${on ? " on" : ""}" data-act="${a}" data-id="${k}">${ico}<span class="row-t"><b>${t}</b>${d ? `<small>${d}</small>` : ""}</span>${I("check", 22)}</button>`;
 // 대학·성인 단계는 축구 진로와 토익이 중심이다. 현역 선수는 유럽 진출을 고르도록 안내한다
 const stageLine = (k) => (k === "U" && ob.kept && ob.goal === "euro" ? "현역 선수를 위한 현지 회화와 경기장 콜 중심이에요" : STAGES[k].d);
 const goalLine = (k) => (ob.stage !== "U" ? GOALS[k].d : { exam: "토익과 업무 영어를 구단 사무국 이야기로 익혀요", euro: "현역 선수라면 이 목표가 잘 맞아요", all: "토익 영어와 현지 영어를 하루씩 번갈아 훈련해요" }[k]);
@@ -116,7 +119,7 @@ function drawStart() {
   const steps = obSteps(), k = steps[ob.i];
   const Q = {
     goal: ["어떤 목표로<br>뛰고 있나요?", "나중에 언제든 바꿀 수 있어요", () => Object.entries(GOALS).map(([id, g]) => pickRow(id, ob.goal === id, art(g.ico, "", 56), g.t, goalLine(id))).join("")],
-    stage: ["지금 어느 단계인가요?", (ob.kept ? `‘${GOALS[ob.goal].n}’ 목표로 시작해요.<br>` : "") + "영어가 처음이라면 한 단계 낮게 골라도 좋아요", () => STAGE_KEYS.map((id) => pickRow(id, ob.stage === id, `<span class="face"><img src="./assets/3d/stage-${STAGES[id].img}.webp" alt=""></span>`, STAGES[id].n, stageLine(id))).join("")],
+    stage: [ob.add ? "새 선수는<br>어느 단계인가요?" : "지금 어느 단계인가요?", (ob.kept ? `‘${GOALS[ob.goal].n}’ 목표로 시작해요.<br>` : "") + "영어가 처음이라면 한 단계 낮게 골라도 좋아요", () => STAGE_KEYS.map((id) => pickRow(id, ob.stage === id, `<span class="face"><img src="./assets/3d/stage-${STAGES[id].img}.webp" alt=""></span>`, STAGES[id].n, stageLine(id))).join("")],
     min: ["하루에 얼마나<br>훈련할까요?", "훈련이 많은 날에는 반만 해도 이어져요", () => Object.entries(MINS).map(([id, m]) => pickRow(id, ob.min === +id, `<span class="mins">${id}<small>분</small></span>`, m[1], `주 5일이면 ${m[2]}주 만에 한 시즌을 마쳐요`)).join("")],
     num: ["등번호를 골라요", "내 이름 대신 쓰는 번호예요", () => `<div class="numpick"><div class="bigshirt">${shirt(ob.num)}</div><div class="stepper"><button type="button" data-act="numStep" data-id="-1" aria-label="번호 내리기">−</button><input id="num" inputmode="numeric" maxlength="2" value="${ob.num}" aria-label="등번호"><button type="button" data-act="numStep" data-id="1" aria-label="번호 올리기">+</button></div></div>`],
   }[k];
@@ -161,7 +164,9 @@ Object.assign(act, {
   },
   async obDone() {
     if (!ob.num) ob.num = 10;
-    const me = { goal: ob.goal || "all", stage: ob.stage, min: ob.min || 10, num: ob.num, start: db.me?.start || dateKey() };
+    const now = ob, { add, stage, num } = ob;
+    if (roster().some((p) => (add || p.id !== pidOf(db)) && p.num === num && stageName(p.stage) === stageName(stage))) return toast("이미 있는 선수예요. 번호를 바꿔 주세요");
+    const me = { goal: ob.goal || "all", stage, min: ob.min || 10, num, start: (!add && db.me?.start) || dateKey() };
     view(`<div class="wrap narrow making"><h1>${me.num}번 선수에게 맞는<br>훈련을 짜고 있어요</h1>${track(0, "big", "커리큘럼 만드는 중")}</div>`, "bare");
     const t = $(".making .track");
     requestAnimationFrame(() => requestAnimationFrame(() => setTrack(t, 0.96)));
@@ -170,7 +175,13 @@ Object.assign(act, {
     } catch {
       return offline("obDone");
     }
-    if (route.name !== "start") return;
+    if (route.name !== "start" || ob !== now) return;
+    if (add) {
+      if (switchTo(newId(), { ...blank(), me })) return reopen("plan/new");
+      drawStart();
+      toast("선수를 추가하지 못했어요. 저장 공간을 확인해 주세요");
+      return follow();
+    }
     db.me = me;
     db.sess = db.sess?.id === planId(me) ? db.sess : null;
     ob = null;
@@ -299,23 +310,42 @@ const themePick = () => {
   }
 };
 function me() {
-  const m = db.me, W = weekDates(), S = sumWeek(W), g = m && GOALS[m.goal];
+  const m = db.me, W = weekDates(), S = sumWeek(W), g = m && GOALS[m.goal], many = roster().length > 1;
   // 훈련 단어의 철자는 단계별 자료에 있다. 아직 안 불러온 단계가 있으면 받은 뒤에 센다
   const more = [...new Set(Object.keys(db.srs).map((k) => k.split(".")[0]))].filter((L) => STAGES[L] && !window.LEVELS[L]);
   view(
     `<div class="wrap duo">${head("내 기록")}<div class="col">
-<section class="card profile">${m ? `<div class="bigshirt">${shirt(m.num)}</div><div><b>${m.num}번 선수</b><span>${m.stage === "K" ? "" : g.n + " · "}${STAGES[m.stage].n}<br>하루 ${m.min}분</span></div>${go("start", "바꾸기", "btn gray s")}` : `${art("watch", "", 72)}<div><b>아직 커리큘럼이 없어요</b><span>목표를 고르면 기록이 쌓여요</span></div>${go("start", "만들기", "btn s")}`}</section>
+<section class="card"><div class="profile">${m ? `<div class="bigshirt">${shirt(m.num)}</div><div><b>${m.num}번 선수</b><span>${m.stage === "K" ? "" : g.n + " · "}${STAGES[m.stage].n}<br>하루 ${m.min}분</span></div>` : `${art("watch", "", 72)}<div><b>아직 커리큘럼이 없어요</b><span>목표를 고르면 기록이 쌓여요</span></div>${go("start", "만들기", "btn s")}`}</div>${m || many ? `<div class="two">${m ? go("start", "커리큘럼 바꾸기", "btn gray m") : ""}${btn("players", "선수 바꾸기", "gray m")}</div>` : ""}</section>
 <section class="card"><div class="card-h"><h2>이번 주 ${Math.round(S.s / 60)}분</h2>${go("report", repName(), "more")}</div>${barChart(W, "이번 주 훈련 시간")}<dl class="stats"><div><dt>연속 훈련</dt><dd>${streak()}<small>일</small></dd></div><div><dt>정답률</dt><dd>${S.q ? `${Math.round((S.ok / S.q) * 100)}<small>%</small>` : "–"}</dd></div><div><dt>익힌 단어</dt><dd><span id="learned">${more.length ? "–" : num(learnedCount())}</span><small>개</small></dd></div></dl></section>
 ${bookCard()}</div>
 <aside class="col"><section class="card pad0"><h2 class="pad">다시 보기</h2>${row("review", "cards", "단어 복습", dueKeys().length ? `다시 볼 때가 된 단어 ${dueKeys().length}개` : "오늘 복습할 단어가 없어요")}${`<button type="button" class="row" data-act="review"><span class="row-i">${art("lesson", "", 40)}</span><span class="row-t"><b>수업 오답</b><small>${db.errors.length ? `헷갈린 문제 ${db.errors.length}개` : "모두 해결했어요"}</small></span><span class="row-e">${chev}</span></button>`}${`<button type="button" class="row" data-act="retry"><span class="row-i">${art("exam", "", 40)}</span><span class="row-t"><b>실전 오답</b><small>${db.retry.length ? `다시 풀 문제 ${db.retry.length}개` : "모두 해결했어요"}</small></span><span class="row-e">${chev}</span></button>`}${row("words?status=saved", "medal", "저장한 단어", db.saved.length ? `${num(db.saved.length)}개를 모았어요` : "단어장에서 책갈피를 눌러 모아요")}${row("test", "watch", "레벨 테스트", db.level != null ? `최근 결과는 ${school[db.level]} 단계예요` : "21문제로 시작할 단계를 찾아요")}</section>
 <section class="card"><h2>화면 밝기</h2><p>밤에는 어두운 화면이 눈에 편해요</p><div class="seg fill" role="group" aria-label="화면 밝기">${THEMES.map(([k, t]) => `<button type="button" data-act="theme" data-id="${k}" aria-pressed="${k === themePick()}">${t}</button>`).join("")}</div></section>
-<section class="card pad0"><h2 class="pad">기록 옮기기</h2><p class="pad fine">기록은 이 기기에만 저장돼요. 휴대폰을 바꾸기 전에 파일로 내려받아 두세요.</p><button type="button" class="row" data-act="export"><span class="row-t"><b>기록 내려받기</b></span><span class="row-e">${I("download", 20)}</span></button><button type="button" class="row" data-act="import"><span class="row-t"><b>기록 불러오기</b></span><span class="row-e">${I("upload", 20)}</span></button><button type="button" class="row" data-act="wipe"><span class="row-t"><b>기록 모두 지우기</b></span><span class="row-e">${chev}</span></button></section></aside></div>`,
+<section class="card pad0"><h2 class="pad">기록 옮기기</h2><p class="pad fine">${many ? "지금 뛰는 선수의 기록만 내려받고 불러와요. 휴대폰을 바꾸기 전에 선수마다 내려받아 두세요." : "기록은 이 기기에만 저장돼요. 휴대폰을 바꾸기 전에 파일로 내려받아 두세요."}</p><button type="button" class="row" data-act="export"><span class="row-t"><b>기록 내려받기</b></span><span class="row-e">${I("download", 20)}</span></button><button type="button" class="row" data-act="import"><span class="row-t"><b>기록 불러오기</b></span><span class="row-e">${I("upload", 20)}</span></button><button type="button" class="row" data-act="wipe"><span class="row-t"><b>기록 모두 지우기</b></span><span class="row-e">${chev}</span></button></section></aside></div>`,
   );
   if (!more.length) return;
   const fill = () => $("#learned") && ($("#learned").textContent = num(learnedCount()));
   need(...more).then(fill, fill);
 }
+const playerName = (p) => (p.num ? `${p.num}번 · ${stageName(p.stage)}` : "새 선수");
 Object.assign(act, {
+  players() {
+    const at = pidOf(db), team = roster(), full = db.me && team.length >= MAX_PLAYERS;
+    sheet(
+      "지금 뛸 선수를 골라요",
+      `<p>선수마다 커리큘럼과 기록이 따로 쌓여요.<br>${full ? `${MAX_PLAYERS}명이 모두 찼어요. 자리를 비우려면 그만둔 선수로 바꾼 뒤 기록을 모두 지워 주세요.` : `한 기기에서 ${MAX_PLAYERS}명까지 함께 쓸 수 있어요.`}</p><div class="picks">${team.map((p) => pickRow(p.id, p.id === at, shirt(p.num || "?"), playerName(p), p.id === at ? "지금 뛰고 있어요" : "", "player")).join("")}</div><div class="two">${btn("close", "닫기", "gray xl")}${full ? "" : btn("addPlayer", "선수 추가하기", "xl grow" + (team.length > 1 ? " weak" : ""))}</div>`,
+    );
+  },
+  player(b, id) {
+    sheetEl.close();
+    if (id === pidOf(db)) return;
+    if (switchTo(id)) return reopen("today", "self");
+    toast("선수를 바꾸지 못했어요. 저장 공간을 확인해 주세요");
+    follow();
+  },
+  addPlayer() {
+    sheetEl.close();
+    location.hash = "start/new";
+  },
   theme(b, id) {
     try {
       id === "auto" ? localStorage.removeItem("g2g.theme") : localStorage.setItem("g2g.theme", id);
@@ -326,7 +356,7 @@ Object.assign(act, {
   export() {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "goal-to-goal", v: 1, db })], { type: "application/json" }));
-    a.download = `goal-to-goal-${dateKey()}.json`;
+    a.download = `goal-to-goal-${db.me && roster().length > 1 ? `no${db.me.num}-` : ""}${dateKey()}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast("기록 파일을 내려받았어요");
@@ -346,8 +376,7 @@ Object.assign(act, {
           if (Array.isArray(base[k]) && !Array.isArray(v)) continue;
           next[k] = v;
         }
-        db = tidy(Object.assign(base, next));
-        save();
+        overwrite(tidy(Object.assign(base, next)));
         shell();
         render();
         toast("기록을 불러왔어요");
@@ -357,13 +386,15 @@ Object.assign(act, {
     };
     f.click();
   },
-  wipe: () => sheet("기록을 모두 지울까요?", `<p>훈련 기록, 단어, 커리큘럼이 이 기기에서 사라져요. 지우면 되돌릴 수 없어요.</p><div class="two">${btn("close", "닫기", "gray xl")}${btn("wipeNow", "모두 지우기", "danger xl grow")}</div>`),
+  wipe() {
+    const many = roster().length > 1;
+    sheet((many ? `${db.me ? db.me.num + "번" : "지금"} 선수의 ` : "") + "기록을 모두 지울까요?", `<p>훈련 기록, 단어, 커리큘럼이 이 기기에서 사라져요. 지우면 되돌릴 수 없어요.${many ? " 다른 선수의 기록은 그대로 남아요." : ""}</p><div class="two">${btn("close", "닫기", "gray xl")}${btn("wipeNow", "모두 지우기", "danger xl grow")}</div>`);
+  },
   wipeNow() {
-    db = blank();
-    save();
+    overwrite(blank());
     sheetEl.close();
     shell();
-    location.hash = "home";
+    roster().length > 1 ? render() : (location.hash = "home");
     toast("기록을 모두 지웠어요");
   },
 });

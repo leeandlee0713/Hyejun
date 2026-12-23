@@ -48,9 +48,12 @@ test("Football vocabulary is arranged in topics with Korean translations", () =>
   assert.equal(topics.length, 9);
   topics.forEach((_, i) => assert.equal(soccer.filter((w) => w.day === i + 1 && w.kr && w.g === i + 13).length, 15));
 });
-test("Every elementary example has a Korean translation, and the word list file matches words.js", () => {
-  words.filter((w) => w.band === 0).forEach((w) => assert.ok(hangul.test(w.kr || ""), w.id + " " + w.en));
-  words.forEach((w) => assert.doesNotMatch(w.sample, /\[[A-Z]\]|_{2,}/, w.id + " " + w.en));
+test("Every example has a Korean translation, and the word list file matches words.js", () => {
+  words.forEach((w) => {
+    assert.ok(hangul.test(w.kr || ""), w.id + " " + w.en);
+    assert.doesNotMatch(w.kr, /[<>&]/, w.id + " " + w.en); // 화면에 HTML로 그대로 들어간다
+    assert.doesNotMatch(w.sample, /\[[A-Z]\]|_{2,}/, w.id + " " + w.en);
+  });
   assert.equal(read("books/vocabulary.csv"), toCsv(require("../words")));
 });
 test("The translation tool changes nothing but the translation, and stops when the English differs", () => {

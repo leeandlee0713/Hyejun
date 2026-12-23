@@ -1,0 +1,35 @@
+23 | The dentist took an X-ray. | 치과 의사가 엑스레이를 찍었어요.
+77 | A student noticed that seedlings near the window leaned to one side. | 한 학생이 창가의 모종들이 한쪽으로 기울었다는 것을 알아차렸어요.
+78 | My teacher loves music. | 우리 선생님은 음악을 정말 좋아하세요.
+97 | This is my luggage. | 이건 내 짐이에요.
+99 | I made a reservation. | 나는 예약을 했어요.
+100 | We need to check in before noon. | 우리는 정오 전에 체크인해야 해요.
+110 | The library is across from the park. | 도서관은 공원 맞은편에 있어요.
+111 | There is a place to charge a phone near the entrance. | 입구 근처에 휴대폰을 충전할 곳이 있어요.
+119 | Sure. For here or to go? | 네. 드시고 가시나요, 포장해서 가져가시나요?
+122 | Thanks for sending me the photos. | 사진을 보내 줘서 고마워요.
+124 | Excuse me, where is the restroom? | 실례합니다. 화장실이 어디예요?
+137 | I enjoy listening to stories, too. | 나는 이야기를 듣는 것도 즐겨요.
+141 | Do you think you could drive? I'm feeling tired. | 운전해 줄 수 있어요? 나는 피곤해요.
+142 | It depends on how hungry you are. | 얼마나 배고픈지에 따라 달라요.
+143 | I am thirsty after running. | 달리고 나니 목말라요.
+146 | I felt nervous before the game. | 나는 경기 전에 긴장했어요.
+147 | I am excited about our trip. | 나는 여행 갈 생각에 신이 나요.
+149 | I was relieved to hear the news. | 나는 그 소식을 듣고 안도했어요.
+169 | Privacy is essential in a digital world. | 디지털 세상에서 사생활 보호는 필수적이에요.
+173 | Can you identify this flower? | 이 꽃이 무슨 꽃인지 알아볼 수 있어요?
+182 | I didn't understand the argument. | 나는 그 논증을 이해하지 못했어요.
+190 | You can justify absolutely anything that way. | 그런 식이면 무엇이든 정당화할 수 있어요.
+196 | The actual cost was lower. | 실제 비용은 더 적었어요.
+199 | We need a reliable source. | 우리는 믿을 만한 출처가 필요해요.
+209 | The bus was late. Consequently, we missed the opening. | 버스가 늦었어요. 그 결과 우리는 시작 부분을 놓쳤어요.
+212 | Walking is a good alternative. | 걷는 것은 좋은 대안이에요.
+213 | Are you available on Friday? | 금요일에 시간이 있어요?
+214 | Good behavior helps the class. | 바른 행동은 반 전체에 도움이 돼요.
+217 | Does every action have a consequence? | 모든 행동에는 결과가 따를까요?
+223 | Do you prefer working alone or in a team environment? | 혼자 일하는 걸 더 좋아해요, 팀으로 일하는 환경을 더 좋아해요?
+226 | He seeks to inspire the next generation. | 그는 다음 세대에게 영감을 주려고 해요.
+231 | To hesitate now would mean losing the opportunity. | 지금 망설이면 기회를 잃게 될 거예요.
+232 | Identity is influenced by perception. | 정체성은 인식의 영향을 받아요.
+238 | We made significant progress. | 우리는 중요한 진전을 이뤘어요.
+239 | They design sustainable art installations. | 그들은 지속 가능한 설치 미술 작품을 디자인해요.

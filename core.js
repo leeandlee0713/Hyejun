@@ -49,24 +49,135 @@ const shirt = (n) =>
   `<svg class="shirt" viewBox="0 0 40 36" aria-hidden="true"><path d="M13.500 2.500 3.600 6.700a2.600 2.600 0 0 0-1.500 3.100l1.700 5.700a2.300 2.300 0 0 0 2.900 1.500l2.300-.7v14.900a2.800 2.800 0 0 0 2.800 2.800h16.400a2.800 2.800 0 0 0 2.800-2.800V16.300l2.300.7a2.300 2.300 0 0 0 2.900-1.500l1.700-5.700a2.600 2.600 0 0 0-1.500-3.100l-9.900-4.200a6.600 6.600 0 0 1-13 0Z" fill="currentColor"/><text x="20" y="25.500" text-anchor="middle">${n}</text></svg>`;
 
 /* ---------- 저장 ---------- */
-const KEY = "hyejun.english.v1";
+// KEY에는 지금 뛰는 선수의 기록이 통째로 있다. 쉬는 선수의 기록은 같은 모양으로 PARK + id에, 선수마다 id·번호·단계는 LIST에 둔다
+const KEY = "hyejun.english.v1", PARK = "g2g.player.", LIST = "g2g.players", MAX_PLAYERS = 3;
 const blank = () => ({ done: [], retry: [], checks: {}, saved: [], known: [], miss: [], errors: [], dates: [], last: -1, level: null, me: null, runs: {}, log: {}, srs: {}, sess: null, best: {} });
-let db = blank();
-try {
-  Object.assign(db, JSON.parse(localStorage.getItem(KEY) || "{}"));
-} catch {}
+const stored = (key) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const forget = (key) => {
+  try {
+    localStorage.removeItem(key);
+  } catch {}
+};
+const parse = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+};
+const pidOf = (d) => d.pid || "1"; // 선수를 나누기 전의 기록에는 pid가 없다
+const newId = () => Date.now().toString(36);
+let seen = stored(KEY); // 이 창이 마지막으로 읽거나 쓴 원문
+let db = Object.assign(blank(), parse(seen));
+let stale = false; // 다른 창의 기록을 읽었는데 화면은 아직 그대로다
+// 선수를 바꾸다 끊기거나 화면을 떠나면(app.js의 leave) 한 선수의 기록이 두 곳에 남는다. 뛰는 쪽을 믿고 보관본을 지운다
+if (parse(seen)) forget(PARK + pidOf(db));
+else if (stored(PARK + pidOf(db))) db.pid = newId(); // 뛰는 쪽을 읽지 못했으면 보관본을 지키고 새 자리에서 시작한다
+
 const dateKey = (d = new Date()) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-");
 const dayNo = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const UNITS = ["me", "sess", "attempt", "mock"]; // 나누면 뜻이 깨지는 묶음
+// 두 창에서 따로 바뀐 기록을 합친다. was는 이 창이 마지막으로 본 기록이다
+// 한쪽만 바뀐 것은 바뀐 쪽을 따른다. 둘 다 바뀌었으면 번호 목록은 더하고 뺀 것을, 하루 기록은 늘어난 수를 합치고, 나머지는 저장된 쪽을 따른다
+function blend(was, mine, theirs, top = "", depth = 0) {
+  if (same(mine, was)) return theirs;
+  if (same(theirs, was)) return mine;
+  const log = top === "log", lists = Array.isArray(mine) && Array.isArray(theirs);
+  if (log && typeof theirs === "number") return theirs + mine - (was || 0);
+  if (lists && depth === 1) return [...theirs.filter((x) => mine.includes(x) || !was?.includes(x)), ...mine.filter((x) => !was?.includes(x) && !theirs.includes(x))];
+  if (!mine || !theirs || typeof theirs !== "object" || UNITS.includes(top) || (lists && !log)) return theirs;
+  const out = lists ? [] : {};
+  for (const k of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {
+    const v = blend(was?.[k], mine[k], theirs[k], top || k, depth + 1);
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+// 다른 창이 저장한 기록을 읽어 합친다. 다른 창에서 선수를 바꿨으면 그대로 두고 false를 돌려준다
+function pull() {
+  const raw = stored(KEY), theirs = raw !== seen && parse(raw), id = pidOf(db);
+  if (!theirs) return true;
+  if (pidOf(theirs) !== id) {
+    // 선수 바꾸기가 없던 버전을 띄워 둔 창은 보관하지 않고 덮어쓴다. 이때는 이 창에 남은 기록을 대신 보관한다
+    if (!stored(PARK + id) && parse(stored(LIST))?.some((p) => p.id === id)) park();
+    return false;
+  }
+  const next = tidy(blend(Object.assign(blank(), parse(seen)), db, Object.assign(blank(), theirs)));
+  stale ||= !same({ ...next, attempt: 0 }, { ...db, attempt: 0 }); // 모의고사 시간은 5초마다 바뀌어 빼고 본다
+  db = next;
+  seen = raw;
+  return true;
+}
 let saveWarned = false;
 function save(practice = false) {
+  const before = seen;
+  if (!pull()) return follow();
+  if (seen !== before) setTimeout(follow); // 화면도 곧 맞춘다
   if (practice && !db.dates.includes(dateKey())) db.dates.push(dateKey());
+  const text = JSON.stringify(db);
+  if (text === stored(KEY)) return;
   try {
-    localStorage.setItem(KEY, JSON.stringify(db));
+    localStorage.setItem(KEY, text);
+    seen = text;
   } catch {
     if (!saveWarned) toast("저장 공간이 없어 이 창에서만 기록돼요");
     saveWarned = true;
   }
 }
+// 합치지 않고 지금 선수의 기록을 통째로 바꾼다. 자리(pid)는 그대로 둔다
+function overwrite(next) {
+  pull();
+  db = { ...next, ...(db.pid && { pid: db.pid }) };
+  forget(PARK + pidOf(db)); // 화면을 떠날 때 보관한 옛 기록이 남지 않게 한다
+  save();
+}
+
+/* ---------- 선수 ---------- */
+// 지금 뛰는 선수의 기록을 보관 자리에 복사한다
+function park() {
+  const id = pidOf(db);
+  try {
+    localStorage.setItem(PARK + id, JSON.stringify({ ...db, pid: id }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+// 선수 목록. 지금 뛰는 선수의 번호와 단계는 기록에서 바로 읽는다
+function roster() {
+  const id = pidOf(db), list = (parse(stored(LIST)) || []).filter((p) => p.id === id || stored(PARK + p.id)), at = list.findIndex((p) => p.id === id);
+  list.splice(at < 0 ? list.length : at, 1, { id, num: db.me?.num, stage: db.me?.stage });
+  return list;
+}
+// 지킬 기록이 있는지 본다. 마지막으로 본 화면과 읽는 빠르기만 있으면 빈 자리다
+const isEmpty = (d) => Object.entries(d).every(([k, v]) => ["pid", "last", "recent", "lastNews", "rate"].includes(k) || v == null || (typeof v === "object" && !Object.keys(v).length));
+// 뛰는 선수를 바꾼다. rec는 새로 더하는 선수의 첫 기록이다. 부른 쪽에서 화면을 새로 연다
+// 어느 줄에서 끊겨도 모든 기록이 뛰는 자리나 보관 자리에 남는다. 저장 공간이 모자라면 원래대로 두고 false를 돌려준다
+function switchTo(id, rec = parse(stored(PARK + id))) {
+  if (!pull() || !rec) return false;
+  const at = pidOf(db), used = !isEmpty(db); // 모두 지운 자리는 보관하지 않고 목록에서 뺀다
+  const list = roster().filter((p) => p.id !== at || used);
+  if (!list.some((p) => p.id === id)) list.push({ id, num: rec.me?.num, stage: rec.me?.stage });
+  try {
+    if (used && !park()) throw 0;
+    localStorage.setItem(LIST, JSON.stringify(list));
+    localStorage.setItem(KEY, JSON.stringify({ ...rec, pid: id }));
+  } catch {
+    forget(PARK + at);
+    return false;
+  }
+  forget(PARK + id);
+  return true;
+}
+
+/* ---------- 기록하기 ---------- */
 const has = (a, id) => db[a].includes(id);
 const mark = (a, id, yes) => {
   db[a] = db[a].filter((x) => x !== id);

@@ -1984,6 +1984,9 @@ h2.pad {
 .profile .shirt {
   width: 64px;
 }
+.profile + .two {
+  margin-top: 20px;
+}
 .card > .bars + .stats {
   margin-top: 24px;
   padding-top: 20px;
@@ -3738,6 +3741,13 @@ h2.pad {
 }
 .sheet-b > .two {
   margin-top: 20px;
+}
+.sheet-b .picks {
+  --panel: var(--soft);
+  margin-top: 20px;
+}
+.sheet-b .pickrow .shirt {
+  width: 48px;
 }
 .sheet-b a {
   text-decoration: underline;

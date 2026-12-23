@@ -637,20 +637,24 @@ document.addEventListener("keydown", (e) => {
 
 /* ---------- 하루 훈련 ---------- */
 async function startHalf(pos) {
-  const r = run(), { n, half } = posInfo(pos);
-  const me = db.me;
-  const s = db.sess?.id === planId() && db.sess.pos === pos ? db.sess : null;
+  const { n, half } = posInfo(pos), me = db.me, id = planId(), isNext = run().pos === pos;
+  const s = db.sess?.id === id && db.sess.pos === pos ? db.sess : null;
   const seed = s?.seed ?? Math.floor(Math.random() * 1e9);
   const steps = half ? secondHalf(n, rng(seed)) : firstHalf(n, rng(seed));
   const at = s && s.i < steps.length ? s : null;
-  if (!at) db.sess = { v: 1, id: planId(), pos, seed, i: 0, ok: 0, q: 0, sec: 0, wrong: [] };
   openPlay({
     kind: "day", routed: true, keep: true, clock: me.stage !== "K", title: me.stage === "K" ? "" : half ? "후반" : "전반", cls: me.stage === "K" ? "kids" : "",
     steps, i: at?.i || 0, ok: at?.ok || 0, q: at?.q || 0, sec: at?.sec || 0, wrong: (at?.wrong || []).map((i) => steps[i]).filter(Boolean),
     onStep(p) {
       if (p.ex) return;
-      Object.assign(db.sess, { i: p.i, ok: p.ok, q: p.q, sec: p.sec, wrong: p.wrong.map((w) => p.steps.indexOf(w)).filter((i) => i >= 0) });
+      db.sess = { v: 1, id, pos, seed, i: p.i, ok: p.ok, q: p.q, sec: p.sec, wrong: p.wrong.map((w) => p.steps.indexOf(w)).filter((i) => i >= 0) };
       save();
+    },
+    // 다른 창에서 이 하프를 더 풀었으면 그 자리로 옮기고, 이미 마쳤거나 커리큘럼을 바꿨으면 오늘 훈련으로 나간다
+    onSync(p) {
+      const now = db.sess;
+      if (planId() !== id || (isNext && run().pos !== pos)) return caughtUp();
+      if (!p.ex && now?.id === id && now.pos === pos && (now.seed !== seed || now.i !== p.i)) render();
     },
     onEnd: (p) => endHalf(p, pos),
   });
@@ -667,7 +671,7 @@ function endHalf(p, pos) {
   db.sess = null;
   save(true);
   const did = halvesOn(), goal = target(), full = did >= goal;
-  const kid = me.stage === "K", next = r.pos;
+  const kid = me.stage === "K", next = run().pos;
   const learnedLine = half ? secondTitle(day.second)[1] : day.words.map((x) => x.en).join(", ");
   const stats = `<dl class="stats"><div><dt>맞힌 문제</dt><dd>${p.ok}<small>/${p.q}</small></dd></div><div><dt>걸린 시간</dt><dd>${Math.max(1, Math.round(p.sec / 60))}<small>분</small></dd></div><div><dt>연속 훈련</dt><dd>${streak()}<small>일</small></dd></div></dl>`;
   if (!full && half === 0)
@@ -676,11 +680,15 @@ function endHalf(p, pos) {
       `<div class="two">${btn("later", "나중에 이어 하기", "gray xl")}${btn("half", kid ? "이어서 하기" : "후반 시작하기", "xl grow", next)}</div>`,
     );
   const weekEnd = half === 1 && n % DAYS === DAYS - 1;
-  const title = r.pos >= TOTAL ? "시즌을 완주했어요" : full ? "오늘 훈련을 마쳤어요" : "후반까지 마쳤어요";
+  const title = next >= TOTAL ? "시즌을 완주했어요" : full ? "오늘 훈련을 마쳤어요" : "후반까지 마쳤어요";
   showResult(
     `<div class="full"><img class="win" src="./assets/3d/win.webp" width="344" height="527" alt=""><div class="full-t"><h2>${title}</h2><p${half ? "" : ' lang="en"'}>${learnedLine}</p>${stats}${weekEnd ? `<a class="row soft" href="#weekend/${w}"><span class="row-i">${art("medal", "", 40)}</span><span class="row-t"><b>${w + 1}주차 주말 경기가 열렸어요</b><small>${weekendSize()}문제로 이번 주를 정리해요</small></span><span class="row-e">${chev}</span></a>` : ""}</div></div>`,
-    r.pos >= TOTAL ? btn("toPlan", "다음 시즌 보기", "xl block") : `<div class="two">${btn("half", "더 훈련하기", "gray xl", next)}${btn("later", "확인", "xl grow")}</div>`,
+    next >= TOTAL ? btn("toPlan", "다음 시즌 보기", "xl block") : `<div class="two">${btn("half", "더 훈련하기", "gray xl", next)}${btn("later", "확인", "xl grow")}</div>`,
   );
+}
+function caughtUp() {
+  act.later();
+  toast("다른 창에서 저장한 기록을 불러왔어요");
 }
 Object.assign(act, {
   half(b, id) {
@@ -701,7 +709,7 @@ Object.assign(act, {
 /* ---------- 주말 경기: 11문제, 유치부는 10문제 ---------- */
 const weekendSize = () => (db.me?.stage === "K" ? 10 : 11);
 function startWeekend(w) {
-  const r = rng(Math.floor(Math.random() * 1e9)), days = [0, 1, 2, 3, 4].map((d) => dayPlan(w * DAYS + d));
+  const id = planId(), r = rng(Math.floor(Math.random() * 1e9)), days = [0, 1, 2, 3, 4].map((d) => dayPlan(w * DAYS + d));
   let steps;
   if (db.me.stage === "K") {
     const all = window.LEVELS.K.weeks.flatMap((x) => x.days).flatMap((d) => d.w), W = days.flatMap((d) => d.words);
@@ -719,6 +727,7 @@ function startWeekend(w) {
   }
   openPlay({
     kind: "weekend", routed: true, score: true, extra: false, title: "", steps, cls: db.me.stage === "K" ? "kids" : "",
+    onSync: () => planId() !== id && caughtUp(),
     onEnd(p) {
       const us = p.ok, them = p.q - p.ok, before = run().wk[w];
       if (!before || before[0] < us) run().wk[w] = [us, them, dayNo()];
