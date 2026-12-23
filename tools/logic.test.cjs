@@ -757,6 +757,27 @@ test("Three players share a device, and the list says how to free a place", () =
   assert.equal(on.read(TEAM).length, 3);
 });
 
+test("The goal scene plays on the first visit to home and on every refresh there", () => {
+  const script = read("index.html").match(/<script>([^<]*g2g\.intro\.seen[^<]*)<\/script>/)[1];
+  const plays = (hash, type, seen) => {
+    const added = [], kept = new Map(seen ? [["g2g.intro.seen", "1"]] : []);
+    vm.runInNewContext(script, {
+      location: { hash }, performance: { getEntriesByType: () => [{ type }] }, matchMedia: () => ({ matches: false }), localStorage: { getItem: () => null },
+      sessionStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) },
+      document: { documentElement: element(), head: { appendChild: (s) => added.push(s.src) }, createElement: () => ({}), querySelector: () => ({}) },
+    });
+    return added.length === 2;
+  };
+  for (const hash of ["", "#home"]) {
+    assert.equal(plays(hash, "navigate", false), true);
+    assert.equal(plays(hash, "reload", true), true);
+    // Coming back to the same tab by address or by the back button goes straight to home
+    assert.equal(plays(hash, "navigate", true), false);
+    assert.equal(plays(hash, "back_forward", true), false);
+  }
+  for (const seen of [true, false]) for (const type of ["navigate", "reload"]) assert.equal(plays("#today", type, seen), false);
+});
+
 test("Every address opens a screen with a title, with and without a player", async () => {
   const pages = ["home", "today", "plan", "start", "start/new", "course", "stage/0", "lesson/25", "football", "calls", "news", "news/0", "words", "words/0", "exam", "sets/M", "toeic", "test", "play", "library", "me", "report", "review", "없는주소"];
   for (const saved of [undefined, player("K"), player("E2", "euro"), player("H"), player("U", "exam")])

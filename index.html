@@ -83,12 +83,13 @@
         night.addEventListener("change", function () {
           paintTheme();
         });
-      // 첫 장면은 한 세션(탭)에서 홈을 처음 열 때 한 번만 보여 준다. 새로고침하거나 다시 오면 바로 홈이 나온다
+      // 첫 장면은 탭에서 홈을 처음 열 때와 홈에서 새로고침할 때 보여 준다. 그 밖에는 바로 홈이 나온다
       (function () {
         var page = location.hash.slice(1).split(/[?/]/)[0], key = "g2g.intro.seen";
         if (page && page !== "home") return;
         try {
-          if (sessionStorage.getItem(key)) return;
+          var nav = performance.getEntriesByType("navigation")[0];
+          if (sessionStorage.getItem(key) && !(nav && nav.type === "reload")) return;
           sessionStorage.setItem(key, "1");
         } catch (e) {}
         document.documentElement.classList.add("opening");

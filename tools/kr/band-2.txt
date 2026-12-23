@@ -65,7 +65,7 @@
 402 | Is there a limit to human ambition? | 인간의 야망에는 한계가 있을까요?
 408 | The ship dropped anchor. | 배가 닻을 내렸어요.
 409 | They found signs of ancient life. | 그들은 고대 생명체의 흔적을 발견했어요.
-413 | Measure the angle with a ruler. | 자로 각도를 재세요.
+413 | She scored from a difficult angle. | 그녀는 어려운 각도에서 골을 넣었어요.
 415 | Today is our school's anniversary. | 오늘은 우리 학교 개교기념일이에요.
 421 | We anticipate a slight delay. | 약간 늦어질 거라고 예상해요.
 422 | She felt some anxiety before the test. | 그녀는 시험을 앞두고 조금 불안했어요.
@@ -139,7 +139,7 @@
 701 | A local celebrity opened the festival. | 지역의 한 유명인이 축제의 막을 열었어요.
 703 | The editor refused to censor the story. | 편집자는 그 이야기를 검열하기를 거부했어요.
 707 | I got a certificate for completing the course. | 나는 그 과정을 마치고 수료 증명서를 받았어요.
-711 | It's an echo chamber. | 그곳은 같은 목소리만 메아리치는 방이에요.
+711 | They found a secret chamber inside the pyramid. | 그들은 피라미드 안에서 비밀의 방을 찾았어요.
 715 | The game brought a moment of peace in the chaos. | 그 경기는 혼란 속에서 잠깐의 평화를 가져다줬어요.
 719 | He performs at charity events every year. | 그는 해마다 자선 행사에서 공연해요.
 729 | I'm a pastry chef. | 나는 과자와 케이크를 만드는 요리사예요.
@@ -297,7 +297,7 @@
 1052 | They watched the sun dip below the horizon. | 그들은 해가 지평선 아래로 내려가는 모습을 지켜봤어요.
 1053 | The diplomat worked at the embassy. | 그 외교관은 대사관에서 일했어요.
 1057 | The class practiced a disaster drill. | 그 반은 재난 대비 훈련을 했어요.
-1060 | What are discourse markers? | 담화 표지란 무엇인가요?
+1060 | Public discourse should be calm and respectful. | 공적인 담화는 차분하게, 서로를 존중하며 나눠야 해요.
 1061 | Schools must never discriminate against students. | 학교는 학생을 절대 차별해서는 안 돼요.
 1065 | They will dismiss the class at noon. | 그들은 정오에 반 학생들을 돌려보낼 거예요.
 1067 | It seems to be a matter of academic dispute. | 그건 학자들 사이에서 논쟁이 되는 문제인 것 같아요.
@@ -442,7 +442,7 @@
 1432 | The moon cast a soft glow over the land. | 달이 땅 위에 은은한 빛을 드리웠어요.
 1435 | A goat ate the grass. | 염소 한 마리가 풀을 먹었어요.
 1446 | I will graduate in June. | 나는 6월에 졸업할 거예요.
-1447 | They love to go against the grain. | 그들은 나뭇결을 거스르듯 남들과 반대로 하는 걸 정말 좋아해요.
+1447 | Rice is an important grain in Asia. | 쌀은 아시아에서 중요한 곡물이에요.
 1453 | I could not grasp the main idea. | 나는 중심 생각을 이해할 수 없었어요.
 1455 | He is grateful for every lesson. | 그는 모든 배움에 감사해요.
 1456 | She placed the flowers on the grave. | 그녀는 무덤에 꽃을 놓았어요.
@@ -576,7 +576,7 @@
 1809 | Write your name in the margin. | 여백에 이름을 쓰세요.
 1810 | Plastic waste affects marine life. | 플라스틱 쓰레기는 해양 생물에게 영향을 줘요.
 1822 | The fruit will mature in summer. | 그 열매는 여름에 익을 거예요.
-1826 | Is a provost like a mayor? | 프로보스트라는 직책은 시장과 비슷한가요?
+1826 | The mayor promised to build a new stadium. | 시장은 새 경기장을 짓겠다고 약속했어요.
 1829 | I cooked dinner. Meanwhile, my brother set the table. | 나는 저녁을 요리했어요. 그동안 우리 형은 상을 차렸어요.
 1832 | I know a good mechanic. | 나는 솜씨 좋은 정비사를 한 명 알아요.
 1833 | A simple mechanism moves the hands of a clock. | 간단한 장치가 시곗바늘을 움직여요.
@@ -698,7 +698,7 @@
 2120 | Add a pinch of salt. | 소금을 한 꼬집 넣으세요.
 2123 | She was a pioneer in computer science. | 그녀는 컴퓨터 과학의 개척자였어요.
 2135 | We waited on the platform. | 우리는 승강장에서 기다렸어요.
-2138 | It's a facile plot device. | 그건 너무 쉽게 만든 줄거리 장치예요.
+2138 | The plot of the movie was easy to follow. | 그 영화의 줄거리는 이해하기 쉬웠어요.
 2148 | Polish your shoes before the concert. | 음악회에 가기 전에 구두를 닦으세요.
 2151 | The poll asked about school meals. | 그 여론조사는 학교 급식에 관해 물었어요.
 2153 | There's a pond in the middle of the forest. | 숲 한가운데에 연못이 있어요.
@@ -726,7 +726,7 @@
 2205 | Please get prior approval. | 사전에 승인을 받아 주세요.
 2209 | Privacy is your right, not a privilege. | 사생활 보호는 특권이 아니라 당신의 권리예요.
 2217 | The professor teaches physics. | 그 교수님은 물리학을 가르치세요.
-2218 | Try to keep a low profile. | 되도록 남의 주목을 받지 않게 지내세요.
+2218 | The coin shows the queen's profile. | 그 동전에는 여왕의 옆모습이 새겨져 있어요.
 2220 | The book had a profound effect on me. | 그 책은 나에게 깊은 영향을 줬어요.
 2223 | The signs prohibit parking. | 표지판에 주차를 금지한다고 쓰여 있어요.
 2225 | The town has a prominent tower. | 그 마을에는 눈에 띄게 두드러진 탑이 있어요.
@@ -803,7 +803,7 @@
 2414 | We filled a sack with rice. | 우리는 자루에 쌀을 채웠어요.
 2415 | This forest is sacred to the community. | 이 숲은 그 공동체에게 신성한 곳이에요.
 2416 | Success may require sacrifice. | 성공에는 희생이 필요할 수도 있어요.
-2428 | The satellite is at its apogee. | 그 위성은 지구에서 가장 먼 지점에 있어요.
+2428 | The moon is Earth's only natural satellite. | 달은 지구의 하나뿐인 자연 위성이에요.
 2434 | Scan the code on your ticket. | 표에 있는 코드를 스캔하세요.
 2435 | The scandal led to an investigation. | 그 추문 때문에 조사가 시작됐어요.
 2436 | Her gaze spoke volumes where words were scarce. | 말이 부족한 자리에서 그녀의 눈빛이 많은 것을 말해 줬어요.
@@ -907,14 +907,14 @@
 2792 | The company will terminate the contract. | 그 회사는 계약을 끝낼 거예요.
 2793 | We had lunch on the terrace. | 우리는 테라스에서 점심을 먹었어요.
 2795 | You did a terrific job! | 아주 멋지게 해냈어요!
-2796 | It comes with the territory. | 그 분야에서는 으레 따라오는 일이에요.
+2796 | Lions protect their territory from other lions. | 사자는 다른 사자로부터 자기 영역을 지켜요.
 2797 | The thunder filled the puppy with terror. | 천둥소리에 강아지는 공포에 질렸어요.
-2806 | We need a dark theme. | 우리에게는 어두운 주제가 필요해요.
+2806 | The main theme of the story is friendship. | 그 이야기의 중심 주제는 우정이에요.
 2809 | I have therapy today. | 나는 오늘 치료를 받아요.
 2822 | The room needs a thorough cleaning. | 그 방은 철저하게 청소해야 해요.
 2825 | The spider hung on a thread and danced. | 거미가 실에 매달려 춤을 췄어요.
 2827 | We felt a thrill as the train moved. | 기차가 움직이자 우리는 짜릿함을 느꼈어요.
-2831 | My thumb is up. | 내 엄지손가락은 위를 향해 있어요.
+2831 | The goalkeeper hurt her thumb while catching the ball. | 골키퍼가 공을 잡다가 엄지손가락을 다쳤어요.
 2833 | I heard the clock tick. | 시계가 똑딱거리는 소리를 들었어요.
 2839 | We built a cabin from timber. | 우리는 목재로 오두막을 지었어요.
 2845 | Would you like a tissue? | 휴지 드릴까요?
@@ -925,7 +925,7 @@
 2879 | If the trail were shorter, more families would use it. | 오솔길이 더 짧다면 더 많은 가족이 이용할 텐데요.
 2881 | The two firms transact business online. | 두 회사는 온라인으로 거래해요.
 2882 | Light can transform a room. | 빛은 방을 완전히 바꿔 놓을 수 있어요.
-2883 | It's time to transition to a gift economy. | 이제 대가 없이 나누는 경제로 전환할 때예요.
+2883 | The team made a quick transition from defense to attack. | 그 팀은 수비에서 공격으로 빠르게 전환했어요.
 2884 | This sentence is too difficult to translate. | 이 문장은 번역하기에 너무 어려워요.
 2885 | Radio towers transmit signals. | 전파탑은 신호를 전달해요.
 2890 | She holds grace like a treasure. | 그녀는 우아함을 보물처럼 간직해요.
@@ -957,7 +957,7 @@
 2951 | Please vacate the room by noon. | 정오까지 방을 비워 주세요.
 2952 | We studied the history of the vaccine. | 우리는 그 백신의 역사를 공부했어요.
 2953 | The vacuum of space has no air and no pressure. | 우주의 진공에는 공기도 압력도 없어요.
-2954 | The vague city became veiled in mist. | 흐릿한 도시가 안개에 싸였어요.
+2954 | His answer was too vague to understand. | 그의 대답은 너무 모호해서 이해할 수 없었어요.
 2958 | The footprints vanish in the snow. | 발자국이 눈 속으로 사라져요.
 2961 | She felt small under the vast sky. | 그녀는 광대한 하늘 아래에서 자신이 작게 느껴졌어요.
 2964 | The new shop was a joint venture. | 그 새 가게는 함께 벌인 사업이었어요.
@@ -988,7 +988,7 @@
 3024 | Pull the weed out by its roots. | 잡초를 뿌리째 뽑으세요.
 3029 | That would be a weird way to say it. | 그렇게 말하면 이상할 거예요.
 3030 | The group promotes animal welfare. | 그 단체는 동물 복지를 위해 힘써요.
-3036 | There is no wheat that I have not ground. | 내가 갈아 보지 않은 밀은 없어요.
+3036 | Bread is made from wheat. | 빵은 밀로 만들어요.
 3043 | The painting shows a coachman with a whip. | 그 그림에는 채찍을 든 마부가 있어요.
 3050 | The wicked are the most suspicious. | 의심이 가장 많은 건 사악한 사람들이에요.
 3065 | She couldn’t resist his wit. | 그녀는 그의 재치에 끌리지 않을 수 없었어요.
