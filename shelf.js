@@ -29,7 +29,7 @@ const examples = [
   "Where's the ball?",
   "I play as a midfielder.",
   "Let's warm up together.",
-  "If the defender is chasing me, play it ahead. If the path is blocked, play it to my feet.",
+  "To feet, please! There's a defender behind me. / Into space! It's open in front of me.",
   "Time! You've got space.",
   "Wait for me. Don't press yet!",
   "Away! Clear it!",
@@ -186,7 +186,7 @@ const goals = [
   "약속과 계획을 의논하고 짧은 메모를 써요",
   "주어와 동사를 찾고 시간을 바꿔 문장을 만들어요",
   "복잡한 문장을 나눠 읽고 근거를 찾아 요약해요",
-  "듣기와 독해에서 선택지를 견주고 근거를 설명해요",
+  "듣기와 독해에서 선택지를 비교하고 근거를 설명해요",
 ];
 const groupNames = [
   ["기본 수업", "몸으로 듣기", "생활 표현"],
@@ -233,7 +233,7 @@ const scopes = {
   0: ["초등", "하루 20개씩 40일이면 모두 만나요"],
   1: ["중·고등 공통", "하루 20개씩 60일이면 모두 만나요"],
   2: ["고등 확장", "고등 독해에 필요한 단어를 하루 20개씩 50일 동안 익혀요"],
-  4: ["생활 표현", "교과 단어에서 갈라져 나온 말과 생활 표현이에요"],
+  4: ["생활 표현", "교과 단어의 관련 단어와 생활 표현을 모았어요"],
 };
 const scopeOrder = ["3", "all", "5", "0", "1", "2", "4"];
 const pictureWords = Object.keys(pictures).map((k) => words.find((w) => w.c !== 3 && w.en === k));
@@ -264,7 +264,7 @@ const bankTopics = ["", "지도와 소음, 무대 연습, 공유 공구", "번�
 const pdfs = {
   "단계별 교재": school.map((n, i) => ["level-" + i, n, focus[i] + " 30강", 33]),
   "축구 교재": [
-    ["football", "축구 영어", "새 팀에서 전술 미팅까지 12강", 14],
+    ["football", "축구 영어", `현지 회화 ${footballOrder.length + talks.length}강 가운데 핵심 12강`, 14],
     ["match-words", "축구 용어집", "9개 주제, 135개와 예문", 18],
   ],
   "단어 교재": [

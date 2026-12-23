@@ -21,16 +21,22 @@ const offline = (again) => view(`<div class="wrap narrow">${empty("watch", "훈�
 const GROW = [
   ["k", "유치부", "Kick the ball!", "공을 차요!", "소리를 듣고 그림을 찾고 몸으로 움직여요"],
   ["e", "초등부", "Can I join your team?", "너희 팀에 들어가도 돼?", "묻고 답하는 짧은 문장을 소리 내어 말해요"],
-  ["m", "중등부", "I have never missed a training session.", "저는 훈련에 빠진 적이 한 번도 없어요.", "문장의 뼈대를 잡고 짧은 글을 읽어요"],
+  ["m", "중등부", "I have never missed a training session.", "저는 훈련에 빠진 적이 한 번도 없어요.", "문장 구조를 익히고 짧은 글을 읽어요"],
   ["h", "고등부", "What matters is how quickly the team reacts after losing the ball.", "중요한 건 공을 뺏긴 뒤 팀이 얼마나 빨리 반응하느냐예요.", "수능 유형 지문을 읽고 근거를 찾아 풀어요"],
   ["u", "대학부", "I am writing to apply for the performance analyst position.", "전력 분석관 자리에 지원하려고 메일을 드려요.", "토익과 업무 영어로 다음 진로까지 준비해요"],
 ];
+// 홈 사진. 어두운 화면에서는 야간 경기로 바뀐다
+const heroArt = () => {
+  const n = document.documentElement.dataset.theme === "dark" ? "-night" : "";
+  return `<picture><source media="(max-width: 767px)" srcset="./assets/3d/hero-m${n}.webp"><img src="./assets/3d/hero${n}.webp" width="2400" height="1350" alt="골대 앞에 유치부부터 대학부까지 다섯 선수가 나란히 서 있어요" fetchpriority="high"></picture>`;
+};
+new MutationObserver(() => $(".hero picture") && ($(".hero picture").outerHTML = heroArt())).observe(document.documentElement, { attributeFilter: ["data-theme"] });
 function heroBox() {
   const me = db.me;
   if (!me)
     return `<h1>축구는 그대로,<br>영어는 하루 10분</h1><p>유치부부터 대학까지, 축구로 배우는<br>무료 영어 훈련이에요</p><div class="hero-b">${go("start", "내 커리큘럼 만들기", "btn xl")}${btn("toTry", "한 문제 풀어 보기", "ghost xl")}</div>`;
   const r = run(), { w, d, half } = posInfo(Math.min(r.pos, TOTAL - 1)), did = halvesOn() >= target();
-  return `<h1>${did ? `오늘 훈련 끝,<br>내일 또 만나요` : `${me.num}번 선수,<br>오늘도 하루 ${me.min}분`}</h1><p>${GOALS[me.goal].n} · ${stageName(me.stage)}<br>${seasonDone() ? "8주 훈련을 모두 마쳤어요" : `${w + 1}주차 ${DAYNAME[d]} ${half ? "후반" : "전반"} 차례예요`}</p><div class="hero-b">${go("today", did ? "오늘 기록 보기" : "오늘 훈련 시작하기", "btn xl")}${go("plan", "커리큘럼 보기", "btn ghost xl")}</div>`;
+  return `<h1>${did ? `오늘 훈련 끝,<br>내일 또 만나요` : `${me.num}번 선수,<br>오늘도 하루 ${me.min}분`}</h1><p>${me.stage === "K" ? "" : GOALS[me.goal].n + " · "}${stageName(me.stage)}<br>${seasonDone() ? "한 시즌 훈련을 모두 마쳤어요" : `${w + 1}주차 ${DAYNAME[d]} ${half ? "후반" : "전반"} 차례예요`}</p><div class="hero-b">${go("today", did ? "오늘 기록 보기" : "오늘 훈련 시작하기", "btn xl")}${go("plan", "커리큘럼 보기", "btn ghost xl")}</div>`;
 }
 const flowCards = [
   ["전반 5분", "오늘의 단어 4개", "축구 문장으로 익히고 바로 꺼내 써요", `<div class="mini"><strong lang="en">press</strong><span>압박하다</span><p lang="en">We <mark>press</mark> as a team.</p></div>`],
@@ -42,8 +48,8 @@ const appBar = () => `<div class="inapp"><p><b>브라우저에서 열어 주세�
 function home() {
   const c = calls[0];
   view(
-    `${inApp ? appBar() : ""}<section class="hero" data-hero><picture><source media="(max-width: 767px)" srcset="./assets/3d/hero-m.webp"><img src="./assets/3d/hero.webp" width="2400" height="1350" alt="골대 앞에 유치부부터 대학부까지 다섯 선수가 나란히 서 있어요" fetchpriority="high"></picture><div class="hero-t">${heroBox()}</div></section>
-<section class="sec wrap"><h2>어떤 목표로 뛰고 있나요?</h2><p class="lead">하나만 고르면 8주 커리큘럼이 나와요</p><div class="goals">${Object.entries(GOALS).map(([k, g]) => go("start/" + k, `<b>${g.t}</b><span>${g.d}</span>${art(g.ico, "", 160)}`, "goal")).join("")}</div></section>
+    `${inApp ? appBar() : ""}<section class="hero" data-hero>${heroArt()}<div class="hero-t">${heroBox()}</div></section>
+<section class="sec wrap"><h2>어떤 목표로 뛰고 있나요?</h2><p class="lead">하나를 고르면 내 단계에 맞는 커리큘럼이 나와요</p><div class="goals">${Object.entries(GOALS).map(([k, g]) => go("start/" + k, `<b>${g.t}</b><span>${g.d}</span>${art(g.ico, "", 160)}`, "goal")).join("")}</div></section>
 <section class="sec tint"><div class="wrap"><h2>하루 훈련은 한 경기처럼<br>전반과 후반으로 나눠요</h2><div class="flow">${track(0, "big", "하루 훈련 흐름")}<ol class="flow-l" tabindex="0" aria-label="하루 훈련 순서">${flowCards.map(([a, b, d, m]) => `<li><small>${a}</small><b>${b}</b><span>${d}</span>${m}</li>`).join("")}</ol></div></div></section>
 <section class="sec wrap try" id="try"><div><h2>“Man on!”이 들리면<br>어떻게 해야 할까요?</h2><p class="lead">${c.s}</p><div class="try-q"><button type="button" class="btn weak l" data-say="${attr(c.en)}" data-uk="1">${I("volume-2", 20)}콜 들어 보기</button><div class="opts">${[c.x[0], c.y, c.x[1]].map((o, i) => `<button type="button" class="opt" data-act="tryCall" data-id="${i}"><span class="no">${i + 1}</span><span>${o}</span></button>`).join("")}</div><div class="try-a" aria-live="polite"></div></div></div><div class="try-p">${pitchSVG(c)}<p class="legend"><span class="k-me">나</span><span class="k-m">우리 팀</span><span class="k-o">상대</span></p></div></section>
 <section class="sec tint"><div class="wrap ages"><h2>같은 축구, 단계마다<br>자라는 영어</h2><div class="grow-b" aria-live="polite"></div><div class="grow-r" role="tablist" aria-label="단계">${GROW.map(([k, n], i) => `<button type="button" role="tab" class="gr-${k}" data-act="grow" data-id="${i}"><img src="./assets/3d/stage-${k}.webp" alt="" loading="lazy" decoding="async"><span>${n}</span></button>`).join("")}</div></div></section>
@@ -93,23 +99,28 @@ Object.assign(act, {
 
 /* ---------- 첫 선택 ---------- */
 let ob = null;
-const OB = ["goal", "stage", "min", "num"];
+const OB = ["stage", "goal", "min", "num"];
+// 유치부는 모두 같은 놀이로 시작하니 목표를 묻지 않는다. 홈에서 목표를 눌러 들어왔을 때(kept)도 건너뛴다
+const obSteps = () => OB.filter((k) => k !== "goal" || (ob.stage !== "K" && !ob.kept));
 const MINS = { 5: ["5분", "하루에 전반이나 후반만 뛰어요", 16], 10: ["10분", "전반과 후반을 모두 뛰어요", 8], 20: ["20분", "하루에 두 경기를 뛰어요", 4] };
 function start(sub) {
   if (!ob) ob = { i: 0, goal: db.me?.goal, stage: db.me?.stage, min: db.me?.min, num: db.me?.num || 10 };
-  if (GOALS[sub]) (ob.goal = sub), (ob.i = 1), history.replaceState(null, "", "#start");
+  if (GOALS[sub]) Object.assign(ob, { goal: sub, kept: true, i: 0 }), history.replaceState(null, "", "#start");
   drawStart();
 }
 const pickRow = (k, on, ico, t, d) => `<button type="button" class="pickrow${on ? " on" : ""}" data-act="ob" data-id="${k}">${ico}<span class="row-t"><b>${t}</b><small>${d}</small></span>${I("check", 22)}</button>`;
+// 대학·성인 단계는 축구 진로와 토익이 중심이다. 현역 선수는 유럽 진출을 고르도록 안내한다
+const stageLine = (k) => (k === "U" && ob.kept && ob.goal === "euro" ? "현역 선수를 위한 현지 회화와 경기장 콜 중심이에요" : STAGES[k].d);
+const goalLine = (k) => (ob.stage !== "U" ? GOALS[k].d : { exam: "토익과 업무 영어를 구단 사무국 이야기로 익혀요", euro: "현역 선수라면 이 목표가 잘 맞아요", all: "토익 영어와 현지 영어를 하루씩 번갈아 훈련해요" }[k]);
 function drawStart() {
-  const k = OB[ob.i];
+  const steps = obSteps(), k = steps[ob.i];
   const Q = {
-    goal: ["어떤 목표로<br>뛰고 있나요?", "나중에 언제든 바꿀 수 있어요", () => Object.entries(GOALS).map(([id, g]) => pickRow(id, ob.goal === id, art(g.ico, "", 56), g.t, g.d)).join("")],
-    stage: ["지금 어느 단계인가요?", "영어가 처음이라면 한 단계 낮게 골라도 좋아요", () => STAGE_KEYS.map((id) => pickRow(id, ob.stage === id, `<span class="face"><img src="./assets/3d/stage-${STAGES[id].img}.webp" alt=""></span>`, STAGES[id].n, STAGES[id].d)).join("")],
+    goal: ["어떤 목표로<br>뛰고 있나요?", "나중에 언제든 바꿀 수 있어요", () => Object.entries(GOALS).map(([id, g]) => pickRow(id, ob.goal === id, art(g.ico, "", 56), g.t, goalLine(id))).join("")],
+    stage: ["지금 어느 단계인가요?", (ob.kept ? `‘${GOALS[ob.goal].n}’ 목표로 시작해요.<br>` : "") + "영어가 처음이라면 한 단계 낮게 골라도 좋아요", () => STAGE_KEYS.map((id) => pickRow(id, ob.stage === id, `<span class="face"><img src="./assets/3d/stage-${STAGES[id].img}.webp" alt=""></span>`, STAGES[id].n, stageLine(id))).join("")],
     min: ["하루에 얼마나<br>훈련할까요?", "훈련이 많은 날에는 반만 해도 이어져요", () => Object.entries(MINS).map(([id, m]) => pickRow(id, ob.min === +id, `<span class="mins">${id}<small>분</small></span>`, m[1], `주 5일이면 ${m[2]}주 만에 한 시즌을 마쳐요`)).join("")],
     num: ["등번호를 골라요", "내 이름 대신 쓰는 번호예요", () => `<div class="numpick"><div class="bigshirt">${shirt(ob.num)}</div><div class="stepper"><button type="button" data-act="numStep" data-id="-1" aria-label="번호 내리기">−</button><input id="num" inputmode="numeric" maxlength="2" value="${ob.num}" aria-label="등번호"><button type="button" data-act="numStep" data-id="1" aria-label="번호 올리기">+</button></div></div>`],
   }[k];
-  view(`<div class="wrap narrow ob"><div class="ob-top"><button type="button" class="back" data-act="obBack" aria-label="뒤로">${I("chevron-left", 24)}</button>${track((ob.i + 0.5) / OB.length, "", "선택 진행")}</div><h1>${Q[0]}</h1><p class="lead">${Q[1]}</p><div class="picks">${Q[2]()}</div>${k === "num" ? `<div class="dock">${btn("obDone", "커리큘럼 만들기", "xl block")}</div>` : ""}</div>`, "bare");
+  view(`<div class="wrap narrow ob"><div class="ob-top"><button type="button" class="back" data-act="obBack" aria-label="뒤로">${I("chevron-left", 24)}</button>${track((ob.i + 0.5) / steps.length, "", "선택 진행")}</div><h1>${Q[0]}</h1><p class="lead">${Q[1]}</p><div class="picks">${Q[2]()}</div>${k === "num" ? `<div class="dock">${btn("obDone", "커리큘럼 만들기", "xl block")}</div>` : ""}</div>`, "bare");
   $("#num")?.addEventListener("input", (e) => {
     const v = e.target.value.replace(/\D/g, "").slice(0, 2);
     e.target.value = v;
@@ -123,11 +134,11 @@ function setNum(n, write = true) {
 }
 Object.assign(act, {
   ob(b, id) {
-    const k = OB[ob.i];
+    const k = obSteps()[ob.i];
     ob[k] = k === "min" ? +id : id;
     $$(".pickrow").forEach((r) => r.classList.toggle("on", r === b));
     setTimeout(() => {
-      if (route.name !== "start" || !ob) return;
+      if (route.name !== "start" || !ob || obSteps()[ob.i] !== k) return; // 두 번 눌러도 한 단계만 넘어간다
       ob.i++;
       drawStart();
       window.scrollTo(0, 0);
@@ -150,7 +161,7 @@ Object.assign(act, {
   },
   async obDone() {
     if (!ob.num) ob.num = 10;
-    const me = { goal: ob.goal, stage: ob.stage, min: ob.min || 10, num: ob.num, start: db.me?.start || dateKey() };
+    const me = { goal: ob.goal || "all", stage: ob.stage, min: ob.min || 10, num: ob.num, start: db.me?.start || dateKey() };
     view(`<div class="wrap narrow making"><h1>${me.num}번 선수에게 맞는<br>훈련을 짜고 있어요</h1>${track(0, "big", "커리큘럼 만드는 중")}</div>`, "bare");
     const t = $(".making .track");
     requestAnimationFrame(() => requestAnimationFrame(() => setTrack(t, 0.96)));
@@ -172,7 +183,7 @@ Object.assign(act, {
 /* ---------- 오늘 훈련 ---------- */
 async function today() {
   if (!db.me)
-    return view(`<div class="wrap narrow">${head("오늘 훈련")}${empty("watch", "목표를 고르면 오늘 훈련이 나와요", "네 가지만 고르면 하루 10분짜리 훈련을 준비해 드려요.", go("start", "내 커리큘럼 만들기", "btn l"))}</div>`);
+    return view(`<div class="wrap narrow">${head("오늘 훈련")}${empty("watch", "커리큘럼을 만들면 오늘 훈련이 나와요", "몇 가지만 고르면 하루 10분짜리 훈련을 준비해 드려요.", go("start", "내 커리큘럼 만들기", "btn l"))}</div>`);
   if (!dataFor().every((x) => window.LEVELS[x])) {
     wait();
     try {
@@ -195,9 +206,9 @@ async function today() {
   view(
     `<div class="wrap duo">${head(done ? "오늘 훈련을<br>모두 마쳤어요" : `${me.num}번 선수,<br>오늘은 ${w + 1}주차 ${DAYNAME[d]}이에요`)}<div class="col">
 <section class="card fixture"><div class="fx-h"><b>${day.t}</b><span>${day.week}</span></div>${track(half / 2, "", "오늘 훈련 진행")}<ol>${line(0, kid ? "cards" : "cards", kid ? "그림 단어 2개" : `단어 4개${due ? ` · 복습 ${Math.min(4, due)}개` : ""}`, day.words.map((x) => x.en).join(", "))}${line(1, s2[2], s2[0], s2[1])}</ol>${go("match/" + r.pos, cta, "btn xl block" + (done ? " weak" : ""))}</section>
-${mw >= 0 ? `<a class="card rowcard" href="#weekend/${mw}">${art("medal", "", 56)}<span class="row-t"><b>${mw + 1}주차 주말 경기</b><small>11문제로 이번 주를 정리해요</small></span>${chev}</a>` : ""}
+${mw >= 0 ? `<a class="card rowcard" href="#weekend/${mw}">${art("medal", "", 56)}<span class="row-t"><b>${mw + 1}주차 주말 경기</b><small>${weekendSize()}문제로 이번 주를 정리해요</small></span>${chev}</a>` : ""}
 <section class="card"><div class="card-h"><h2>${w + 1}주차 ${day.week}</h2>${go("plan", "전체 보기", "more")}</div><div class="days">${[0, 1, 2, 3, 4].map((i) => dayRow(w * DAYS + i, r)).join("")}</div></section></div>
-<aside class="col">${weekCard()}<section class="card pad0"><h2 class="pad">더 뛰고 싶은 날</h2>${kid ? row("play", "listen", "그림 듣기 놀이", "소리를 듣고 그림을 찾아요") : row("calls", "whistle", "경기장 콜", "듣고 8초 안에 골라요")}${due ? row("review", "cards", "단어 복습", `다시 볼 때가 된 단어 ${due}개`) : ""}${db.errors.length ? row("me", "mock", "다시 볼 문제", `수업에서 헷갈린 문제 ${db.errors.length}개`) : ""}${kid ? row("stage/0", "lesson", "유치원 수업", "짧은 문장을 듣고 따라 해요") : me.goal === "euro" ? row("football", "talk", "현지 회화", "훈련장과 영국 생활 대화를 골라 들어요") : row(me.stage === "U" ? "toeic" : "exam", "exam", me.stage === "U" ? "토익 훈련" : "수능 실전", "시간이 날 때 한 세트씩 풀어요")}${row("report", "report", "부모님 리포트", "이번 주 기록을 한 장으로 정리했어요")}</section></aside></div>`,
+<aside class="col">${weekCard()}<section class="card pad0"><h2 class="pad">더 뛰고 싶은 날</h2>${kid ? row("play", "listen", "그림 듣기 놀이", "소리를 듣고 그림을 찾아요") : row("calls", "whistle", "경기장 콜", "듣고 8초 안에 골라요")}${due ? row("review", "cards", "단어 복습", `다시 볼 때가 된 단어 ${due}개`) : ""}${db.errors.length ? rowBtn("review", "", "mock", "다시 볼 문제", `수업에서 헷갈린 문제 ${db.errors.length}개`) : ""}${kid ? row("stage/0", "lesson", "유치원 수업", "짧은 문장을 듣고 따라 해요") : me.goal === "euro" ? row("football", "talk", "현지 회화", "훈련장과 영국 생활 대화를 골라 들어요") : row(me.stage === "U" ? "toeic" : "exam", "exam", me.stage === "U" ? "토익 훈련" : "수능 실전", "시간이 날 때 한 세트씩 풀어요")}${row("report", "report", repName(), "이번 주 기록을 한 장으로 정리했어요")}</section></aside></div>`,
   );
 }
 function dayRow(n, r) {
@@ -237,18 +248,18 @@ async function plan(sub) {
   const mix = {
     exam: me.stage === "U" ? ["업무 영어 단어 160개", "이메일과 회의 문장 20개", "토익 파트 2~7 실전 20세트"] : [`${stageName(me.stage)} 단어 160개`, "문법으로 문장 만들기 20회", `${me.stage === "H" ? "수능" : me.stage === "M" ? "내신·수능" : "읽기·듣기"} 실전 20회`],
     euro: ["축구 용어와 생활 단어 160개", "훈련장·라커룸·생활 회화 20회", "경기장 콜, 기사, 인터뷰 20회"],
-    all: ["교과 단어와 축구 용어 160개", "문장 훈련과 현지 회화 20회", me.stage === "H" ? "독해·듣기와 토익 실전 20회" : me.stage === "U" ? "토익 실전, 기사, 경기장 콜 20회" : "읽기·듣기 실전과 경기장 콜 20회"],
+    all: ["교과 단어와 축구 용어 160개", "문장 훈련과 현지 회화 20회", `${me.stage === "H" ? "독해·듣기" : me.stage === "U" ? "토익" : "읽기·듣기"} 실전 10회`, "경기장 콜, 기사, 인터뷰 10회"],
   }[me.goal];
   const items = kid ? ["그림 단어 80개", "몸으로 하는 영어 40가지", "부모님과 나누는 말 40가지"] : mix;
   const weeksLeft = Math.ceil((TOTAL - r.pos) / (target() * 5)), fin = new Date(Date.now() + weeksLeft * 7 * 864e5);
   const nextStage = STAGE_KEYS[STAGE_KEYS.indexOf(me.stage) + 1];
   view(
-    `<div class="wrap narrow">${end ? `<div class="mid-card">${art("all", "", 160)}<h1>${stageName(me.stage)} 시즌을 완주했어요</h1><p>${nextStage ? `다음 시즌은 ${STAGES[nextStage].n} 단계를 추천해요` : "다른 목표로 한 시즌 더 뛸 수 있어요"}</p>${btn("season", nextStage ? "다음 시즌 시작하기" : "다른 목표 고르기", "xl", nextStage || "")}</div>` : head(fresh ? `${me.num}번 선수의<br>8주 커리큘럼이에요` : "내 커리큘럼", fresh ? `주 5일, 하루 ${me.min}분이면 ${fin.getMonth() + 1}월 ${fin.getDate()}일쯤 완주해요` : "")}
-<section class="card sum"><div class="sum-h">${art(g.ico, "", 72)}<div><b>${kid ? "소리와 놀이로 시작하기" : g.t}</b><span>${st.n} · 하루 ${me.min}분</span></div></div><ul class="ticks">${items.map((t) => `<li>${I("check", 18)}${t}</li>`).join("")}</ul>${fresh ? "" : go("start", "목표나 단계 바꾸기", "btn gray l block")}</section>
+    `<div class="wrap narrow">${end ? `<div class="mid-card">${art("all", "", 160)}<h1>${stageName(me.stage)} 시즌을 완주했어요</h1><p>${nextStage ? `다음 시즌은 ${STAGES[nextStage].n} 단계를 추천해요` : "다른 목표로 한 시즌 더 뛸 수 있어요"}</p>${btn("season", nextStage ? "다음 시즌 시작하기" : "다른 목표 고르기", "xl", nextStage || "")}</div>` : head(fresh ? `${me.num}번 선수의<br>${MINS[me.min][2]}주 커리큘럼이에요` : "내 커리큘럼", fresh ? `주 5일, 하루 ${me.min}분이면 ${fin.getMonth() + 1}월 ${fin.getDate()}일쯤 완주해요${{ 5: "<br>한 주차를 2주에 나눠 뛰어요", 20: "<br>일주일에 두 주차씩 뛰어요" }[me.min] || ""}` : "")}
+<section class="card sum"><div class="sum-h">${art(g.ico, "", 72)}<div><b>${kid ? "소리와 놀이로 시작하기" : g.t}</b><span>${st.n} · 하루 ${me.min}분</span></div></div><ul class="ticks">${items.map((t) => `<li>${I("check", 18)}${t}</li>`).join("")}</ul>${fresh ? "" : go("start", kid ? "단계나 시간 바꾸기" : "목표나 단계 바꾸기", "btn gray l block")}</section>
 <section class="weeks"><div class="w-goal">${goalMark()}<span>킥오프</span></div>${window.LEVELS[me.stage].weeks
       .map((wk, w) => {
         const done = clampN(r.pos - w * 10, 0, 10), cur = w === at && !end, m = r.wk[w];
-        return `<details class="wk ${done === 10 ? "ok" : cur ? "cur" : ""}"${cur && !fresh ? " open" : ""}><summary><span class="w-dot">${cur ? BALL : done === 10 ? I("check", 16) : w + 1}</span><span class="row-t"><b>${wk.t}</b><small>${w + 1}주차${done && done < 10 ? ` · 10번 중 ${done}번 뛰었어요` : done === 10 ? " · 완주" : ""}${m ? ` · 주말 경기 ${m[0]} : ${m[1]}` : ""}</small></span>${I("chevron-down", 20)}</summary><div class="days">${[0, 1, 2, 3, 4].map((i) => dayRow(w * DAYS + i, r)).join("")}${done === 10 ? go("weekend/" + w, `<span class="d-n">${I("flag", 15)}</span><span class="row-t"><b>주말 경기</b><small>${m ? `최고 기록 ${m[0]} : ${m[1]}` : "11문제로 한 주를 정리해요"}</small></span>${chev}`, "d") : `<div class="d off"><span class="d-n">${I("flag", 15)}</span><span class="row-t"><b>주말 경기</b><small>다섯 번 훈련하면 열려요</small></span></div>`}</div></details>`;
+        return `<details class="wk ${done === 10 ? "ok" : cur ? "cur" : ""}"${cur && !fresh ? " open" : ""}><summary><span class="w-dot">${cur ? BALL : done === 10 ? I("check", 16) : w + 1}</span><span class="row-t"><b>${wk.t}</b><small>${w + 1}주차${done && done < 10 ? ` · 5일(10하프) 중 ${done}하프 완료` : done === 10 ? " · 완주" : ""}${m ? ` · 주말 경기 ${m[0]} : ${m[1]}` : ""}</small></span>${I("chevron-down", 20)}</summary><div class="days">${[0, 1, 2, 3, 4].map((i) => dayRow(w * DAYS + i, r)).join("")}${done === 10 ? go("weekend/" + w, `<span class="d-n">${I("flag", 15)}</span><span class="row-t"><b>주말 경기</b><small>${m ? `최고 기록 ${m[0]} : ${m[1]}` : `${weekendSize()}문제로 이번 주를 정리해요`}</small></span>${chev}`, "d") : `<div class="d off"><span class="d-n">${I("flag", 15)}</span><span class="row-t"><b>주말 경기</b><small>5일 훈련을 마치면 열려요</small></span></div>`}</div></details>`;
       })
       .join("")}<div class="w-goal end">${goalMark(true)}<span>골</span></div></section>
 ${kid || end ? "" : `<p class="alt">${fresh ? "단계가 맞는지 궁금하다면" : "단계가 너무 쉽거나 어렵다면"} ${go("test", "레벨 테스트로 확인하기", "link")}</p>`}${end ? "" : `<div class="dock">${go("match/" + r.pos, r.pos ? "이어서 훈련하기" : "첫 훈련 시작하기", "btn xl block")}</div>`}</div>`,
@@ -256,9 +267,9 @@ ${kid || end ? "" : `<p class="alt">${fresh ? "단계가 맞는지 궁금하다�
   );
 }
 act.season = (b, id) => {
-  if (id) {
-    ob = { i: 2, goal: db.me.goal, stage: id, min: db.me.min, num: db.me.num };
-  } else ob = null;
+  // 다음 단계로 올라가면 시간부터, 목표를 바꾸거나 유치부를 마쳤으면 목표부터 고른다
+  const { goal, stage, min, num } = db.me;
+  ob = { i: id && stage !== "K" ? 2 : 1, goal, stage: id || stage, min, num };
   location.hash = "start";
 };
 
@@ -276,17 +287,42 @@ const sumWeek = (W) => W.reduce((o, [k]) => {
   }
   return o;
 }, { s: 0, q: 0, ok: 0, h: 0, a: {} });
+// 익힌 단어 수. 훈련과 단어장에서 모두 만난 영단어는 한 번만 센다
+const sameWord = (en) => en.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const learnedCount = () => new Set([...db.known.map((i) => words[i]?.en), ...Object.keys(db.srs).map((k) => lookup(k)?.en || k)].filter(Boolean).map(sameWord)).size;
+const THEMES = [["auto", "기기 설정"], ["light", "밝게"], ["dark", "어둡게"]];
+const themePick = () => {
+  try {
+    return localStorage.getItem("g2g.theme") || "auto";
+  } catch {
+    return "auto";
+  }
+};
 function me() {
   const m = db.me, W = weekDates(), S = sumWeek(W), g = m && GOALS[m.goal];
+  // 훈련 단어의 철자는 단계별 자료에 있다. 아직 안 불러온 단계가 있으면 받은 뒤에 센다
+  const more = [...new Set(Object.keys(db.srs).map((k) => k.split(".")[0]))].filter((L) => STAGES[L] && !window.LEVELS[L]);
   view(
     `<div class="wrap duo">${head("내 기록")}<div class="col">
 <section class="card profile">${m ? `<div class="bigshirt">${shirt(m.num)}</div><div><b>${m.num}번 선수</b><span>${m.stage === "K" ? "" : g.n + " · "}${STAGES[m.stage].n}<br>하루 ${m.min}분</span></div>${go("start", "바꾸기", "btn gray s")}` : `${art("watch", "", 72)}<div><b>아직 커리큘럼이 없어요</b><span>목표를 고르면 기록이 쌓여요</span></div>${go("start", "만들기", "btn s")}`}</section>
-<section class="card"><div class="card-h"><h2>이번 주 ${Math.round(S.s / 60)}분</h2>${go("report", "부모님 리포트", "more")}</div>${barChart(W, "이번 주 훈련 시간")}<dl class="stats"><div><dt>연속 훈련</dt><dd>${streak()}<small>일</small></dd></div><div><dt>정답률</dt><dd>${S.q ? `${Math.round((S.ok / S.q) * 100)}<small>%</small>` : "–"}</dd></div><div><dt>익힌 단어</dt><dd>${num(new Set([...Object.keys(db.srs), ...db.known.map((i) => "w" + i)]).size)}<small>개</small></dd></div></dl></section></div>
+<section class="card"><div class="card-h"><h2>이번 주 ${Math.round(S.s / 60)}분</h2>${go("report", repName(), "more")}</div>${barChart(W, "이번 주 훈련 시간")}<dl class="stats"><div><dt>연속 훈련</dt><dd>${streak()}<small>일</small></dd></div><div><dt>정답률</dt><dd>${S.q ? `${Math.round((S.ok / S.q) * 100)}<small>%</small>` : "–"}</dd></div><div><dt>익힌 단어</dt><dd><span id="learned">${more.length ? "–" : num(learnedCount())}</span><small>개</small></dd></div></dl></section>
+${bookCard()}</div>
 <aside class="col"><section class="card pad0"><h2 class="pad">다시 보기</h2>${row("review", "cards", "단어 복습", dueKeys().length ? `다시 볼 때가 된 단어 ${dueKeys().length}개` : "오늘 복습할 단어가 없어요")}${`<button type="button" class="row" data-act="review"><span class="row-i">${art("lesson", "", 40)}</span><span class="row-t"><b>수업 오답</b><small>${db.errors.length ? `헷갈린 문제 ${db.errors.length}개` : "모두 해결했어요"}</small></span><span class="row-e">${chev}</span></button>`}${`<button type="button" class="row" data-act="retry"><span class="row-i">${art("exam", "", 40)}</span><span class="row-t"><b>실전 오답</b><small>${db.retry.length ? `다시 풀 문제 ${db.retry.length}개` : "모두 해결했어요"}</small></span><span class="row-e">${chev}</span></button>`}${row("words?status=saved", "medal", "저장한 단어", db.saved.length ? `${num(db.saved.length)}개를 모았어요` : "단어장에서 책갈피를 눌러 모아요")}${row("test", "watch", "레벨 테스트", db.level != null ? `최근 결과는 ${school[db.level]} 단계예요` : "21문제로 시작할 단계를 찾아요")}</section>
+<section class="card"><h2>화면 밝기</h2><p>밤에는 어두운 화면이 눈에 편해요</p><div class="seg fill" role="group" aria-label="화면 밝기">${THEMES.map(([k, t]) => `<button type="button" data-act="theme" data-id="${k}" aria-pressed="${k === themePick()}">${t}</button>`).join("")}</div></section>
 <section class="card pad0"><h2 class="pad">기록 옮기기</h2><p class="pad fine">기록은 이 기기에만 저장돼요. 휴대폰을 바꾸기 전에 파일로 내려받아 두세요.</p><button type="button" class="row" data-act="export"><span class="row-t"><b>기록 내려받기</b></span><span class="row-e">${I("download", 20)}</span></button><button type="button" class="row" data-act="import"><span class="row-t"><b>기록 불러오기</b></span><span class="row-e">${I("upload", 20)}</span></button><button type="button" class="row" data-act="wipe"><span class="row-t"><b>기록 모두 지우기</b></span><span class="row-e">${chev}</span></button></section></aside></div>`,
   );
+  if (!more.length) return;
+  const fill = () => $("#learned") && ($("#learned").textContent = num(learnedCount()));
+  need(...more).then(fill, fill);
 }
 Object.assign(act, {
+  theme(b, id) {
+    try {
+      id === "auto" ? localStorage.removeItem("g2g.theme") : localStorage.setItem("g2g.theme", id);
+    } catch {}
+    paintTheme(id === "auto" ? "" : id);
+    $$("[data-act=theme]").forEach((e) => e.setAttribute("aria-pressed", e === b));
+  },
   export() {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "goal-to-goal", v: 1, db })], { type: "application/json" }));
@@ -310,8 +346,7 @@ Object.assign(act, {
           if (Array.isArray(base[k]) && !Array.isArray(v)) continue;
           next[k] = v;
         }
-        next.me = okMe(next.me);
-        db = Object.assign(base, next);
+        db = tidy(Object.assign(base, next));
         save();
         shell();
         render();
@@ -333,8 +368,29 @@ Object.assign(act, {
   },
 });
 
-/* ---------- 부모님 리포트 ---------- */
+/* ---------- 부모님 리포트(대학·성인은 주간 리포트) ---------- */
+const grown = () => db.me?.stage === "U";
+const repName = () => (grown() ? "주간 리포트" : "부모님 리포트");
+const askName = () => (grown() ? "오늘 스스로 확인해 보세요" : "오늘 저녁에 물어보세요");
 const AREA = { word: "단어", sentence: "문장", listen: "듣기", read: "읽기", talk: "회화·콜", toeic: "토익", exam: "수능 실전" };
+// 영역별 정답률 제목. 점수가 같거나 모두 90% 이상이면 약한 곳을 짚지 않는다
+function areaTitle(areas) {
+  const p = areas.map((a) => Math.round(a[1] * 100)), hi = p[0], lo = p.at(-1);
+  if (areas.length < 2) return "영역별 정답률";
+  if (lo >= 90 || (hi === lo && lo >= 70)) return "모든 영역을<br>고르게 잘하고 있어요";
+  if (hi === lo) return "모든 영역을<br>고르게 키워 가고 있어요";
+  return `${josa(areas[0][0], "을를")} 가장 잘하고<br>${josa(areas.at(-1)[0], "은는")} 더 연습하면 좋아요`;
+}
+// 배운 단어로 만드는 질문: [질문, 정답]
+function askList(got) {
+  if (db.me?.stage === "K") return got.slice(-3).map((w) => [`${w.e} 이거 영어로 뭐야?`, w.en]);
+  const pick = got.slice(-6).filter((_, i, a) => i % Math.ceil(a.length / 2) === 0).slice(0, 2);
+  const word = (ko) => `“${ko}”${josa(ko, "을를").slice(ko.length)}`;
+  return [
+    ...pick.map((w) => [`${word(mainKo(w.ko))} 영어로 ${grown() ? "말해 보세요" : "뭐라고 해?"}`, w.en]),
+    ...got.slice(-1).map((w) => [`${grown() ? "이 문장을 영어로 말해 보세요." : "이 말을 영어로 해 볼래?"} “${w.k}”`, w.s]),
+  ];
+}
 let repWeek = 0;
 async function report() {
   repWeek = Math.min(0, repWeek);
@@ -355,23 +411,20 @@ async function report() {
     for (const p in r.done) if (p % 2 === 0 && inWeek(r.done[p][0])) got.push(...dayPlan(p / 2).words);
   }
   const areas = Object.entries(S.a).filter(([k, v]) => AREA[k] && v[0] >= 3).map(([k, v]) => [AREA[k], v[1] / v[0], v[0]]).sort((a, b) => b[1] - a[1]);
-  const kid = db.me?.stage === "K", pickW = got.slice(-6).filter((_, i, a) => i % Math.ceil(a.length / 2) === 0).slice(0, 2);
-  const asks = kid
-    ? got.slice(-3).map((w) => [`${w.e} 이거 영어로 뭐야?`, w.en])
-    : [...pickW.map((w) => [`“${w.ko}”${josa(w.ko, "을를").slice(w.ko.length)} 영어로 뭐라고 해?`, w.en]), ...got.slice(-1).map((w) => [`이 말을 영어로 해 볼래? ${w.k}`, w.s])];
+  const asks = askList(got);
   view(
-    `<div class="wrap narrow">${head("부모님 리포트", range, "", `<div class="wknav"><button type="button" class="x" data-act="repMove" data-id="-1" aria-label="지난주">${I("chevron-left", 22)}</button><button type="button" class="x" data-act="repMove" data-id="1" aria-label="다음 주"${repWeek === 0 ? " disabled" : ""}>${I("chevron-right", 22)}</button></div>`)}
+    `<div class="wrap narrow">${head(repName(), range, "", `<div class="wknav"><button type="button" class="x" data-act="repMove" data-id="-1" aria-label="지난주">${I("chevron-left", 22)}</button><button type="button" class="x" data-act="repMove" data-id="1" aria-label="다음 주"${repWeek === 0 ? " disabled" : ""}>${I("chevron-right", 22)}</button></div>`)}
 ${
       S.q
         ? `<section class="card"><h2 class="rep-h">${days}일 동안 ${min}분 훈련하고<br>${num(S.q)}문제 가운데 ${num(S.ok)}문제를 맞혔어요</h2>${barChart(W, "요일별 훈련 시간")}</section>
-${asks.length ? `<section class="card"><h2>오늘 저녁에 물어보세요</h2><ol class="asks">${asks.map(([q, a]) => `<li><p>${q}</p><details><summary>정답 보기</summary><p lang="en">${a} ${sayBtn(a, { s: 18 })}</p></details></li>`).join("")}</ol></section>` : ""}
-${areas.length ? `<section class="card"><h2>${areas.length > 1 ? `${josa(areas[0][0], "이가")} 가장 단단하고<br>${josa(areas.at(-1)[0], "은는")} 더 연습하면 좋아요` : "영역별 정답률"}</h2><ul class="areas">${areas.map(([n, p, q]) => `<li><span>${n}</span><i style="--w:${p}"></i><b>${Math.round(p * 100)}%</b><small>${q}문제</small></li>`).join("")}</ul></section>` : ""}
+${asks.length ? `<section class="card"><h2>${askName()}</h2><ol class="asks">${asks.map(([q, a]) => `<li><p>${q}</p><details><summary>정답 보기</summary><p lang="en">${a} ${sayBtn(a, { s: 18 })}</p></details></li>`).join("")}</ol></section>` : ""}
+${areas.length ? `<section class="card"><h2>${areaTitle(areas)}</h2><ul class="areas">${areas.map(([n, p, q]) => `<li><span>${n}</span><i style="--w:${p}"></i><b>${Math.round(p * 100)}%</b><small>${q}문제</small></li>`).join("")}</ul></section>` : ""}
 ${got.length ? `<section class="card"><h2>이번 주에 배운 단어 ${got.length}개</h2><ul class="wordchips">${got.map((w) => `<li><b lang="en">${w.en}</b><span>${w.ko}</span></li>`).join("")}</ul></section>` : ""}
 <div class="two">${btn("copyRep", I("copy", 20) + "글로 복사하기", "gray xl grow")}${navigator.share ? btn("shareRep", I("share", 20) + "보내기", "xl grow") : ""}</div>`
-        : empty("report", repWeek ? "이 주에는 훈련 기록이 없어요" : "첫 훈련을 마치면 리포트가 나와요", repWeek ? "다른 주를 눌러 확인해 보세요." : "훈련 시간과 배운 단어, 저녁에 물어볼 질문을 정리해 드려요.", repWeek ? "" : go("today", "오늘 훈련 보기", "btn l"))
+        : empty("report", repWeek ? "이 주에는 훈련 기록이 없어요" : "첫 훈련을 마치면 리포트가 나와요", repWeek ? "다른 주를 눌러 확인해 보세요." : `훈련 시간과 배운 단어, ${grown() ? "스스로 확인할" : "저녁에 물어볼"} 질문을 정리해 드려요.`, repWeek ? "" : go("today", "오늘 훈련 보기", "btn l"))
     }</div>`,
   );
-  report.text = `Goal-to-Goal 주간 리포트 (${range})\n${days}일 동안 ${min}분 훈련, ${S.q}문제 중 ${S.ok}문제 정답${got.length ? `\n배운 단어: ${got.map((w) => w.en).join(", ")}` : ""}${asks.length ? `\n오늘 저녁에 물어보세요\n${asks.map(([q, a]) => `- ${q} (${a})`).join("\n")}` : ""}`;
+  report.text = `Goal-to-Goal 주간 리포트 (${range})\n${days}일 동안 ${min}분 훈련, ${S.q}문제 중 ${S.ok}문제 정답${got.length ? `\n배운 단어: ${got.map((w) => w.en).join(", ")}` : ""}${asks.length ? `\n${askName()}\n${asks.map(([q, a]) => `- ${q} (${a})`).join("\n")}` : ""}`;
 }
 Object.assign(act, {
   repMove(b, id) {

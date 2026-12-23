@@ -10,7 +10,8 @@ const Intro = (() => {
   const inOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - pow(-2 * x + 2, 3) / 2);
   const out = (x) => 1 - pow(1 - x, 4);
   const back = (x) => 1 + 2.1 * pow(x - 1, 3) + 1.1 * pow(x - 1, 2);
-  const GREEN = "#02A262", INK = "#16201B", BRAND = "#00A35C", PATCH = "#00603A";
+  const night = document.documentElement.dataset.theme === "dark";
+  const GREEN = night ? "#00704A" : "#02A262", INK = night ? "#E9F0EC" : "#16201B", BRAND = "#00A35C", PATCH = "#00603A";
 
   /* ---------- skeleton letters ---------- */
   const line = (x0, y0, x1, y1, n) => Array.from({ length: n }, (_, i) => [mix(x0, x1, i / (n - 1)), mix(y0, y1, i / (n - 1))]);
@@ -247,7 +248,7 @@ const Intro = (() => {
     };
     fit();
     try {
-      S = typeof Stage3D === "undefined" ? null : Stage3D.create(stage, { number, keep });
+      S = typeof Stage3D === "undefined" ? null : Stage3D.create(stage, { number, keep, night });
       if (S) Stage3D.arena(S);
     } catch (e) {
       S = null;

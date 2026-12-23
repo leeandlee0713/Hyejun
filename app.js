@@ -4,9 +4,10 @@ const TABS = [["home", "홈", "home"], ["today", "훈련", "ball"], ["course", "
 const OWNER = { start: "today", plan: "today", match: "today", weekend: "today", review: "today", report: "me", stage: "course", lesson: "course", football: "course", calls: "course", news: "course", play: "course", test: "course", sets: "exam", toeic: "exam" };
 function shell() {
   const on = OWNER[route.name] || route.name, me = db.me;
+  const tab = on === "library" ? "course" : on; // 휴대폰 하단 메뉴에는 자료실이 없어 수업을 켜 둔다
   const link = ([to, t], cur = on === to) => go(to, t, cur ? "on" : "", cur ? 'aria-current="page"' : "");
   $("#header").innerHTML = `<div class="bar"><a class="logo" href="#home" aria-label="Goal-to-Goal 홈">${LOGO}</a><nav aria-label="주요 메뉴">${[["today", "오늘 훈련"], ["course", "수업"], ["words", "단어장"], ["exam", "실전"], ["library", "자료실"]].map((t) => link(t)).join("")}</nav><a class="mebtn" href="#me" aria-label="내 기록"${on === "me" ? ' aria-current="page"' : ""}>${me ? shirt(me.num) : I("user", 24)}<span>내 기록</span></a></div>`;
-  $("#tabs").innerHTML = TABS.map(([to, t, ico]) => link([to, solid(ico) + t])).join("");
+  $("#tabs").innerHTML = TABS.map(([to, t, ico]) => link([to, solid(ico) + t], tab === to)).join("");
   $("#footer").hidden = route.name !== "home";
   $("#footer").innerHTML = `<div class="foot">${LOGO}${btn2("install", "홈 화면에 추가하기")}${btn2("privacy", "학습 기록 안내")}${btn2("sources", "자료 출처")}${go("library", "PDF 교재")}</div>`;
 }
@@ -87,7 +88,7 @@ function render() {
   setTitle();
 }
 function moved() {
-  // 새 버전을 다 받았으면 화면을 옮길 때 바꿔 끼운다. 첫 장면이 다시 나오는 홈은 건너뛴다
+  // 새 버전을 다 받았으면 화면을 옮길 때 바꿔 끼운다. 홈은 첫 장면이 갑자기 나올 수 있어 건너뛴다
   if (renewed && !/^#?(home)?$/.test(location.hash)) return location.reload();
   spots.set(here, scrollY);
   if (!swapped) from = linked ? here : null;
@@ -145,7 +146,7 @@ Object.assign(act, {
     sheet("홈 화면에 추가하기", `<p><b>아이폰</b><br>사파리에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 골라요.</p><p><b>안드로이드</b><br>크롬 메뉴에서 ‘홈 화면에 추가’를 골라요.</p><p>한 번 열어 두면 인터넷이 끊긴 곳에서도 훈련과 단어장을 쓸 수 있어요.</p><div class="two">${btn("close", "확인", "xl")}</div>`);
   },
   privacy: () =>
-    sheet("학습 기록 안내", `<p>훈련 기록과 저장한 단어는 이 기기의 브라우저에만 남아요. 이름, 연락처, 학교를 묻지 않아요.</p><p>브라우저의 사이트 데이터를 지우면 기록도 사라져요. 기기를 바꾸기 전에 내 기록에서 파일로 내려받아 두세요.</p><p>녹음한 목소리는 저장하거나 보내지 않고, 화면을 떠나면 사라져요. 영어 음성은 기기의 음성 기능으로 들려드려요.</p><div class="two">${btn("close", "확인", "xl")}</div>`),
+    sheet("학습 기록 안내", `<p>훈련 기록과 저장한 단어는 이 기기의 브라우저에만 남아요. 이름, 연락처, 학교를 묻지 않아요.</p><p>인터넷 사용 기록(캐시)을 지우면 기록도 사라져요. 기기를 바꾸기 전에 내 기록에서 파일로 내려받아 두세요.</p><p>녹음한 목소리는 저장하거나 보내지 않고, 화면을 떠나면 사라져요. 영어 음성은 기기의 음성 기능으로 들려드려요.</p><div class="two">${btn("close", "확인", "xl")}</div>`),
   sources: () =>
     sheet("자료 출처", `<p>단어 3,000개는 <a href="${MOE}" target="_blank" rel="noopener">교육부 고시 제2022-33호 별책 14</a>의 기본 어휘를 따랐어요.</p><p>일부 예문은 <a href="https://tatoeba.org/en/downloads" target="_blank" rel="noopener">Tatoeba CC0</a> 문장이에요. 글꼴은 <a href="https://github.com/orioncactus/pretendard" target="_blank" rel="noopener">Pretendard</a>, 아이콘은 <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a>를 써요.</p><p>수능과 토익 유형 문제, 기사, 대화는 이 사이트에서 새로 썼어요. 기사와 지문에 나오는 구단과 선수는 모두 지어낸 이름이에요.</p><div class="two">${btn("close", "확인", "xl")}</div>`),
 });

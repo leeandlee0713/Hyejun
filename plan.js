@@ -9,14 +9,21 @@ const STAGES = {
   K: { n: "유치부", d: "글자를 몰라도 소리와 놀이로 시작해요", img: "k", lv: 0, words: 5 },
   E1: { n: "초등부 1~3학년", s: "초등부", d: "짧은 문장을 듣고 따라 말해요", img: "e", lv: 1, words: 0 },
   E2: { n: "초등부 4~6학년", s: "초등부", d: "묻고 답하며 짧은 글을 읽어요", img: "e", lv: 3, words: 0 },
-  M: { n: "중등부", d: "문장 구조를 잡고 글을 읽어요", img: "m", lv: 4, words: 1 },
-  H: { n: "고등부", d: "수능 유형 지문을 근거로 풀어요", img: "h", lv: 5, words: 2 },
-  U: { n: "대학·성인", d: "토익과 업무 영어까지 이어 가요", img: "u", lv: 6, words: 2 },
+  M: { n: "중등부", d: "문장 구조를 익히고 글을 읽어요", img: "m", lv: 4, words: 1 },
+  H: { n: "고등부", d: "수능 유형 지문에서 근거를 찾아요", img: "h", lv: 5, words: 2 },
+  U: { n: "대학·성인", d: "구단 사무국·전력 분석 등 축구 진로와 토익 영어 중심이에요", img: "u", lv: 6, words: 2 },
 };
 const STAGE_KEYS = Object.keys(STAGES);
 // 저장된 목표나 단계가 맞지 않으면 처음부터 다시 고르게 한다
 const okMe = (m) => (m && GOALS[m.goal] && STAGES[m.stage] ? { ...m, num: clampN(parseInt(m.num) || 10, 1, 99), min: [5, 10, 20].includes(m.min) ? m.min : 10 } : null);
-db.me = okMe(db.me);
+// 예전 기록을 지금 구조에 맞춘다
+const tidy = (d) => {
+  d.me = okMe(d.me);
+  // 고등부 '전부 다'의 후반이 토익에서 콜·기사·인터뷰로 바뀌었다. 토익을 풀던 중이었다면 새 후반을 처음부터 연다
+  if (d.sess && !d.sess.v && d.sess.id === "all-H" && d.sess.pos % 8 === 5) d.sess = null;
+  return d;
+};
+tidy(db);
 const stageName = (k) => STAGES[k].s || STAGES[k].n;
 const WEEKS = 8, DAYS = 5, TOTAL = WEEKS * DAYS * 2; // 하프 80개
 
@@ -82,7 +89,7 @@ const lookup = (key) => {
   return levelWord(L, +n, +i);
 };
 const planId = (me = db.me) => (me ? (me.stage === "K" ? "K" : me.goal + "-" + me.stage) : "");
-const dataFor = (me = db.me) => (me.goal === "all" && me.stage === "H" ? ["H", "U"] : [me.stage]);
+const dataFor = (me = db.me) => [me.stage];
 const run = () => {
   const r = (db.runs[planId()] ??= { pos: 0, done: {}, wk: {} });
   r.done ??= {};
@@ -106,11 +113,10 @@ function dayPlan(n, me = db.me) {
   if (goal === "all") {
     const c = Math.floor(n / 4);
     if (n % 4 === 1) second = { k: "talk", ref: TALK_PLAN[stage][c * 2] };
-    if (n % 4 === 2) second = stage === "H" ? { k: "x", x: toeicSets()[c] } : mixItems(small ? PATTERN.allE : PATTERN.all, stage)[c];
+    if (n % 4 === 2) second = mixItems(small ? PATTERN.allE : PATTERN.all, stage)[c];
   }
   return { ...base, words: list, second };
 }
-const toeicSets = () => window.LEVELS.U.weeks.flatMap((w) => w.days).map((d) => d.x).filter(Boolean);
 const PART = { p2: "토익 파트 2", p3: "토익 파트 3·4", p5: "토익 파트 5", p6: "토익 파트 6", p7: "토익 파트 7" };
 // [종류, 제목, 그림]
 function secondTitle(s) {

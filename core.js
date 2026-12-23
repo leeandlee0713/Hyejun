@@ -9,10 +9,13 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const num = (n) => Number(n).toLocaleString("ko-KR");
 const clampN = (n, a, b) => Math.min(b, Math.max(a, n));
 // 받침에 맞는 조사를 붙인다. josa("단어", "을를") → 단어를
+// 끝에 붙은 괄호와 문장 부호는 건너뛰고 마지막 글자로 판별한다. josa("안건 (목록)", "을를") → 안건 (목록)을
 const josa = (t, pair) => {
-  const c = String(t).trim().slice(-1), n = c.charCodeAt(0) - 0xac00;
-  return t + pair[(n >= 0 && n < 11172 ? n % 28 : "013678".includes(c)) ? 0 : 1];
+  const c = String(t).replace(/[^0-9A-Za-z가-힣]+$/, "").slice(-1), n = c.charCodeAt(0) - 0xac00;
+  return t + pair[(n >= 0 && n < 11172 ? n % 28 : c && "013678".includes(c)) ? 0 : 1];
 };
+// 여러 뜻 가운데 말로 묻기 좋은 대표 뜻 하나. "(운동을) 하다" → 운동을 하다, "안건 (목록)" → 안건
+const mainKo = (ko) => ko.replace(/\s*\([^)]*\)\s*$/, "").replace(/[()]/g, "").split(/[,·]/)[0].replace(/^~\s+/, "").trim() || ko;
 const attr = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 /* ---------- 아이콘과 로고 ---------- */

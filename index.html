@@ -32,6 +32,9 @@
         overflow: hidden;
         background: linear-gradient(#aeeccf, #dff5ea 46%, #17b56f 50%, #0f9f60);
       }
+      [data-theme="dark"] #intro {
+        background: linear-gradient(#07110d, #1a4333 46%, #0c7a49 50%, #07402a);
+      }
       .opening body {
         overflow: hidden;
       }
@@ -41,8 +44,9 @@
         width: 100%;
         height: 100%;
       }
-      #intro.ready {
-        background: none;
+      #intro.ready,
+      .landing #intro {
+        background: none !important;
       }
       #skip {
         position: absolute;
@@ -63,10 +67,30 @@
       }
     </style>
     <script>
-      // 처음 들어왔을 때와 홈에서 새로고침했을 때만 첫 장면을 보여 준다
+      // 화면 밝기: 내 기록에서 고른 값이 없으면 기기 설정을 따른다
+      var night = matchMedia("(prefers-color-scheme: dark)");
+      function paintTheme(pick) {
+        if (pick === undefined)
+          try {
+            pick = localStorage.getItem("g2g.theme");
+          } catch (e) {}
+        var dark = pick ? pick === "dark" : night.matches;
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.querySelector('meta[name="theme-color"]').content = dark ? "#0f1513" : "#ffffff";
+      }
+      paintTheme();
+      if (night.addEventListener)
+        night.addEventListener("change", function () {
+          paintTheme();
+        });
+      // 첫 장면은 한 세션(탭)에서 홈을 처음 열 때 한 번만 보여 준다. 새로고침하거나 다시 오면 바로 홈이 나온다
       (function () {
-        var page = location.hash.slice(1).split(/[?/]/)[0];
+        var page = location.hash.slice(1).split(/[?/]/)[0], key = "g2g.intro.seen";
         if (page && page !== "home") return;
+        try {
+          if (sessionStorage.getItem(key)) return;
+          sessionStorage.setItem(key, "1");
+        } catch (e) {}
         document.documentElement.classList.add("opening");
         ["stage3d.js", "intro.js"].forEach(function (f) {
           var s = document.createElement("script");

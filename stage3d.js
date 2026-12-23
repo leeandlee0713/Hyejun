@@ -68,17 +68,17 @@ const Stage3D = (() => {
 
   /* ---------- shaders ---------- */
   const LIGHT = `
-uniform vec3 uEye, uL, uFog; uniform vec2 uFogR; uniform float uFade;
+uniform vec3 uEye, uL, uFog; uniform vec2 uFogR; uniform float uNight;
 vec3 shade(vec3 alb, vec3 N, vec3 P, float gloss, float skin){
   vec3 V = normalize(uEye - P);
   float nl = dot(N, uL), w = smoothstep(-.42, 1., nl);
-  vec3 hemi = mix(vec3(.20,.46,.33), vec3(.72,.86,.82), N.y*.5+.5);
-  vec3 c = alb * (hemi*.62 + vec3(1.02,.98,.90)*w*.86);
+  vec3 hemi = mix(mix(vec3(.20,.46,.33), vec3(.72,.86,.82), N.y*.5+.5), mix(vec3(.05,.17,.12), vec3(.20,.34,.33), N.y*.5+.5), uNight);
+  vec3 c = alb * (hemi*.62 + mix(vec3(1.02,.98,.90), vec3(.74,.80,.79), uNight)*w*.86);
   c += alb * vec3(.34,.09,.05) * skin * smoothstep(.02,.32,w) * (1.-smoothstep(.34,.8,w));
   vec3 H = normalize(uL + V);
-  c += vec3(1.,.98,.94) * pow(max(dot(N,H),0.), mix(14.,70.,gloss)) * mix(.05,.55,gloss);
+  c += vec3(1.,.98,.94) * pow(max(dot(N,H),0.), mix(14.,70.,gloss)) * mix(.05,.55,gloss) * mix(1., .4, uNight);
   float fr = pow(1.-max(dot(N,V),0.), 3.);
-  c += vec3(.62,.86,.76) * fr * (.18 + .34*max(N.y,0.));
+  c += vec3(.62,.86,.76) * fr * (.18 + .34*max(N.y,0.)) * mix(1., .55, uNight);
   return c;
 }
 vec3 finish(vec3 c, vec3 P){
@@ -165,7 +165,8 @@ void main(){
   vec2 q = (p-uBox.xy)/uBox.z*.5+.5; float sh = 0.;
   if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){ float r = .16/uBox.z; for(int i=0;i<16;i++){ float k = float(i)+.5, th = k*2.39996, rr = sqrt(k/16.)*r; sh += texture(uSh, q+vec2(cos(th),sin(th))*rr).r; } sh /= 16.; }
   c *= mix(vec3(1.), vec3(.30,.47,.42), sh);
-  o = vec4(finish(c*1.18, vP), 1.);
+  c *= mix(1.18, mix(1.12, .34, smoothstep(3., 17., length(p-vec2(0.,5.)))), uNight);
+  o = vec4(finish(c, vP), 1.);
 }`,
     ],
     sky: [
@@ -348,9 +349,11 @@ void main(){ vec3 a = uCol; if(uTex>.5 && vN.z>.5){ vec4 t = texture(uT, vU); a 
         g.fillText(label, w / 2, h / 2 + 6);
       });
 
+    // 어두운 화면에서는 야간 경기 조명을 쓴다
+    const [fog, top, bot, g1, g2] = (opt.night ? ["#0f261d", "#07110d", "#1a4333", "#108a53", "#0b7646"] : ["#d6f6e6", "#7fe3b4", "#dcf9ea", "#12ad66", "#0b9a58"]).map(lin);
     const S = {
-      gl, canvas, L: norm([-0.42, 0.86, 0.36]), fog: lin("#d6f6e6"), fogR: [15, 44], top: lin("#7fe3b4"), bot: lin("#dcf9ea"), g1: lin("#12ad66"), g2: lin("#0b9a58"),
-      num: numberTex(opt.number ?? 10), boards: [], boxes: [], arr: new Float32Array(MAX * STRIDE), n: 0, lines: 1, ground: true, sky: true, goal: true,
+      gl, canvas, L: norm([-0.42, 0.86, 0.36]), fog, fogR: [15, 44], top, bot, g1, g2, night: opt.night ? 1 : 0,
+      num: numberTex(opt.number ?? 10), boards: [], boxes: [], arr: new Float32Array(MAX * STRIDE), n: 0, lines: opt.night ? 0.72 : 1, ground: true, sky: true, goal: true,
     };
     S.setNumber = (n) => (gl.deleteTexture(S.num), (S.num = numberTex(n)));
     S.begin = () => (S.n = 0);
@@ -396,6 +399,7 @@ void main(){ vec3 a = uCol; if(uTex>.5 && vN.z>.5){ vec4 t = texture(uT, vU); a 
       if (u.uL) gl.uniform3fv(u.uL, S.L);
       if (u.uFog) gl.uniform3fv(u.uFog, S.fog);
       if (u.uFogR) gl.uniform2fv(u.uFogR, S.fogR);
+      if (u.uNight) gl.uniform1f(u.uNight, S.night);
       return u;
     };
     S.render = (o = {}) => {
@@ -480,7 +484,7 @@ void main(){ vec3 a = uCol; if(uTex>.5 && vN.z>.5){ vec4 t = texture(uT, vU); a 
         gl.uniform4fv(u.uHit, o.hit || [0, 1, -1, 0]);
         gl.uniform3fv(u.uHd, o.hitDir || [0, 0, -1]);
         gl.uniform1f(u.uW, 0.011);
-        gl.uniform1f(u.uA, 0.95);
+        gl.uniform1f(u.uA, S.night ? 0.62 : 0.95);
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);

@@ -11,9 +11,11 @@ const markWord = (w, tag = "mark") => {
 };
 const hasWord = (w) => markWord(w, "hole").includes("hole");
 const posOf = (ko) => (/다$/.test(ko) ? "v" : /(한|은|는|된|운|적인|진|난|린|른|픈|쁜|큰|찬)$/.test(ko) ? "a" : /(게|히|으로|에서|까지|마다|함께|이미|자주|항상)$/.test(ko) ? "d" : "n");
+// 뜻이 겹치는지 본다. 옆, 맛 같은 한 글자 뜻은 그 글자로 시작하는 뜻하고만 겹친다고 본다
 const sameKo = (a, b) => {
-  const A = a.split(/[\s,·()~]+/).filter((x) => x.length > 1 || a.length < 3);
-  return a === b || A.some((x) => b.includes(x)) || b.split(/[\s,·()~]+/).some((x) => x.length > 1 && a.includes(x));
+  const cut = (s) => s.split(/[\s,·()~]+/).filter(Boolean),
+    shares = (from, to) => cut(from).some((x) => (x.length > 1 ? to.includes(x) : cut(to).some((y) => y.startsWith(x))));
+  return a === b || shares(a, b) || shares(b, a);
 };
 // 헷갈리지 않는 오답: 같은 품사이면서 뜻이 겹치지 않는 낱말
 function others(w, pool, n, r) {
@@ -641,7 +643,7 @@ async function startHalf(pos) {
   const seed = s?.seed ?? Math.floor(Math.random() * 1e9);
   const steps = half ? secondHalf(n, rng(seed)) : firstHalf(n, rng(seed));
   const at = s && s.i < steps.length ? s : null;
-  if (!at) db.sess = { id: planId(), pos, seed, i: 0, ok: 0, q: 0, sec: 0, wrong: [] };
+  if (!at) db.sess = { v: 1, id: planId(), pos, seed, i: 0, ok: 0, q: 0, sec: 0, wrong: [] };
   openPlay({
     kind: "day", routed: true, keep: true, clock: me.stage !== "K", title: me.stage === "K" ? "" : half ? "후반" : "전반", cls: me.stage === "K" ? "kids" : "",
     steps, i: at?.i || 0, ok: at?.ok || 0, q: at?.q || 0, sec: at?.sec || 0, wrong: (at?.wrong || []).map((i) => steps[i]).filter(Boolean),
@@ -676,7 +678,7 @@ function endHalf(p, pos) {
   const weekEnd = half === 1 && n % DAYS === DAYS - 1;
   const title = r.pos >= TOTAL ? "시즌을 완주했어요" : full ? "오늘 훈련을 마쳤어요" : "후반까지 마쳤어요";
   showResult(
-    `<div class="full"><img class="win" src="./assets/3d/win.webp" width="344" height="527" alt=""><div class="full-t"><h2>${title}</h2><p${half ? "" : ' lang="en"'}>${learnedLine}</p>${stats}${weekEnd && !kid ? `<a class="row soft" href="#weekend/${w}"><span class="row-i">${art("medal", "", 40)}</span><span class="row-t"><b>${w + 1}주차 주말 경기가 열렸어요</b><small>11문제로 이번 주를 정리해요</small></span><span class="row-e">${chev}</span></a>` : ""}</div></div>`,
+    `<div class="full"><img class="win" src="./assets/3d/win.webp" width="344" height="527" alt=""><div class="full-t"><h2>${title}</h2><p${half ? "" : ' lang="en"'}>${learnedLine}</p>${stats}${weekEnd ? `<a class="row soft" href="#weekend/${w}"><span class="row-i">${art("medal", "", 40)}</span><span class="row-t"><b>${w + 1}주차 주말 경기가 열렸어요</b><small>${weekendSize()}문제로 이번 주를 정리해요</small></span><span class="row-e">${chev}</span></a>` : ""}</div></div>`,
     r.pos >= TOTAL ? btn("toPlan", "다음 시즌 보기", "xl block") : `<div class="two">${btn("half", "더 훈련하기", "gray xl", next)}${btn("later", "확인", "xl grow")}</div>`,
   );
 }
@@ -696,13 +698,14 @@ Object.assign(act, {
   },
 });
 
-/* ---------- 주말 경기: 11문제 ---------- */
+/* ---------- 주말 경기: 11문제, 유치부는 10문제 ---------- */
+const weekendSize = () => (db.me?.stage === "K" ? 10 : 11);
 function startWeekend(w) {
   const r = rng(Math.floor(Math.random() * 1e9)), days = [0, 1, 2, 3, 4].map((d) => dayPlan(w * DAYS + d));
   let steps;
   if (db.me.stage === "K") {
     const all = window.LEVELS.K.weeks.flatMap((x) => x.days).flatMap((d) => d.w), W = days.flatMap((d) => d.words);
-    steps = shuffle(W, r).slice(0, 10).map((x, i) => ({ t: "kpick", w: x, sentence: i % 2 === 1, opts: shuffle([x, ...shuffle(all.filter((y) => y.en !== x.en && y.e !== x.e), r).slice(0, 2)], r), key: x.key, area: "listen" }));
+    steps = shuffle(W, r).slice(0, weekendSize()).map((x, i) => ({ t: "kpick", w: x, sentence: i % 2 === 1, opts: shuffle([x, ...shuffle(all.filter((y) => y.en !== x.en && y.e !== x.e), r).slice(0, 2)], r), key: x.key, area: "listen" }));
   } else {
     const W = shuffle(days.flatMap((d) => d.words), r), q = (x) => ({ ...x, review: true });
     const p = days.map((d) => d.second).filter((s) => s.k === "p").map((s) => pSteps(s.p, r)[1]);
@@ -712,20 +715,27 @@ function startWeekend(w) {
       ...W.slice(8, 10).map((x) => q(qHear(x, W, r))),
       ...p.slice(0, 2),
       ...W.slice(10, 16).map((x) => q(qMean(x, poolOf(x), r))),
-    ].slice(0, 11);
+    ].slice(0, weekendSize());
   }
   openPlay({
     kind: "weekend", routed: true, score: true, extra: false, title: "", steps, cls: db.me.stage === "K" ? "kids" : "",
     onEnd(p) {
-      const us = p.ok, them = p.q - p.ok, win = us > them, before = run().wk[w];
+      const us = p.ok, them = p.q - p.ok, before = run().wk[w];
       if (!before || before[0] < us) run().wk[w] = [us, them, dayNo()];
       save(true);
+      const [end, title, text] = weekendEnd(us, them, w);
       showResult(
-        `<div class="full"><img class="win" src="./assets/3d/${win ? "win" : "duo"}.webp" width="344" height="527" alt=""><div class="full-t"><p class="final"><b>${us}</b><i>:</i><b>${them}</b></p><h2>${win ? w + 1 + "주차 경기에서 이겼어요" : "다음에 다시 도전해요"}</h2><p>${win ? "이번 주에 배운 말이 몸에 붙었어요" : "틀린 단어는 내일 훈련에서 다시 나와요"}</p></div></div>`,
-        `<div class="two">${btn("rematch", "한 번 더 뛰기", "gray xl", w)}${btn("later", "확인", "xl grow")}</div>`,
+        `<div class="full"><img class="win" src="./assets/3d/${end === "win" ? "win" : "duo"}.webp" width="344" height="527" alt=""><div class="full-t"><p class="final"><b>${us}</b><i>:</i><b>${them}</b></p><h2>${title}</h2><p>${text}</p></div></div>`,
+        end === "draw" ? `<div class="two">${btn("later", "확인", "gray xl")}${btn("rematch", "한 번 더 뛰기", "xl grow", w)}</div>` : `<div class="two">${btn("rematch", "한 번 더 뛰기", "gray xl", w)}${btn("later", "확인", "xl grow")}</div>`,
       );
     },
   });
+}
+// 점수에 맞는 결과: [결과, 제목, 설명]
+function weekendEnd(us, them, w) {
+  if (us > them) return ["win", `${w + 1}주차 경기에서 이겼어요`, "이번 주에 배운 말이 몸에 붙었어요"];
+  if (us === them) return ["draw", "비겼어요!", "이번 주에 배운 말을 절반이나 맞혔어요.<br>한 번 더 도전해 볼까요?"];
+  return ["lose", "다음에 다시 도전해요", db.me.stage === "K" ? "틀린 그림은 부모님과 한 번 더 찾아봐요" : "틀린 단어는 내일 훈련에서 다시 나와요"];
 }
 act.rematch = (b, id) => {
   closePlay(true);

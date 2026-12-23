@@ -8,6 +8,7 @@ const root = join(__dirname, "..");
 const read = (f) => readFileSync(join(root, f), "utf8");
 const { words, topics } = require("../words");
 const { units } = require("../lessons");
+const { readBatch, applyRows, toCsv } = require("./kr.cjs");
 const bank = vm.runInNewContext(read("exam.js") + "\nexam");
 const LEVELS = {};
 for (const f of readdirSync(join(root, "data"))) vm.runInNewContext(read("data/" + f), { window: { LEVELS } });
@@ -46,6 +47,25 @@ test("Football vocabulary is arranged in topics with Korean translations", () =>
   assert.equal(new Set(soccer.map((w) => w.en)).size, 135);
   assert.equal(topics.length, 9);
   topics.forEach((_, i) => assert.equal(soccer.filter((w) => w.day === i + 1 && w.kr && w.g === i + 13).length, 15));
+});
+test("Every elementary example has a Korean translation, and the word list file matches words.js", () => {
+  words.filter((w) => w.band === 0).forEach((w) => assert.ok(hangul.test(w.kr || ""), w.id + " " + w.en));
+  words.forEach((w) => assert.doesNotMatch(w.sample, /\[[A-Z]\]|_{2,}/, w.id + " " + w.en));
+  assert.equal(read("books/vocabulary.csv"), toCsv(require("../words")));
+});
+test("The translation tool changes nothing but the translation, and stops when the English differs", () => {
+  const source = read("words.js"), before = source.split("\n"), w = words.find((x) => x.band === 1);
+  const row = (en, ko) => readBatch(`${w.id} | ${en} | ${ko}`);
+  const lines = applyRows(source, words, row(w.sample, "시험으로 넣은 해석이에요.")).text.split("\n");
+  const changed = lines.filter((line, i) => line !== before[i]);
+  assert.equal(lines.length, before.length);
+  assert.equal(changed.length, 1);
+  const { kr, ...rest } = JSON.parse(changed[0].replace(/,$/, "")), { kr: _, ...was } = w;
+  assert.equal(kr, "시험으로 넣은 해석이에요.");
+  assert.deepEqual(rest, was);
+  assert.throws(() => applyRows(source, words, row("Another sentence.", "다른 문장이에요.")), /예문이 words.js와 달라요/);
+  assert.throws(() => applyRows(source, words, row(w.sample, "no Korean")), /한글이 없어요/);
+  for (const f of readdirSync(join(root, "tools/kr"))) assert.equal(applyRows(source, words, readBatch(read("tools/kr/" + f), f)).text, source, f + " is not in words.js yet. Run node tools/kr.cjs apply");
 });
 test("Lessons keep stable IDs and valid word references", () => {
   for (let l = 0; l < 7; l++) assert.equal(units.filter((u) => u.l === l && u.c !== 3).length, 30);

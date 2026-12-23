@@ -1,4 +1,5 @@
-/* Goal-to-Goal. 경기장 초록 하나와 초록빛이 도는 회색만 쓴다. 간격은 4px 단위, 움직임은 transform과 opacity만. */
+/* Goal-to-Goal. 경기장 초록 하나와 초록빛이 도는 회색만 쓴다. 간격은 4px 단위, 움직임은 transform과 opacity만.
+   색은 아래 토큰으로만 쓴다. 밝은 화면은 :root, 어두운 화면은 [data-theme="dark"]가 값을 정한다. */
 @font-face {
   font-family: "Pretendard";
   src: url("./assets/pretendard.woff2") format("woff2");
@@ -10,23 +11,106 @@
   --ink2: #48554f;
   --ink3: #64716b;
   --mute: #6c7973;
+  --faint: #a9b5af; /* 화살표처럼 뜻을 더하지 않는 그림 */
+  --off: #9aa7a1; /* 누를 수 없는 글자 */
   --line: #e3e9e6;
-  --soft: #f1f5f3;
-  --page: #f4f7f5;
+  --edge: #d5dfda;
+  --net: #cdd6d1;
+  --page: #f4f7f5; /* 회색 바탕 */
+  --page0: rgba(244, 247, 245, 0);
+  --base: #fff; /* 홈, 첫 선택, 훈련 화면의 바탕 */
+  --base0: rgba(255, 255, 255, 0);
+  --band: #f4f7f5; /* 홈의 가로 띠 */
+  --panel: #f4f7f5; /* 바탕 위에 바로 놓는 상자 */
   --card: #fff;
-  --green: #00854a;
+  --soft: #f1f5f3; /* 카드 안의 상자 */
+  --pop: #fff; /* 상자 위에 다시 올리는 것 */
+  --rail: #e3e9e6;
+  --hov: rgba(22, 32, 27, 0.05);
+  --row-h: #f7faf8;
+  --gray: #e9efec;
+  --gray-h: #dfe7e3;
+  --gray-p: #d5dfda;
+  --fill: #00854a; /* 흰 글자를 얹는 초록 */
+  --fill-h: #00713f;
+  --fill-p: #006337;
+  --green: #00854a; /* 글자, 아이콘, 테두리에 쓰는 초록 */
   --green-h: #00713f;
   --green-p: #006337;
   --grass: #03b26c;
   --mint: #e6f7ef;
+  --mint-h: #d8f2e6;
   --mint2: #c9f0de;
-  --yellow: #ffc342;
+  --mint-t: #33624b;
+  --bar: #b8e6d0;
   --red: #e5383b;
+  --red-t: #b3262a;
   --rose: #fff0f0;
   --orange: #ff8a3d;
+  --on-ink: #fff; /* --ink 위에 얹는 글자 */
+  --white: #fff; /* 사진과 초록 위의 흰 버튼 */
+  --white-h: #f0faf5;
+  --white-t: #00713f;
+  --toast: #2d3833;
+  --float: #fff; /* 하단 메뉴와 알림 창 */
+  --kids: #eefaf4;
+  --lift: 0 8px 28px rgba(22, 32, 27, 0.14);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --tab: 0px;
   color-scheme: light;
+}
+/* 인쇄할 때는 늘 밝은 색을 쓴다 */
+@media screen {
+  [data-theme="dark"] {
+    --ink: #e9f0ec;
+    --ink2: #c4cfc9;
+    --ink3: #a3b0a9;
+    --mute: #94a29b;
+    --faint: #74827b;
+    --off: #74827b;
+    --line: #2f3a35;
+    --edge: #3b4842;
+    --net: #46534d;
+    --page: #0f1513;
+    --page0: rgba(15, 21, 19, 0);
+    --base: #0f1513;
+    --base0: rgba(15, 21, 19, 0);
+    --band: #141c19;
+    --panel: #1b2420;
+    --card: #1b2420;
+    --soft: #26312c;
+    --pop: #35423c;
+    --rail: #35423c;
+    --hov: rgba(255, 255, 255, 0.07);
+    --row-h: #222c28;
+    --gray: #2d3934;
+    --gray-h: #36433d;
+    --gray-p: #3f4d46;
+    --fill: #008049;
+    --fill-h: #04874e;
+    --fill-p: #00713f;
+    --green: #35c98a;
+    --green-h: #5fd9a5;
+    --green-p: #86e5bd;
+    --grass: #1fb877;
+    --mint: #14352a;
+    --mint-h: #1a4235;
+    --mint2: #1c473a;
+    --mint-t: #a9d9c3;
+    --bar: #2c6e52;
+    --red: #cf3a3e;
+    --red-t: #ff9d9d;
+    --rose: #3b2022;
+    --on-ink: #16201b;
+    --white: #26312c;
+    --white-h: #313e38;
+    --white-t: #d9f3e6;
+    --toast: #3c4a43;
+    --float: #202a26;
+    --kids: #0f1d18;
+    --lift: 0 8px 28px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
 }
 *,
 *::before,
@@ -50,7 +134,7 @@ body {
 }
 [data-view="home"] body,
 [data-view="bare"] body {
-  background: #fff;
+  background: var(--base);
 }
 h1,
 h2,
@@ -123,7 +207,7 @@ img {
   outline: none;
 }
 :focus-visible {
-  outline: 3px solid #14231c;
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
   border-radius: 8px;
 }
@@ -187,7 +271,7 @@ summary::-webkit-details-marker {
 }
 [data-view="home"] #header,
 [data-view="bare"] #header {
-  background: #fff;
+  background: var(--base);
 }
 [data-view="bare"] #header,
 [data-view="bare"] #tabs {
@@ -226,7 +310,7 @@ summary::-webkit-details-marker {
 }
 @media (hover: hover) {
   .bar nav a:hover {
-    background: rgba(22, 32, 27, 0.05);
+    background: var(--hov);
   }
 }
 .bar nav a.on {
@@ -245,13 +329,13 @@ summary::-webkit-details-marker {
 }
 @media (hover: hover) {
   .mebtn:hover {
-    background: rgba(22, 32, 27, 0.05);
+    background: var(--hov);
   }
 }
 .shirt {
   width: 32px;
   height: auto;
-  color: var(--green);
+  color: var(--fill);
 }
 .shirt text {
   font-size: 15px;
@@ -302,7 +386,7 @@ summary::-webkit-details-marker {
   min-height: 48px;
   padding: 0 20px;
   border-radius: 14px;
-  background: var(--green);
+  background: var(--fill);
   color: #fff;
   font-weight: 600;
   font-size: 16px;
@@ -316,11 +400,11 @@ summary::-webkit-details-marker {
 }
 @media (hover: hover) {
   .btn:hover {
-    background: var(--green-h);
+    background: var(--fill-h);
   }
 }
 .btn:active {
-  background: var(--green-p);
+  background: var(--fill-p);
   transform: scale(0.98);
 }
 .btn.xl {
@@ -350,41 +434,41 @@ summary::-webkit-details-marker {
 }
 @media (hover: hover) {
   .btn.weak:hover {
-    background: #d8f2e6;
+    background: var(--mint-h);
   }
 }
 .btn.weak:active {
   background: var(--mint2);
 }
 .btn.gray {
-  background: #e9efec;
+  background: var(--gray);
   color: var(--ink2);
 }
 @media (hover: hover) {
   .btn.gray:hover {
-    background: #dfe7e3;
+    background: var(--gray-h);
   }
 }
 .btn.gray:active {
-  background: #d5dfda;
+  background: var(--gray-p);
 }
 .btn.danger {
   background: var(--red);
 }
 .btn.white,
 .btn.ghost {
-  background: #fff;
-  color: var(--green-h);
+  background: var(--white);
+  color: var(--white-t);
 }
 @media (hover: hover) {
   .btn.white:hover,
   .btn.ghost:hover {
-    background: #f0faf5;
+    background: var(--white-h);
   }
 }
 .btn:disabled {
-  background: #e3e9e6;
-  color: #9aa7a1;
+  background: var(--rail);
+  color: var(--off);
   transform: none;
 }
 .two {
@@ -413,11 +497,11 @@ summary::-webkit-details-marker {
 }
 @media (hover: hover) {
   .x:hover {
-    background: rgba(22, 32, 27, 0.05);
+    background: var(--hov);
   }
 }
 .x:disabled {
-  color: #cdd6d1;
+  color: var(--net);
   background: none;
 }
 .say {
@@ -447,7 +531,7 @@ summary::-webkit-details-marker {
 }
 @media (hover: hover) {
   .say.pill:hover {
-    background: #d8f2e6;
+    background: var(--mint-h);
   }
 }
 .say.mid {
@@ -509,13 +593,17 @@ summary::-webkit-details-marker {
   white-space: nowrap;
 }
 .seg button[aria-pressed="true"] {
-  background: #fff;
+  background: var(--pop);
   color: var(--ink);
   box-shadow: 0 1px 3px rgba(22, 32, 27, 0.1);
 }
 .seg.small button {
   padding: 4px 10px;
   font-size: 13px;
+}
+.seg.fill button {
+  flex: 1;
+  min-height: 40px;
 }
 .link {
   color: var(--green-h);
@@ -555,7 +643,7 @@ summary::-webkit-details-marker {
 }
 @media (hover: hover) {
   .back:hover {
-    background: rgba(22, 32, 27, 0.05);
+    background: var(--hov);
   }
 }
 .narrow > .hd {
@@ -636,7 +724,7 @@ h2.pad {
 @media (hover: hover) {
   a.row:hover,
   button.row:hover {
-    background: #f7faf8;
+    background: var(--row-h);
   }
 }
 .row-i {
@@ -673,7 +761,7 @@ h2.pad {
 .row-e > .ico:last-child,
 .rowcard > .ico,
 .d > .ico {
-  color: #a9b5af;
+  color: var(--faint);
 }
 .les .row-t small,
 .card .row-t small i {
@@ -734,7 +822,7 @@ h2.pad {
 }
 @media (hover: hover) {
   .rowcard:hover {
-    background: #fbfdfc;
+    background: var(--row-h);
   }
 }
 .rowcard .row-t b {
@@ -745,7 +833,7 @@ h2.pad {
 }
 @media (hover: hover) {
   .rowcard.hot:hover {
-    background: #def5ea;
+    background: var(--mint-h);
   }
 }
 .rowcard.hot small {
@@ -797,7 +885,7 @@ h2.pad {
   min-height: 40px;
   padding: 0 16px;
   border-radius: 20px;
-  background: #fff;
+  background: var(--pop);
   color: var(--ink2);
   font-weight: 600;
   font-size: 15px;
@@ -805,12 +893,12 @@ h2.pad {
 }
 @media (hover: hover) {
   .chip:hover {
-    background: #e9efec;
+    background: var(--gray);
   }
 }
 .chip.on {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 .chips.small {
   margin-top: -8px;
@@ -820,7 +908,7 @@ h2.pad {
   padding: 0 14px;
   font-size: 14px;
   background: none;
-  box-shadow: inset 0 0 0 1px #d5dfda;
+  box-shadow: inset 0 0 0 1px var(--edge);
 }
 .chips.small .chip.on {
   background: var(--mint);
@@ -842,7 +930,7 @@ h2.pad {
   color: var(--ink3);
 }
 .narrow > .empty {
-  background: #fff;
+  background: var(--card);
   border-radius: 24px;
   padding: 56px 24px 40px;
 }
@@ -892,11 +980,11 @@ h2.pad {
   transform: scaleX(-1);
 }
 .post .bar {
-  stroke: #a9b5af;
+  stroke: var(--faint);
   stroke-width: 2.4;
 }
 .post .net {
-  stroke: #cdd6d1;
+  stroke: var(--net);
   stroke-width: 0.8;
 }
 .lane {
@@ -914,7 +1002,7 @@ h2.pad {
   top: calc(50% - 3px);
   height: 6px;
   border-radius: 3px;
-  background: #e3e9e6;
+  background: var(--rail);
 }
 .lane > i {
   background: var(--grass);
@@ -1034,7 +1122,7 @@ h2.pad {
   font-size: 18px;
 }
 .tint {
-  background: var(--page);
+  background: var(--band);
 }
 .goals {
   display: grid;
@@ -1048,7 +1136,7 @@ h2.pad {
   min-height: 320px;
   padding: 32px;
   border-radius: 28px;
-  background: var(--page);
+  background: var(--panel);
   transition: background-color 0.2s;
 }
 .goal b {
@@ -1087,7 +1175,7 @@ h2.pad {
 .flow-l li {
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--card);
   border-radius: 24px;
   padding: 24px;
 }
@@ -1233,7 +1321,7 @@ h2.pad {
   max-width: 760px;
   padding: 18px 16px 18px 24px;
   border-radius: 24px;
-  background: #fff;
+  background: var(--pop);
 }
 .grow-s p:first-child {
   font-size: 22px;
@@ -1305,7 +1393,7 @@ h2.pad {
 }
 .grow-r [aria-selected="true"] span {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 .parent {
   display: grid;
@@ -1326,7 +1414,7 @@ h2.pad {
   color: var(--ink3);
 }
 .rep-card {
-  background: var(--page);
+  background: var(--panel);
   border-radius: 28px;
   padding: 32px;
 }
@@ -1346,7 +1434,7 @@ h2.pad {
   margin-top: 24px;
   padding: 16px;
   border-radius: 16px;
-  background: #fff;
+  background: var(--pop);
   font-size: 15px;
   color: var(--ink3);
 }
@@ -1378,10 +1466,10 @@ h2.pad {
   height: calc(4px + var(--h) * 92px);
   transform: translateX(-50%);
   border-radius: 8px;
-  background: #b8e6d0;
+  background: var(--bar);
 }
 .bars i[style*="--h:0"]:not([style*="--h:0."])::before {
-  background: #dfe7e3;
+  background: var(--gray-h);
 }
 .bars i.on::before {
   background: var(--grass);
@@ -1438,7 +1526,7 @@ h2.pad {
   padding: 56px 64px;
   margin-bottom: 96px;
   border-radius: 32px;
-  background: var(--green);
+  background: var(--fill);
   color: #fff;
   overflow: hidden;
 }
@@ -1497,7 +1585,7 @@ h2.pad {
   min-height: 80px;
   padding: 12px 20px;
   border-radius: 20px;
-  background: var(--page);
+  background: var(--panel);
   text-align: left;
   transition:
     background-color 0.15s,
@@ -1505,7 +1593,7 @@ h2.pad {
 }
 @media (hover: hover) {
   .pickrow:hover {
-    background: #ebf1ee;
+    background: var(--gray);
   }
 }
 .pickrow:active {
@@ -1528,7 +1616,7 @@ h2.pad {
 .pickrow .face {
   width: 56px;
   height: 56px;
-  background: #fff;
+  background: var(--pop);
 }
 .pickrow .face img {
   width: 48px;
@@ -1538,7 +1626,7 @@ h2.pad {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--pop);
   display: grid;
   place-content: center;
   grid-auto-flow: column;
@@ -1569,13 +1657,13 @@ h2.pad {
   width: 56px;
   height: 56px;
   border-radius: 18px;
-  background: var(--page);
+  background: var(--panel);
   font-size: 26px;
   color: var(--ink2);
 }
 @media (hover: hover) {
   .stepper button:hover {
-    background: #e9efec;
+    background: var(--gray);
   }
 }
 .stepper input {
@@ -1583,7 +1671,7 @@ h2.pad {
   height: 64px;
   border: 0;
   border-radius: 18px;
-  background: var(--page);
+  background: var(--panel);
   text-align: center;
   font-size: 30px;
   font-weight: 700;
@@ -1595,10 +1683,10 @@ h2.pad {
   z-index: 5;
   margin: 16px 0 -96px;
   padding: 24px 0 calc(20px + env(safe-area-inset-bottom));
-  background: linear-gradient(rgba(244, 247, 245, 0), var(--page) 24px);
+  background: linear-gradient(var(--page0), var(--page) 24px);
 }
 [data-view="bare"] .dock {
-  background: linear-gradient(rgba(255, 255, 255, 0), #fff 24px);
+  background: linear-gradient(var(--base0), var(--base) 24px);
 }
 .making {
   padding-top: 22vh;
@@ -1659,7 +1747,7 @@ h2.pad {
   font-weight: 600;
 }
 .fixture li .okmark {
-  background: var(--green);
+  background: var(--fill);
   color: #fff;
 }
 .week {
@@ -1690,7 +1778,7 @@ h2.pad {
   color: var(--green);
 }
 .week .on b {
-  background: var(--green);
+  background: var(--fill);
   color: #fff;
 }
 .days {
@@ -1729,7 +1817,7 @@ h2.pad {
   color: var(--green);
 }
 .d.cur .d-n {
-  background: var(--green);
+  background: var(--fill);
   color: #fff;
 }
 .d em {
@@ -1801,7 +1889,7 @@ h2.pad {
   top: 48px;
   bottom: 48px;
   width: 2px;
-  background: #d5dfda;
+  background: var(--gray-p);
 }
 .w-goal {
   position: relative;
@@ -1829,7 +1917,7 @@ h2.pad {
   position: relative;
   margin-bottom: 8px;
   border-radius: 20px;
-  background: #fff;
+  background: var(--card);
 }
 .wk summary {
   display: flex;
@@ -1839,7 +1927,7 @@ h2.pad {
   border-radius: 20px;
 }
 .wk summary > .ico {
-  color: #a9b5af;
+  color: var(--faint);
   transition: transform 0.25s var(--ease);
 }
 .wk[open] summary > .ico {
@@ -1858,7 +1946,7 @@ h2.pad {
   flex: none;
 }
 .wk.ok .w-dot {
-  background: var(--green);
+  background: var(--fill);
   color: #fff;
 }
 .wk.cur .w-dot {
@@ -1949,7 +2037,7 @@ h2.pad {
 .areas i {
   height: 10px;
   border-radius: 5px;
-  background: #e9efec;
+  background: var(--gray);
   position: relative;
   overflow: hidden;
 }
@@ -2264,7 +2352,7 @@ h2.pad {
   display: grid;
   place-items: center;
   border-radius: 12px;
-  color: #a9b5af;
+  color: var(--faint);
 }
 @media (hover: hover) {
   .star:hover {
@@ -2372,7 +2460,7 @@ h2.pad {
   font-weight: 600;
 }
 .about summary .ico {
-  color: #a9b5af;
+  color: var(--faint);
   transition: transform 0.25s var(--ease);
 }
 .about[open] summary .ico {
@@ -2428,7 +2516,7 @@ h2.pad {
   margin-top: 16px;
 }
 .wc-x .say.pill {
-  background: #fff;
+  background: var(--pop);
 }
 .wc + .two {
   margin-top: 24px;
@@ -2455,7 +2543,7 @@ h2.pad {
   z-index: 40;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--base);
 }
 .pl-top {
   display: flex;
@@ -2482,6 +2570,14 @@ h2.pad {
 }
 .pl-clock:empty {
   display: none;
+}
+.pl-clock small {
+  margin-right: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.pl-clock.low {
+  color: var(--red-t);
 }
 .pl-main {
   flex: 1;
@@ -2542,7 +2638,7 @@ h2.pad {
   color: var(--green-h);
 }
 .bad .fb-t {
-  color: #b3262a;
+  color: var(--red-t);
 }
 .fb-w {
   margin-top: 4px;
@@ -2586,7 +2682,7 @@ h2.pad {
   height: 1.15em;
   vertical-align: -0.18em;
   border-radius: 8px;
-  background: #e3e9e6;
+  background: var(--rail);
 }
 .hole.n {
   min-width: 64px;
@@ -2599,7 +2695,7 @@ h2.pad {
   vertical-align: middle;
 }
 .hole.on {
-  background: var(--green);
+  background: var(--fill);
   color: #fff;
 }
 .opts {
@@ -2627,7 +2723,7 @@ h2.pad {
 }
 @media (hover: hover) {
   .opt:not(:disabled):hover {
-    background: #e9efec;
+    background: var(--gray);
   }
 }
 .opt:not(:disabled):active {
@@ -2637,7 +2733,7 @@ h2.pad {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--pop);
   color: var(--ink3);
   display: grid;
   place-items: center;
@@ -2652,12 +2748,12 @@ h2.pad {
   font-weight: 600;
 }
 .opt.right .no {
-  background: var(--green);
+  background: var(--fill);
   color: #fff;
 }
 .opt.wrong {
   background: var(--rose);
-  color: #b3262a;
+  color: var(--red-t);
 }
 .opt.wrong .no {
   background: var(--red);
@@ -2671,7 +2767,7 @@ h2.pad {
   box-shadow: inset 0 0 0 2px var(--green);
 }
 .opt.picked .no {
-  background: var(--green);
+  background: var(--fill);
   color: #fff;
 }
 .late {
@@ -2754,12 +2850,12 @@ h2.pad {
   width: 96px;
   height: 96px;
   border-radius: 50%;
-  background: var(--green);
+  background: var(--fill);
   color: #fff;
 }
 @media (hover: hover) {
   .say.xl:hover {
-    background: var(--green-h);
+    background: var(--fill-h);
   }
 }
 .say.xl .wave {
@@ -2831,7 +2927,7 @@ h2.pad {
 .tr {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid #d5dfda;
+  border-top: 1px solid var(--edge);
   color: var(--ink2);
 }
 .tr summary {
@@ -2883,7 +2979,7 @@ h2.pad {
 }
 .slots .bad {
   background: var(--rose);
-  color: #b3262a;
+  color: var(--red-t);
 }
 .tiles {
   display: flex;
@@ -2895,10 +2991,10 @@ h2.pad {
   height: 52px;
   padding: 0 16px;
   border-radius: 14px;
-  background: #fff;
+  background: var(--pop);
   box-shadow:
-    inset 0 0 0 1px #d5dfda,
-    0 2px 0 #d5dfda;
+    inset 0 0 0 1px var(--edge),
+    0 2px 0 var(--edge);
   font-size: 20px;
   font-weight: 600;
   transition:
@@ -2907,7 +3003,7 @@ h2.pad {
 }
 @media (hover: hover) {
   .tile:not(:disabled):hover {
-    background: #f7faf8;
+    background: var(--row-h);
   }
 }
 .tile:not(:disabled):active {
@@ -3014,14 +3110,14 @@ h2.pad {
   margin-top: 20px;
 }
 .echo .say.pill {
-  background: #fff;
+  background: var(--pop);
 }
 .echo .tell-a {
   display: grid;
   justify-items: start;
   gap: 16px;
   padding-top: 20px;
-  border-top: 1px solid #dbe5e0;
+  border-top: 1px solid var(--edge);
 }
 .echo .tell-a[hidden] {
   display: none;
@@ -3069,7 +3165,7 @@ h2.pad {
 }
 .rec.on .btn.weak {
   background: var(--rose);
-  color: #b3262a;
+  color: var(--red-t);
 }
 .chat {
   display: grid;
@@ -3107,7 +3203,7 @@ h2.pad {
   background: var(--mint);
 }
 .bub.me p + p {
-  color: #33624b;
+  color: var(--mint-t);
 }
 .role .bub {
   animation: in 0.3s var(--ease);
@@ -3136,7 +3232,7 @@ h2.pad {
   padding: 14px 0;
 }
 .mail > * + * {
-  border-top: 1px solid #dde5e1;
+  border-top: 1px solid var(--edge);
 }
 .mail-s {
   font-weight: 700;
@@ -3162,7 +3258,7 @@ h2.pad {
   height: 6px;
   margin-top: 12px;
   border-radius: 3px;
-  background: #e3e9e6;
+  background: var(--rail);
   overflow: hidden;
 }
 .fuse i {
@@ -3299,7 +3395,8 @@ h2.pad {
 
 /* 유치부 */
 .kids {
-  background: #eefaf4;
+  --mute: var(--ink3); /* 연두 바탕에서도 작은 글자가 또렷하게 */
+  background: var(--kids);
 }
 .k-card,
 .k-act {
@@ -3312,7 +3409,7 @@ h2.pad {
   width: 220px;
   height: 220px;
   border-radius: 48px;
-  background: #fff;
+  background: var(--pop);
   font-size: 128px;
   line-height: 220px;
   transition: transform 0.15s var(--ease);
@@ -3337,7 +3434,7 @@ h2.pad {
   margin-top: 20px;
   padding: 16px 20px;
   border-radius: 24px;
-  background: #fff;
+  background: var(--pop);
   display: grid;
   justify-items: center;
 }
@@ -3350,7 +3447,7 @@ h2.pad {
 }
 .k-act .say {
   margin-top: 16px;
-  background: #fff;
+  background: var(--pop);
 }
 .k-opts {
   display: grid;
@@ -3361,7 +3458,7 @@ h2.pad {
 .k-opt {
   aspect-ratio: 1;
   border-radius: 32px;
-  background: #fff;
+  background: var(--pop);
   font-size: clamp(56px, 17vw, 96px);
   line-height: 1;
   transition:
@@ -3378,10 +3475,10 @@ h2.pad {
   opacity: 0.35;
 }
 .kids .chat .bub:not(.me) > div {
-  background: #fff;
+  background: var(--pop);
 }
 .kids .bub.me > div {
-  background: #c9f0de;
+  background: var(--mint2);
 }
 .flip {
   display: grid;
@@ -3402,7 +3499,7 @@ h2.pad {
 }
 @media (hover: hover) {
   .reveal:hover {
-    background: #e9efec;
+    background: var(--gray);
   }
 }
 .flip-b {
@@ -3533,10 +3630,10 @@ h2.pad {
   padding: 10px 0;
 }
 .answers summary .ico {
-  color: #a9b5af;
+  color: var(--faint);
 }
 .answers .miss .nth {
-  color: var(--red);
+  color: var(--red-t);
 }
 .answers .hit .nth {
   color: var(--green);
@@ -3550,7 +3647,7 @@ h2.pad {
 }
 .answers p.mine-a {
   margin-top: 12px;
-  color: #b3262a;
+  color: var(--red-t);
 }
 .answers p.right-a {
   margin: 4px 0;
@@ -3590,7 +3687,7 @@ h2.pad {
   padding: 0;
   border: 0;
   border-radius: 28px;
-  background: #fff;
+  background: var(--float);
   color: inherit;
   overflow: hidden;
 }
@@ -3655,7 +3752,7 @@ h2.pad {
   width: max-content;
   padding: 14px 20px;
   border-radius: 16px;
-  background: #2d3833;
+  background: var(--toast);
   color: #fff;
   font-weight: 500;
   font-size: 15px;
@@ -3681,7 +3778,6 @@ h2.pad {
 }
 .landing #intro {
   pointer-events: none;
-  background: none;
 }
 .landing .hero-t > * {
   animation: in 0.5s var(--ease) both;
@@ -3694,6 +3790,33 @@ h2.pad {
 }
 .landing .hero-t > :nth-child(3) {
   animation-delay: 0.28s;
+}
+
+/* ---------- 어두운 화면: 홈 사진은 야간 경기, 나머지 그림은 밝기를 낮춘다 ---------- */
+@media screen {
+  [data-theme="dark"] .hero {
+    background: #17392c;
+    color: #fff;
+  }
+  [data-theme="dark"] .hero-t > p {
+    color: #d5e4dc;
+  }
+  [data-theme="dark"] :is(.newscard img, .art-img) {
+    filter: brightness(0.76);
+  }
+  [data-theme="dark"] .pitch {
+    filter: brightness(0.78);
+  }
+  [data-theme="dark"] .last {
+    background: #0b5638;
+  }
+}
+/* 채운 아이콘 안쪽의 흰 선은 메뉴 바탕색을 따라간다 */
+#tabs svg [fill="#fff"] {
+  fill: var(--float);
+}
+#tabs svg [stroke="#fff"] {
+  stroke: var(--float);
 }
 
 /* ---------- 넓은 화면의 지문 ---------- */
@@ -3790,12 +3913,12 @@ h2.pad {
     right: 0;
     bottom: 0;
     height: calc(var(--tab) + 28px + env(safe-area-inset-bottom));
-    background: linear-gradient(rgba(244, 247, 245, 0), var(--page) 72%);
+    background: linear-gradient(var(--page0), var(--page) 72%);
     pointer-events: none;
     z-index: -1;
   }
   [data-view="home"] #tabs::before {
-    background: linear-gradient(rgba(255, 255, 255, 0), #fff 72%);
+    background: linear-gradient(var(--base0), var(--base) 72%);
   }
   #page {
     padding: 8px 0 calc(var(--tab) + 40px + env(safe-area-inset-bottom));
@@ -3833,10 +3956,18 @@ h2.pad {
     margin: 0 auto;
     padding: 6px;
     border-radius: 26px;
-    background: #fff;
+  }
+  /* 메뉴의 바탕. 아래의 흐림 층보다 위에 그린다 */
+  #tabs::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--float);
     box-shadow:
-      0 0 0 1px rgba(22, 32, 27, 0.05),
-      0 8px 28px rgba(22, 32, 27, 0.14);
+      0 0 0 1px var(--hov),
+      var(--lift);
+    z-index: -1;
   }
   #tabs a {
     display: grid;
