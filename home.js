@@ -370,7 +370,7 @@ Object.assign(act, {
         const o = JSON.parse(await f.files[0].text());
         if (o.app !== "goal-to-goal" || typeof o.db !== "object") throw 0;
         const base = blank(), next = {};
-        for (const k of new Set([...Object.keys(base), "recent", "rate", "flevel", "lastNews", "news", "attempt", "results", "mock", "checkSizes", "per", "mix"])) {
+        for (const k of new Set([...Object.keys(base), "recent", "rate", "flevel", "lastNews", "news", "attempt", "results", "mock", "checkSizes", "per", "mix", "gk", "gx"])) {
           const v = o.db[k];
           if (v === undefined) continue;
           if (Array.isArray(base[k]) && !Array.isArray(v)) continue;

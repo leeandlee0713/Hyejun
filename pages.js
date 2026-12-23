@@ -490,12 +490,15 @@ const gramDone = (i) => db.best["g" + i];
 const gramNext = () => gramOrder.find((i) => !gramDone(i));
 const starred = (s) => s.replace(/\*(.+?)\*/g, "<mark>$1</mark>"), plain = (s) => s.replace(/\*/g, "");
 const hasKo = (s) => /[가-힣]/.test(s);
-// 줄이 바뀔 때 영어 표현이 가운데에서 끊기지 않게 한다
-const whole = (s) => s.replace(/([A-Za-z~]) (?=[A-Za-z~])/g, "$1\u00a0");
+const young = () => ["K", "E1", "E2"].includes(db.me?.stage); // 초등부까지는 분야를 회화만 골라 둔 채로 시작한다
+// 줄이 바뀔 때 ~만 앞줄에 남지 않게 한다
+const tie = (s) => s.replace(/~( ?)(?=[가-힣])/g, (_, gap) => "~" + (gap ? "\u00a0" : "\u2060"));
+// 영어 표현도 가운데에서 끊기지 않게 한다. 제목과 표처럼 짧은 글에만 쓴다
+const whole = (s) => tie(s.replace(/([A-Za-z~]) (?=[A-Za-z~])/g, "$1\u00a0"));
 function gramList() {
   const next = gramNext(), n = gramOrder.filter(gramDone).length, at = next === undefined ? 0 : grammar[next].l;
   view(
-    `<div class="wrap narrow">${head("문법", `개념을 읽고 바로 문제를 풀어요. 기초부터 수능 어법까지 ${grammar.length}단원이에요`)}
+    `<div class="wrap narrow">${head("문법", `핵심을 읽고 예시문제를 풀어요. 기초부터 수능 어법까지 ${grammar.length}단원이에요`)}
 <section class="card"><div class="card-h"><h2>${n === grammar.length ? "모든 단원을 마쳤어요" : n ? `${n}단원을 마쳤어요` : "첫 단원부터 시작해요"}</h2><span class="count"><b>${n}</b>/${grammar.length}단원</span></div>${track(n / grammar.length, "", "문법 진도")}${go("grammar/" + (next ?? gramOrder[0]), next === undefined ? "처음부터 다시 보기" : `${n ? "이어서" : "첫 단원"} 배우기 · ${grammar[next].t}`, "btn xl block")}</section>
 ${gramSteps
       .map((list, l) => {
@@ -506,26 +509,148 @@ ${gramSteps
 <section class="card pad0"><h2 class="pad">더 풀어 보기</h2>${rowBtn("bank", 5, "exam", "심화 문법 문제", `수능 어법 유형 ${poolFor(5).length}문제에서 10문제씩 나와요`)}${row("stage/4", "lesson", "문장으로 익히는 수업", "중학교 수업에서 같은 문법을 대화로 만나요")}</section></div>`,
   );
 }
+// 예시문제: 단원마다 네 분야, 분야마다 다섯 문제. 자료는 data/g0.js부터 g3.js까지 단계별로 나눠 두고 단원을 열 때 받는다
+const GRAM_KINDS = { daily: ["현지회화", "거리, 가게, 학교에서 쓰는 말"], foot: ["축구회화", "훈련장과 경기장에서 쓰는 말"], exam: ["수능", "빈칸 채우기와 틀린 곳 찾기"], toeic: ["토익", "안내문과 업무 메일에 나오는 문장"] };
+const GKS = Object.keys(GRAM_KINDS), GX = 5, gxNo = "①②③④";
+const gxSrc = (i, at) => window.GRAM?.[grammar[i].l]?.[i]?.[GKS[Math.floor(at / GX)]][at % GX];
+// 저장: gk 고른 분야, gx 단원마다 스무 칸. "-"는 아직, "0"은 맞힌 문제, 나머지는 고른 오답의 번호다
+const gramKinds = () => {
+  const k = GKS.filter((x) => Array.isArray(db.gk) && db.gk.includes(x));
+  return k.length ? k : young() ? GKS.slice(0, 2) : GKS;
+};
+const gxLog = (i) => (/^[-0-4]{20}$/.test(db.gx?.[i]) ? db.gx[i] : "-".repeat(20));
+const gxPart = (i, k, at = GKS.indexOf(k) * GX) => gxLog(i).slice(at, at + GX);
+let gramAt = -1, gramPane = "idea", gramOn = GKS, gramTurn = 0; // 보는 단원, 좁은 화면에서 보는 쪽, 고른 분야, 다시 푼 횟수
+const gramY = {}; // 좁은 화면에서 핵심과 예시문제를 오갈 때 보던 자리
+const ideaBody = ([, d, ex, keep]) => `${tie(d).split("\n").map((t) => `<p>${t}</p>`).join("")}${keep ? `<ul class="byheart" aria-label="외울 말">${tie(keep).split(", ").map((w) => `<li>${w.replace(/^[^~가-힣]+/, (en) => `<b lang="en">${en.trim()}</b> `)}</li>`).join("")}</ul>` : ""}<div class="lines">${ex.map(([e, k]) => `<div class="ln"><div><p lang="en" class="en">${starred(e)}</p><p class="ko">${k}</p></div>${sayBtn(plain(e), { s: 20 })}</div>`).join("")}</div>`;
+
+/* 예시문제 하나. q [문장, 해석, 정답, 오답, 해설, 핵심 번호], c 고른 보기의 번호. 아직 풀지 않았으면 "-"
+   [ ]로 묶은 곳이 있으면 틀린 곳 찾기다. 이때 정답은 틀린 말이고 오답 칸에는 고친 말이 있다. 한글이 적혀 있으면 그 말을 뺀다 */
+const isSpot = (q) => q[0].includes("[");
+// 보기 [글, 번호]. 번호 0이 정답이다. 틀린 곳 찾기는 문장에 나온 차례대로 둔다
+const gxOpts = (q, seed) => (isSpot(q) ? [...q[0].matchAll(/\[(.+?)\]/g)].map(([, t], n) => [t, t === q[2] ? 0 : n + 1]) : mixOpts(q[2], q[3], rng(seed)).opts.map((t) => [t, t === q[2] ? 0 : q[3].indexOf(t) + 1]));
+const gxLook = (x, c) => (c === "-" ? "gx-b" : "gx-b " + (!x ? "right" : x === +c ? "wrong" : "dim"));
+function gxText(q, c) {
+  let n = 0;
+  const fix = isSpot(q) && !hasKo(q[3][0]) ? ` <mark>${q[3][0]}</mark>` : "", part = (_, t) => (c === "-" ? `<span class="gx-s"><b>${gxNo[n++]}</b><u>${t}</u></span>` : t === q[2] ? `<s>${t}</s>${fix}` : t);
+  return q[0].split("\n").map((l, w, all) => `<p>${all[1] ? `<b>${"AB"[w]}</b>` : ""}<span>${l.replace("____", c === "-" ? hole : `<mark>${q[2]}</mark>`).replace(/\[(.+?)\]/g, part)}</span></p>`).join("");
+}
+const gxSay = (q) => {
+  const s = q[0].replace("____", q[2]).replace(/\[(.+?)\]/g, (_, t) => (t !== q[2] ? t : hasKo(q[3][0]) ? "" : q[3][0])).replace(/ +/g, " ").split("\n");
+  return s[1] ? `A: ${s[0]}\nB: ${s[1]}` : s[0];
+};
+const gxWhy = (i, q, c, uk) => {
+  const idea = grammar[i].c[q[5] - 1];
+  return `<div class="gx-t${c === "0" ? " ok" : ""}"><p>${c === "0" ? I("circle-check", 20) + "맞아요" : I("rotate-ccw", 18) + "정답을 확인해요"}</p>${sayBtn(gxSay(q), { s: 20, uk })}</div><p class="gx-k">${q[1].replace("\n", "<br>")}</p><p>${tie(q[4])}</p><details class="gx-c idea"><summary><b>핵심 ${q[5]}</b><span>${whole(idea[0])}</span>${I("chevron-down", 18)}</summary>${ideaBody(idea)}</details>`;
+};
+function gxItem(i, at) {
+  const q = gxSrc(i, at), c = gxLog(i)[at], n = (at % GX) + 1, spot = isSpot(q);
+  return `<li class="gx${c === "-" ? "" : " done"}"><span class="gx-n">${n}</span><div>${spot ? `<p class="gx-m">틀린 곳 찾기</p>` : ""}<div class="gx-q" lang="en">${gxText(q, c)}</div><div class="gx-o" role="group" aria-label="${n}번 보기">${gxOpts(q, i * 1000 + at * 10 + gramTurn).map(([t, x], j) => `<button type="button" class="${gxLook(x, c)}" data-act="gramPick" data-id="${at}.${x}" lang="en"${c === "-" ? "" : ' aria-disabled="true"'}>${spot ? `<span>${gxNo[j]}</span>` : ""}${t}</button>`).join("")}</div><div class="gx-a" role="status">${c === "-" ? "" : gxWhy(i, q, c, at < 2 * GX)}</div></div></li>`;
+}
+// 분야마다 다섯 문제라 승부차기 점수판처럼 보여 준다
+const gxKicks = (i, k) => {
+  const s = gxPart(i, k);
+  return `<span class="kicks" data-k="${k}" role="img" aria-label="5문제 가운데 ${s.replace(/-/g, "").length}문제를 풀어 ${s.split("0").length - 1}문제를 맞혔어요">${[...s].map((c) => (c === "-" ? "<i></i>" : `<i class="${c === "0" ? "in" : "out"}">${I(c === "0" ? "check" : "x", 12)}</i>`)).join("")}</span>`;
+};
+const gxCount = (i) => `<b>${gramOn.map((k) => gxPart(i, k)).join("").replace(/-/g, "").length}</b>/${gramOn.length * GX}문제`;
+const gxFoot = (i) => {
+  const s = gramOn.map((k) => gxPart(i, k)).join(""), n = s.replace(/-/g, "").length, bad = s.replace(/[-0]/g, "").length;
+  return n ? `<p>${n < s.length ? `${s.length}문제 가운데 ${n}문제를 풀었어요` : bad ? `${n}문제 가운데 ${n - bad}문제를 맞혔어요` : `${n}문제를 모두 맞혔어요`}</p><div class="two">${bad ? btn("gramAgain", `틀린 ${bad}문제 다시 풀기`, "weak", "bad") : ""}${btn("gramAgain", "처음부터 다시 풀기", "gray", "all")}</div>` : "";
+};
+const gxWait = () => `<section class="card"><div class="gx-w">${track(0.5, "roll", "예시문제를 불러오는 중")}</div></section>`;
+const gxList = (i) =>
+  !gxSrc(i, 0) ? gxWait()
+  : !gramOn.length ? `<section class="card gx-0"><p>보고 싶은 분야를 골라 주세요</p></section>`
+  : gramOn.map((k) => `<section class="card gx-g"><div class="card-h"><div><h3>${GRAM_KINDS[k][0]}</h3><p>${GRAM_KINDS[k][1]}</p></div>${gxKicks(i, k)}</div><ol>${[...Array(GX).keys()].map((n) => gxItem(i, GKS.indexOf(k) * GX + n)).join("")}</ol></section>`).join("") + `<section class="card gx-f">${gxFoot(i)}</section>`;
+function gxDraw() {
+  $(".gx-l").innerHTML = gxList(gramAt);
+  $(".gx-h .count").innerHTML = gxCount(gramAt);
+  $$("[data-act=gramKind]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === "all" ? gramOn.length === GKS.length : gramOn.includes(b.dataset.id)));
+}
+function gxLoad(i) {
+  const here = (f) => () => gramAt === i && route.name === "grammar" && $(".gx-l") && f();
+  need("G" + grammar[i].l).then(here(gxDraw), here(() => ($(".gx-l").innerHTML = `<section class="card">${empty("watch", "예시문제를 불러오지 못했어요", "인터넷에 연결한 뒤 다시 눌러 주세요.", btn("gramLoad", "다시 불러오기", "l"))}</section>`)));
+}
+// 넓은 화면은 핵심과 예시문제를 나란히 두고, 좁은 화면은 위쪽 버튼으로 오간다
 function gramPage(i) {
   const g = grammar[i], list = gramSteps[g.l], at = gramOrder.indexOf(i), prev = gramOrder[at - 1], next = gramOrder[at + 1], [top, ...rows] = g.f, more = g.m.map((id) => units[id]);
-  const cell = (t) => `<td${hasKo(t) ? "" : ' lang="en"'}>${whole(t)}</td>`;
+  const cell = (t) => (hasKo(t) ? `<td>${whole(t)}</td>` : `<td lang="en">${t}</td>`), seen = gramAt === i && $(".gx-l")?.scrollTop;
+  if (gramAt !== i) (gramAt = i), (gramPane = "idea"), (gramY.idea = gramY.try = 0);
+  gramOn = gramKinds();
+  const kind = (id, name, on) => `<button type="button" class="gkind" data-act="gramKind" data-id="${id}" aria-pressed="${on}"><span class="tick">${I("check", 12)}</span>${name}</button>`;
   view(
-    `<div class="wrap narrow lesson gram">${head(g.t, `${gramLevels[g.l][0]} · ${list.length}단원 중 ${list.indexOf(i) + 1}단원`, "grammar")}
-${g.c.map(([t, d, ex], n) => `<section class="card idea"><h2><span class="d-n">${n + 1}</span>${whole(t)}</h2><p>${d}</p><div class="lines">${ex.map(([e, k]) => `<div class="ln"><div><p lang="en" class="en">${starred(e)}</p><p class="ko">${k}</p></div>${sayBtn(plain(e), { s: 20 })}</div>`).join("")}</div></section>`).join("")}
+    `<div class="wrap narrow lesson gram" data-pane="${gramPane}">${head(g.t, `${gramLevels[g.l][0]} · ${list.length}단원 중 ${list.indexOf(i) + 1}단원 · 핵심 ${g.c.length}가지`, "grammar")}
+<div class="gram-tab"><div class="seg fill" role="group" aria-label="볼 내용">${[["idea", "핵심 개념"], ["try", "예시문제"]].map(([id, t]) => `<button type="button" data-act="gramPane" data-id="${id}" aria-pressed="${gramPane === id}">${t}</button>`).join("")}</div></div>
+<div class="ideas">${g.c.map((c, n) => `<section class="card idea"><h2><span class="d-n">${n + 1}</span>${whole(c[0])}</h2>${ideaBody(c)}</section>`).join("")}
 <section class="card"><h2>한눈에 정리하기</h2><div class="gt"><table><thead><tr>${top.map((t) => `<th scope="col">${t}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map(cell).join("")}</tr>`).join("")}</tbody></table></div></section>
-<section class="card slip"><h2>이렇게 틀리기 쉬워요</h2><p class="no-x" lang="en">${I("x", 20)}<span>${g.x[0]}</span></p><p class="yes-x" lang="en">${I("check", 20)}<span>${g.x[1]}</span></p><p>${g.x[2]}</p></section>
+<section class="card slip"><h2>이렇게 틀리기 쉬워요</h2><p class="no-x" lang="en">${I("x", 20)}<span>${g.x[0]}</span></p><p class="yes-x" lang="en">${I("check", 20)}<span>${g.x[1]}</span></p><p>${tie(g.x[2])}</p></section>
 ${more.length ? `<section class="card pad0"><h2 class="pad">대화로 더 만나기</h2>${more.map((u) => row("lesson/" + u.id, "", u.t, `<i lang="en">${u.a}</i>`, has("done", u.id) ? okMark : chev)).join("")}</section>` : ""}
-<nav class="pager" aria-label="단원 이동">${prev === undefined ? "<span></span>" : go("grammar/" + prev, I("chevron-left", 20) + "이전 단원")}${next === undefined ? "" : go("grammar/" + next, "다음 단원" + chev)}</nav>
-<div class="dock">${btn("gramQuiz", gramDone(i) ? "문제 다시 풀기" : `문제 ${gramSet(i).length}개 풀기`, "xl block", i)}</div></div>`,
+${btn("gramPane", "예시문제 풀어 보기", "weak xl block to-try", "try")}
+<nav class="pager" aria-label="단원 이동">${prev === undefined ? "<span></span>" : go("grammar/" + prev, I("chevron-left", 20) + "이전 단원")}${next === undefined ? "" : go("grammar/" + next, "다음 단원" + chev)}</nav></div>
+<div class="gside"><section class="card gx-h"><div class="card-h"><h2>예시문제</h2><span class="count">${gxCount(i)}</span></div><div class="gkinds" role="group" aria-label="예시문제 분야">${kind("all", "전체", gramOn.length === GKS.length)}${GKS.map((k) => kind(k, GRAM_KINDS[k][0], gramOn.includes(k))).join("")}</div></section>
+<div class="gx-l">${gxList(i)}</div>
+<div class="dock">${btn("gramQuiz", gramDone(i) ? "확인 문제 다시 풀기" : `확인 문제 ${gramSet(i).length}개 풀기`, "xl block", i)}</div></div></div>`,
     "docked",
   );
+  if (seen) $(".gx-l").scrollTop = seen;
+  if (!gxSrc(i, 0)) gxLoad(i);
 }
+Object.assign(act, {
+  gramKind(b, id) {
+    gramOn = id === "all" ? (gramOn.length === GKS.length ? [] : GKS) : GKS.filter((k) => (k === id) !== gramOn.includes(k));
+    if (gramOn.length) (db.gk = [...gramOn]), save();
+    gxDraw();
+    $(".gx-l").scrollTop = 0;
+  },
+  gramPane(b, id) {
+    const box = b.closest(".gram"), top = $(".hd", box).getBoundingClientRect().bottom + scrollY - $("#header").offsetHeight;
+    gramY[gramPane] = scrollY;
+    gramPane = box.dataset.pane = id;
+    $$(".gram-tab button", box).forEach((x) => x.setAttribute("aria-pressed", x.dataset.id === id));
+    scrollTo(0, gramY[id] > top ? gramY[id] : Math.min(scrollY, top)); // 보던 자리가 있으면 거기로, 없으면 맨 위로
+  },
+  gramPick(b, id) {
+    if (b.getAttribute("aria-disabled")) return;
+    const i = gramAt, [at, x] = id.split(".").map(Number), box = b.closest(".gx"), q = gxSrc(i, at), c = String(x), s = gxLog(i);
+    logAnswer(!x, "sentence");
+    db.gx = { ...db.gx, [i]: s.slice(0, at) + c + s.slice(at + 1) };
+    save(true);
+    // 고른 단추에 초점이 남도록 새로 그리지 않고 바뀐 곳만 고친다
+    box.classList.add("done");
+    $(".gx-q", box).innerHTML = gxText(q, c);
+    $(".gx-a", box).innerHTML = gxWhy(i, q, c, at < 2 * GX);
+    $$(".gx-b", box).forEach((o) => {
+      o.className = gxLook(+o.dataset.id.split(".")[1], c);
+      o.setAttribute("aria-disabled", "true");
+    });
+    $(`.kicks[data-k=${GKS[Math.floor(at / GX)]}]`).outerHTML = gxKicks(i, GKS[Math.floor(at / GX)]);
+    $(".gx-h .count").innerHTML = gxCount(i);
+    $(".gx-f").innerHTML = gxFoot(i);
+    box.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
+  },
+  // 고른 분야에서 틀린 문제만 또는 전부 지우고 다시 푼다
+  gramAgain(b, id) {
+    const s = [...gxLog(gramAt)].map((c, at) => (gramOn.includes(GKS[Math.floor(at / GX)]) && (id === "all" || c !== "0") ? "-" : c)).join("");
+    db.gx = { ...db.gx, [gramAt]: s };
+    if (!/\d/.test(s)) delete db.gx[gramAt];
+    gramTurn++;
+    save();
+    gxDraw();
+    const first = $(".gx:not(.done)");
+    first?.scrollIntoView({ block: "start" });
+    $(".gx-b", first || undefined)?.focus({ preventScroll: true });
+  },
+  gramLoad() {
+    $(".gx-l").innerHTML = gxWait();
+    gxLoad(gramAt);
+  },
+});
 // 단원 문제: 빈칸 채우기, 맞는 문장 고르기, 문장 만들기 차례로 푼다
 const gramSet = (i, r = Math.random) => {
   const g = grammar[i], [right, a, b, why] = g.p;
   return [
-    ...shuffle(g.q, r).map(([s, k, y, x, z, w]) => ({ t: "pick", label: "빈칸 채우기", q: s.replace("____", hole), en: true, sub: k, ...mixOpts(y, [x, z], r), optEn: true, why: w, fill: true, area: "sentence" })),
-    { t: "pick", label: "맞는 문장 고르기", q: "바르게 쓴 문장은 무엇일까요?", ...mixOpts(right, [a, b], r), optEn: true, why, sayRight: true, area: "sentence" },
+    ...shuffle(g.q, r).map(([s, k, y, x, z, w]) => ({ t: "pick", label: "빈칸 채우기", q: s.replace("____", hole), en: true, sub: k, ...mixOpts(y, [x, z], r), optEn: true, why: tie(w), fill: true, area: "sentence" })),
+    { t: "pick", label: "맞는 문장 고르기", q: "바르게 쓴 문장은 무엇일까요?", ...mixOpts(right, [a, b], r), optEn: true, why: tie(why), sayRight: true, area: "sentence" },
     ...g.s.map(([s, k, alt]) => qOrder(s, k, r, false, { alt })),
   ];
 };
@@ -713,8 +838,7 @@ const toeicPool = () => setsOf("U").filter((x) => ["p5", "p6", "p7"].includes(x.
 // 저장: k 고른 분야, n 문제 수, p 분야마다 다음에 낼 차례, d와 r 오늘 푼 수와 맞힌 수, s 풀던 문제
 const mixKept = () => {
   const m = db.mix || {}, k = MIX_KINDS.filter((x) => Array.isArray(m.k) && m.k.includes(x));
-  // 초등부까지는 회화만 골라 둔 채로 시작한다
-  return { k: k.length ? k : ["K", "E1", "E2"].includes(db.me?.stage) ? ["foot", "daily"] : MIX_KINDS, n: Number.isInteger(m.n) ? clampN(m.n, 1, MIX_MAX) : 10 };
+  return { k: k.length ? k : young() ? ["foot", "daily"] : MIX_KINDS, n: Number.isInteger(m.n) ? clampN(m.n, 1, MIX_MAX) : 10 };
 };
 const mixToday = () => (db.mix?.d === dayNo() && Array.isArray(db.mix.r) ? db.mix.r : [0, 0]);
 const mixLive = () => {

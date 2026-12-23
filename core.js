@@ -159,7 +159,7 @@ function roster() {
   return list;
 }
 // 지킬 기록이 있는지 본다. 마지막으로 본 화면과 읽는 빠르기만 있으면 빈 자리다
-const isEmpty = (d) => Object.entries(d).every(([k, v]) => ["pid", "last", "recent", "lastNews", "rate", "per", "mix"].includes(k) || v == null || (typeof v === "object" && !Object.keys(v).length));
+const isEmpty = (d) => Object.entries(d).every(([k, v]) => ["pid", "last", "recent", "lastNews", "rate", "per", "mix", "gk"].includes(k) || v == null || (typeof v === "object" && !Object.keys(v).length));
 // 뛰는 선수를 바꾼다. rec는 새로 더하는 선수의 첫 기록이다. 부른 쪽에서 화면을 새로 연다
 // 어느 줄에서 끊겨도 모든 기록이 뛰는 자리나 보관 자리에 남는다. 저장 공간이 모자라면 원래대로 두고 false를 돌려준다
 function switchTo(id, rec = parse(stored(PARK + id))) {

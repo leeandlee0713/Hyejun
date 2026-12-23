@@ -10,8 +10,8 @@ const { words, topics } = require("../words");
 const { units } = require("../lessons");
 const { readBatch, applyRows, toCsv } = require("./kr.cjs");
 const bank = vm.runInNewContext(read("exam.js") + "\nexam");
-const LEVELS = {};
-for (const f of readdirSync(join(root, "data"))) vm.runInNewContext(read("data/" + f), { window: { LEVELS } });
+const LEVELS = {}, GRAM = {};
+for (const f of readdirSync(join(root, "data"))) vm.runInNewContext(read("data/" + f), { window: { LEVELS, GRAM } });
 const days = (L) => LEVELS[L].weeks.flatMap((w) => w.days);
 const hangul = /[가-힣]/;
 
@@ -134,6 +134,42 @@ test("Sentence days and practice days have one clear answer and a reason", () =>
         if (d.x.kind === "listen") assert.equal(d.x.p.split("\n").length, d.x.k.split("\n").length, at + " lines");
       }
     });
+});
+test("Every grammar unit has 5 examples of each kind, with one right answer and a key point behind it", () => {
+  const { grammar, gramLevels } = vm.runInNewContext(read("grammar.js") + "\n({ grammar, gramLevels })"), seen = new Set();
+  assert.deepEqual(Object.keys(GRAM).map(Number), [...gramLevels.keys()]);
+  grammar.forEach((g, i) => {
+    const kinds = GRAM[g.l][i], used = new Set();
+    g.c.forEach(([t, d, ex, keep], n) => {
+      assert.ok(hangul.test(t) && hangul.test(d) && ex.length, `${i}.${n + 1}`);
+      ex.forEach(([en, ko]) => assert.ok(en.split("*").length % 2 === 1 && !hangul.test(en) && hangul.test(ko), `${i}.${n + 1} ${en}`));
+      if (keep !== undefined) assert.ok(keep.split(", ").length > 1 && keep.split(", ").every((w) => /^[a-zA-Z]/.test(w)), `${i}.${n + 1} words`);
+    });
+    assert.deepEqual(Object.keys(kinds), ["daily", "foot", "exam", "toeic"], "unit " + i);
+    for (const k in kinds) {
+      assert.equal(kinds[k].length, 5, `${i} ${k}`);
+      kinds[k].forEach(([s, ko, right, other, why, point], n) => {
+        const at = `${i} ${k} ${n + 1}`, spots = [...s.matchAll(/\[(.+?)\]/g)].map((m) => m[1]), talk = k === "daily" || k === "foot";
+        const opts = spots.length ? spots : [right, ...other];
+        assert.equal(s.split("____").length, spots.length ? 1 : 2, at);
+        assert.equal(opts.length, talk ? 3 : 4, at);
+        assert.equal(new Set(opts.map((o) => o.toLowerCase())).size, opts.length, at + " repeats an option");
+        assert.equal(opts.filter((o) => o === right).length, 1, at);
+        if (spots.length) assert.ok(other.length === 1 && other[0] !== right, at + " needs one correction");
+        // A blank that opens a sentence takes capital letters
+        if (/(^|\n|[.?!] )____/.test(s)) assert.ok(opts.every((o) => /^[A-Z]/.test(o)), at + " capitals");
+        assert.equal(s.split("\n").length, talk ? 2 : 1, at + " lines");
+        assert.equal(ko.split("\n").length, s.split("\n").length, at + " lines in Korean");
+        assert.ok(hangul.test(ko) && hangul.test(why), at);
+        assert.ok(g.c[point - 1], at + " key point");
+        used.add(point);
+        assert.ok(!seen.has(s), at + " is asked twice");
+        seen.add(s);
+      });
+    }
+    assert.equal(used.size, g.c.length, `unit ${i}: a key point is never practised`);
+  });
+  assert.equal(seen.size, 640);
 });
 test("The offline list holds every file a page needs, and nothing that is missing", () => {
   const files = vm.runInNewContext(read("sw.js") + "\nfiles", { self: { addEventListener() {} } });

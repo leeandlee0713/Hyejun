@@ -873,6 +873,95 @@ test("Every grammar unit teaches first and then asks 8 questions with one right 
   app("closePlay(true)");
 });
 
+test("A grammar unit shows its key points with examples of the checked kinds", () => {
+  const app = boot({ saved: player("M"), hash: "grammar/0" }), list = () => app("$('.gx-l').innerHTML"), asked = (html) => count(html, '<li class="gx');
+  const html = app.shown(), names = (h) => [...h.matchAll(/<h3>([^<]+)</g)].map((m) => m[1]);
+  assert.equal(count(html, 'class="card idea"'), app("grammar[0].c.length"));
+  assert.equal(asked(html), 20);
+  assert.deepEqual(names(html), ["현지회화", "축구회화", "수능", "토익"]);
+  assert.deepEqual([...html.matchAll(/data-act="gramKind" data-id="(\w+)" aria-pressed="(\w+)"/g)].map((m) => m[1] + m[2]), ["alltrue", "dailytrue", "foottrue", "examtrue", "toeictrue"]);
+  app(`act.gramKind(null, "exam")`);
+  assert.deepEqual(names(list()), ["현지회화", "축구회화", "토익"]);
+  assert.equal(asked(list()), 15);
+  // The choice is kept for every unit, and choosing nothing does not wipe it
+  app(`act.gramKind(null, "all"); act.gramKind(null, "all")`);
+  assert.match(list(), /보고 싶은 분야를 골라 주세요/);
+  app(`act.gramKind(null, "toeic")`);
+  assert.equal(asked(list()), 5);
+  app(`act.gramKind(null, "toeic")`);
+  assert.deepEqual(names(boot({ on: app.on, hash: "grammar/31" }).shown()), ["토익"]);
+  for (const s of ["K", "E1", "E2"]) assert.deepEqual(names(boot({ saved: player(s), hash: "grammar/3" }).shown()), ["현지회화", "축구회화"], s);
+  assert.equal(asked(boot({ hash: "grammar/3" }).shown()), 20, "without a player");
+  const fresh = boot({ hash: "grammar/3" });
+  fresh(`act.gramKind(null, "exam")`);
+  assert.equal(fresh("isEmpty(db)"), true);
+});
+
+test("Every grammar example can be answered from its options and reads as a whole sentence afterwards", () => {
+  const app = boot({ saved: player("M"), hash: "grammar/0" });
+  const all = plain(app(`grammar.flatMap((g, i) => [...Array(20).keys()].map((at) => { const q = gxSrc(i, at); return { at: i + "." + at, q, opts: gxOpts(q, i * 1000 + at * 10), before: gxText(q, "-"), after: gxText(q, "0"), say: gxSay(q), html: gxItem(i, at) }; }))`));
+  assert.equal(all.length, 640);
+  for (const { at, q, opts, before, after, say, html } of all) {
+    assert.deepEqual(opts.filter(([, x]) => !x).map(([t]) => t), [q[2]], at);
+    assert.equal(new Set(opts.map(([, x]) => x)).size, opts.length, at);
+    assert.equal(count(html, 'data-act="gramPick"'), opts.length, at);
+    assert.match(before, /class="hole"|class="gx-s"/, at);
+    assert.doesNotMatch(after, /class="hole"|class="gx-s"|____|[[\]]/, at);
+    assert.doesNotMatch(say, /____|[[\]]| {2}| [,.?!]|undefined|[가-힣]/, at);
+    if (q[0].includes("\n")) assert.match(say, /^A: .+\nB: .+$/, at);
+  }
+  // Where the first option sits must not give the answer away
+  const places = [0, 1, 2].map((n) => all.filter((x) => x.opts.length === 3 && !x.opts[n][1]).length);
+  places.forEach((n) => assert.ok(n > 80 && n < 135, "uneven places " + places));
+});
+
+test("An answered example is kept, counts for today, and can be tried again", () => {
+  const app = boot({ saved: player("M"), hash: "grammar/0" });
+  const pick = (id, done = null) => {
+    const box = element(), b = { dataset: { id }, getAttribute: () => done, closest: () => box };
+    box.parts = { ".gx-q": element(), ".gx-a": element() };
+    app.give("globalThis.picked", b);
+    app("act.gramPick(picked, picked.dataset.id)");
+    return box.parts[".gx-a"].innerHTML;
+  };
+  assert.match(pick("0.0"), /맞아요/);
+  assert.match(pick("1.2"), /정답을 확인해요/);
+  assert.match(pick("13.0"), /맞아요/);
+  pick("2.0", "true"); // Already answered, so nothing happens
+  assert.equal(app.on.read(ACTIVE).gx[0], "02-----------0------");
+  assert.deepEqual(plain(app("dayLog().a.sentence")), [3, 2]);
+  assert.equal(app("db.dates.length"), 1);
+  assert.match(text(app("gxFoot(0)")), /20문제 가운데 3문제를 풀었어요 틀린 1문제 다시 풀기 처음부터 다시 풀기/);
+  // It is still there after the window opens again
+  const again = boot({ on: app.on, hash: "grammar/0" }), html = again.shown();
+  assert.equal(count(html, 'class="gx done"'), 3);
+  assert.match(html, /5문제 가운데 2문제를 풀어 1문제를 맞혔어요/);
+  assert.equal(count(boot({ on: app.on, hash: "grammar/1" }).shown(), 'class="gx done"'), 0);
+  again(`act.gramAgain(null, "bad")`);
+  assert.equal(again("db.gx[0]"), "0------------0------");
+  // Only the kinds on screen are cleared
+  again(`act.gramKind(null, "exam"); act.gramAgain(null, "all")`);
+  assert.equal(again("db.gx[0]"), "-------------0------");
+  again(`act.gramKind(null, "exam"); act.gramAgain(null, "all")`);
+  assert.equal(again("db.gx[0]"), undefined);
+  // A damaged record opens as not answered yet
+  for (const gx of ["x", [1], { 0: "012" }, { 0: 5 }, { 0: "z".repeat(20) }]) assert.equal(count(boot({ saved: { ...player("M"), gx }, hash: "grammar/0" }).shown(), 'class="gx done"'), 0);
+});
+
+test("Examples that have not arrived yet wait, and can be asked for again", async () => {
+  const app = boot({ saved: player("M"), hash: "library" }), tick = () => new Promise((ok) => setImmediate(ok)), list = () => app("$('.gx-l').innerHTML");
+  app("globalThis.kept = window.GRAM; window.GRAM = undefined; location.hash = '#grammar/9'; render()");
+  assert.match(app.shown(), /예시문제를 불러오는 중/);
+  assert.equal(app.made.src, "./data/g1.js");
+  app.made.onerror();
+  await tick();
+  assert.match(list(), /예시문제를 불러오지 못했어요.*data-act="gramLoad"/s);
+  app("act.gramLoad(); window.GRAM = kept");
+  app.made.onload();
+  await tick();
+  assert.equal(count(list(), '<li class="gx"'), 20);
+});
+
 test("A built sentence is right in every order it accepts, and only in those", () => {
   const app = boot({ saved: player("M") }), right = (s, alt, made) => app(`(() => {
     const st = qOrder(${JSON.stringify(s)}, "", rng(1), false, { alt: ${JSON.stringify(alt)} }), left = st.toks.map((_, i) => i);
