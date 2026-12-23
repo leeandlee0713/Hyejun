@@ -184,6 +184,9 @@ test("The offline list holds every file a page needs, and nothing that is missin
   for (const f of readdirSync(root)) if (f.endsWith(".js") && f !== "sw.js") need.add(f);
   need.forEach((f) => assert.ok(files.includes(f), f + " is not saved for offline use"));
 });
+test("Every published version can read the version line of the next one", () => {
+  assert.match(read("sw.js"), /^const version = "[\d.]+";/m);
+});
 test("Addresses printed in the PDF books still open", () => {
   const app = read("app.js");
   for (const page of ["football", "words", "lesson", "stage", "home", "course", "news", "exam", "play", "test", "library", "me"]) assert.match(app, new RegExp("\\b" + page + "\\b[,:]"), page);

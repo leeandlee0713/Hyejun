@@ -200,6 +200,13 @@ if (history.state?.by) {
 }
 if ("serviceWorker" in navigator) {
   const sw = navigator.serviceWorker, had = !!sw.controller;
-  sw.addEventListener("controllerchange", () => (renewed = had));
+  sw.addEventListener("controllerchange", async () => {
+    // 이 창보다 새 버전이 저장됐을 때만 다시 연다. 이 소식은 예전 저장분을 지우기 전에 올 수 있어 버전끼리 비교한다
+    const mine = "goal-to-goal-app-" + (document.documentElement.dataset.v || "0");
+    const names = (await caches.keys()).filter((k) => k.startsWith("goal-to-goal-app-"));
+    renewed = had && names.some((k) => k.localeCompare(mine, "en", { numeric: true }) > 0);
+  });
   window.addEventListener("load", () => setTimeout(() => sw.register("./sw.js").catch(() => {}), 4500));
+  // 홈 화면에 추가한 앱은 며칠씩 켜져 있기도 해서 돌아올 때도 새 버전을 찾는다
+  document.addEventListener("visibilitychange", () => document.hidden || sw.getRegistration().then((r) => r?.update()).catch(() => {}));
 }

@@ -37,7 +37,7 @@ const need = (...ids) =>
         ? Promise.resolve()
         : (loading[id] ??= new Promise((ok, no) => {
             const s = document.createElement("script");
-            s.src = "./data/" + id.toLowerCase() + ".js";
+            s.src = "./data/" + id.toLowerCase() + ".js" + (document.documentElement.dataset?.v ? "?v=" + document.documentElement.dataset.v : "");
             s.onload = () => ok();
             s.onerror = () => (delete loading[id], s.remove(), no(new Error("load " + id)));
             document.head.append(s);

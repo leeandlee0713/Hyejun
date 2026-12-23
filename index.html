@@ -85,6 +85,15 @@
         });
       // 첫 장면은 탭에서 홈을 처음 열 때와 홈에서 새로고침할 때 보여 준다. 그 밖에는 바로 홈이 나온다
       (function () {
+        var v = document.documentElement.dataset.v;
+        // 예전 버전으로 열려 있던 창을 새 버전으로 다시 열 때는 보던 화면으로 돌아간다
+        if (location.search === "?renew") {
+          var hash = "";
+          try {
+            hash = new URL(navigation.entries()[navigation.currentEntry.index - 1].url).hash;
+          } catch (e) {}
+          history.replaceState(null, "", "./" + hash);
+        }
         var page = location.hash.slice(1).split(/[?/]/)[0], key = "g2g.intro.seen";
         if (page && page !== "home") return;
         try {
@@ -95,7 +104,7 @@
         document.documentElement.classList.add("opening");
         ["stage3d.js", "intro.js"].forEach(function (f) {
           var s = document.createElement("script");
-          s.src = "./" + f;
+          s.src = "./" + f + (v ? "?v=" + v : "");
           s.async = false;
           document.head.appendChild(s);
         });
@@ -188,7 +197,7 @@
           if (!box.isConnected) return removeEventListener("keydown", key);
           if (e.key === "Escape") document.getElementById("skip").click();
         });
-        var last = document.head.querySelector('script[src$="intro.js"]');
+        var last = document.head.querySelector('script[src*="intro.js"]');
         if (typeof Intro !== "undefined") start();
         else {
           last.addEventListener("load", start);
