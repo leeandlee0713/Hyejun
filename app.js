@@ -1,12 +1,13 @@
 "use strict";
 /* 주소에 맞는 화면을 띄우고, 누르기를 한곳에서 처리한다 */
-const TABS = [["home", "홈", "home"], ["today", "훈련", "ball"], ["course", "수업", "book"], ["words", "단어", "cards"], ["exam", "실전", "exam"]];
-const OWNER = { start: "today", plan: "today", match: "today", weekend: "today", review: "today", report: "me", stage: "course", lesson: "course", football: "course", calls: "course", news: "course", play: "course", test: "course", sets: "exam", toeic: "exam" };
+const TABS = [["home", "홈", "home"], ["today", "훈련", "ball"], ["course", "수업", "book"], ["words", "단어", "cards"], ["grammar", "문법", "blocks"], ["news", "기사", "paper"], ["exam", "시험", "exam"]];
+const MENU = [["today", "오늘 훈련"], ["course", "수업"], ["words", "단어장"], ["grammar", "문법"], ["news", "기사"], ["exam", "시험"], ["library", "자료실"]];
+const OWNER = { start: "today", plan: "today", match: "today", weekend: "today", review: "today", report: "me", stage: "course", lesson: "course", football: "course", calls: "course", play: "course", test: "course", sets: "exam", toeic: "exam" };
 function shell() {
   const on = OWNER[route.name] || route.name, me = db.me;
   const tab = on === "library" ? "course" : on; // 휴대폰 하단 메뉴에는 자료실이 없어 수업을 켜 둔다
   const link = ([to, t], cur = on === to) => go(to, t, cur ? "on" : "", cur ? 'aria-current="page"' : "");
-  $("#header").innerHTML = `<div class="bar"><a class="logo" href="#home" aria-label="Goal-to-Goal 홈">${LOGO}</a><nav aria-label="주요 메뉴">${[["today", "오늘 훈련"], ["course", "수업"], ["words", "단어장"], ["exam", "실전"], ["library", "자료실"]].map((t) => link(t)).join("")}</nav><a class="mebtn" href="#me" aria-label="내 기록"${on === "me" ? ' aria-current="page"' : ""}>${me ? shirt(me.num) : I("user", 24)}<span>내 기록</span></a></div>`;
+  $("#header").innerHTML = `<div class="bar"><a class="logo" href="#home" aria-label="Goal-to-Goal 홈">${LOGO}</a><nav aria-label="주요 메뉴">${MENU.map((t) => link(t)).join("")}</nav><a class="mebtn" href="#me" aria-label="내 기록"${on === "me" ? ' aria-current="page"' : ""}>${me ? shirt(me.num) : I("user", 24)}<span>내 기록</span></a></div>`;
   $("#tabs").innerHTML = TABS.map(([to, t, ico]) => link([to, solid(ico) + t], tab === to)).join("");
   $("#footer").hidden = route.name !== "home";
   $("#footer").innerHTML = `<div class="foot">${LOGO}${btn2("install", "홈 화면에 추가하기")}${btn2("privacy", "학습 기록 안내")}${btn2("sources", "자료 출처")}${go("library", "PDF 교재")}</div>`;
@@ -15,11 +16,13 @@ const btn2 = (a, t) => `<button type="button" data-act="${a}">${t}</button>`;
 
 /* ---------- 화면 고르기 ---------- */
 const PAGES = {
-  home, today, course, football, me, report, library, exam: examPage, calls: callsPage, test: testPage, play: playPage, review: reviewPage,
+  home, today, course, football, me, report, library, calls: callsPage, test: testPage, play: playPage, review: reviewPage,
+  exam: () => (Object.hasOwn(EXAMS, route.param) ? EXAMS[route.param].page() : examPage()),
   start: () => start(route.param),
   plan: () => plan(route.param),
   stage: () => (/^[0-6]$/.test(route.param) ? stage(+route.param) : course()),
   lesson: () => (/^\d+$/.test(route.param) && units[route.param] ? lesson(units[route.param]) : course()),
+  grammar: () => (/^\d+$/.test(route.param) && grammar[route.param] ? gramPage(+route.param) : gramList()),
   news: () => (/^\d+$/.test(route.param) && news[route.param] ? newsPage(+route.param) : newsList()),
   sets: () => (SETS[route.param] ? setsPage(route.param) : examPage()),
   toeic: () => setsPage("U"),
@@ -37,7 +40,7 @@ function openWords() {
   if (w && pool.includes(w)) {
     if (w.band === 3) wb.topic = w.day;
     else if (scope !== "5" && scope !== "all") wb.day = w.day;
-    wb.page = Math.floor(chosen().indexOf(w) / 40);
+    wb.page = Math.floor(chosen().indexOf(w) / perPage());
     wordsPage();
     return wordSheet(w);
   }
@@ -104,7 +107,7 @@ function moved() {
 
 /* ---------- 창을 여러 개 열었을 때 ---------- */
 // 기록을 보여 주는 화면. 글을 쓰는 화면과 그리면서 저장하는 화면은 빼서, 쓰던 글이 지워지거나 두 창이 서로를 부르지 않게 한다
-const LIVE = ["home", "today", "plan", "me", "report", "review", "course", "stage", "exam"];
+const LIVE = ["home", "today", "plan", "me", "report", "review", "course", "stage", "grammar", "exam"];
 // 다른 창이 저장한 기록을 따라간다. 훈련은 이어서 풀게 두고, 선수가 바뀌었으면 새 선수로 연다
 function follow() {
   const ours = pull();

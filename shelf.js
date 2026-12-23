@@ -202,7 +202,8 @@ const nextFor = (u) => {
   const list = u.c === 3 ? footballOrder : general;
   return list[list.indexOf(u) + 1];
 };
-const backFor = (u) => (u.c === 3 ? "football" : "stage/" + u.l);
+// 문법 단원이나 긴 글 목록에서 연 수업은 그 화면으로 되돌아간다
+const backFor = (u) => from?.match(/^#(grammar\/\d+|exam\/long)$/)?.[1] || (u.c === 3 ? "football" : "stage/" + u.l);
 const countDone = (list) => list.filter((u) => has("done", u.id)).length;
 // 이어서 들을 수업: 최근 수업, 레벨 테스트 결과, 고른 단계 순서로 찾는다
 const nextLesson = () => {

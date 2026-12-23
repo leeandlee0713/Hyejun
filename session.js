@@ -58,6 +58,11 @@ const qOrder = (s, k, r, uk, { j = [], alt = [] } = {}) => {
   if (mixed.every((v, i) => v === i)) mixed = mixed.reverse();
   return { t: "order", label: "문장 만들기", toks, mixed, end, k, s, uk, alt, area: "sentence" };
 };
+// The와 the처럼 대문자로만 다른 낱말은 자리를 서로 바꿔 놓아도 맞다
+const rightLine = (st, picks) => {
+  const made = (picks.map((i) => st.toks[i]).join(" ") + st.end).replaceAll("\u00a0", " ").toLowerCase();
+  return [st.s, ...st.alt].some((x) => x.toLowerCase() === made);
+};
 const reviewStep = (w, r, i) => {
   const pool = poolOf(w);
   const st = i % 2 && hasWord(w) ? qGap(w, pool, r) : qMean(w, pool, r);
@@ -269,6 +274,7 @@ function openPlay(cfg) {
   sheetEl.open && sheetEl.close();
   P = { i: 0, ok: 0, q: 0, sec: 0, wrong: [], extra: true, title: "", ...cfg };
   P.count = P.steps.length;
+  if (P.browse) P.nth = true;
   playEl.hidden = false;
   document.body.classList.add("playing");
   playEl.className = "play " + (P.cls || "");
@@ -317,8 +323,10 @@ function showStep() {
   box.style.animation = "";
   $(".pl-main", playEl).scrollTop = 0;
   setTrack($(".track", playEl), P.i / P.count);
+  if (P.nth) $(".pl-clock", playEl).textContent = `${P.i + 1} / ${P.count}`;
   foot.className = "pl-foot";
-  if (st.t === "call") foot.innerHTML = btn("shout", "콜 듣기", "xl block");
+  if (P.browse) foot.innerHTML = turns(btn("shout", "콜 듣기", "xl grow"));
+  else if (st.t === "call") foot.innerHTML = btn("shout", "콜 듣기", "xl block");
   else if (st.t === "role") foot.innerHTML = btn("role", "시작하기", "xl block");
   else if (st.t === "spell" || st.t === "order") foot.innerHTML = `<div class="two">${btn("undo", "하나 지우기", "gray xl")}${btn("check2", "확인하기", "xl grow", "", "disabled")}</div>`;
   else if (st.t === "card") foot.innerHTML = btn("flipIt", "뜻 보기", "xl block");
@@ -331,6 +339,8 @@ function showStep() {
   if (auto && !P.mute) setTimeout(() => P && P.steps[P.i] === st && !P.answered && speakText(auto, { uk: st.uk ?? st.w?.uk ?? (st.w?.c === 3 || !!st.ask), el: $(".say", box) }), 260);
   P.onStep?.(P);
 }
+// 하나씩 넘겨 보는 문제의 이전·다음. 가운데에 다른 버튼이 있으면 다음은 회색으로 둔다
+const turns = (mid = "") => `<div class="two turns">${btn("turn", "이전", "gray xl", -1, P.i ? "" : "disabled")}${mid}${btn("turn", P.i < P.count - 1 ? "다음" : "마치기", mid ? "gray xl" : "xl", 1)}</div>`;
 function nextStep() {
   if (!P) return;
   tick();
@@ -347,6 +357,7 @@ function nextStep() {
 function finishSteps() {
   P.over = true;
   silence();
+  if (P.nth) $(".pl-clock", playEl).textContent = "";
   setTrack($(".track", playEl), 1);
   P.onEnd?.(P);
 }
@@ -397,8 +408,8 @@ function grade(ok, st, { title, why = st.why, delay } = {}) {
   }
   const foot = $(".pl-foot", playEl), last = P.i === P.count - 1 && !(P.extra && P.wrong.length && !P.ex);
   foot.className = "pl-foot " + (ok ? "good" : "bad");
-  foot.innerHTML = `<div class="fb"><p class="fb-t">${ok ? I("circle-check", 22) : I("rotate-ccw", 20)}${title || (ok ? "맞아요" : "정답을 확인해요")}</p>${why ? `<p class="fb-w">${why}</p>` : ""}</div>${btn("step", last ? "결과 보기" : "다음", "xl block")}`;
-  $("[data-act=step]", foot).focus({ preventScroll: true });
+  foot.innerHTML = `<div class="fb"><p class="fb-t">${ok ? I("circle-check", 22) : I("rotate-ccw", 20)}${title || (ok ? "맞아요" : "정답을 확인해요")}</p>${why ? `<p class="fb-w">${why}</p>` : ""}</div>${P.browse ? turns() : btn("step", last ? "결과 보기" : "다음", "xl block")}`;
+  $(".btn:last-child", foot).focus({ preventScroll: true });
   // 아래 칸이 올라와도 정답이 가려지지 않게 한다
   $(".opt.right, .line-up, .slots", playEl)?.scrollIntoView({ block: "nearest", behavior: calm() ? "auto" : "smooth" });
 }
@@ -414,9 +425,15 @@ function recall2(st, ok) {
 /* ---------- 누르기 ---------- */
 Object.assign(act, {
   step: () => nextStep(),
+  turn(b, d) {
+    if (!P || !P.steps[P.i + +d]) return P && +d > 0 && leavePlay();
+    tick();
+    P.i += +d;
+    showStep();
+  },
   leave() {
     if (!P) return;
-    if (P.over || P.keep || P.i === 0) return leavePlay();
+    if (P.over || P.keep || P.browse || P.i === 0) return leavePlay();
     sheet("그만 풀까요?", `<p>지금 나가면 여기까지 푼 문제는 저장되지 않아요.</p><div class="two">${btn("close", "계속 풀기", "gray xl")}${btn("leaveNow", "나가기", "xl grow")}</div>`);
   },
   leaveNow() {
@@ -534,7 +551,7 @@ Object.assign(act, {
       speakText(st.w.en, { uk: st.w.uk });
       grade(ok, st, { title: ok ? "맞아요" : `정답은 ${st.w.en}`, why: st.w.k });
     } else {
-      const made = P.pick.map((i) => st.toks[i]).join(" ").replaceAll("\u00a0", " "), ok = [st.s, ...st.alt].includes(made + st.end);
+      const ok = rightLine(st, P.pick);
       $(".line-up", box).classList.add(ok ? "good" : "bad");
       $$(".tile", box).forEach((t) => (t.disabled = true));
       if (!ok) $(".line-up", box).innerHTML = `<span class="ans">${st.s}</span>`;
@@ -545,7 +562,7 @@ Object.assign(act, {
   shout() {
     const st = P.steps[P.i], box = $(".pl-in", playEl);
     $(".shout", box).hidden = $(".later", box).hidden = $(".fuse", box).hidden = false;
-    $(".pl-foot", playEl).innerHTML = "";
+    $(".pl-foot", playEl).innerHTML = P.browse ? turns() : "";
     speakText(st.c.en, { uk: true, el: $(".shout .say", box) });
     const secs = db.me?.stage === "E1" ? 12 : 8;
     $(".fuse i", box).style.animationDuration = secs + "s";
@@ -632,7 +649,8 @@ document.addEventListener("keydown", (e) => {
   if (/^[1-5]$/.test(e.key)) $$(".opt:not(:disabled), .k-opt:not(:disabled)", playEl).find((b) => +b.dataset.id === +e.key - 1)?.click();
   else if (e.key === "Escape") act.leave();
   else if (e.key === "Backspace") act.undo();
-  else if (e.key === "Enter" && !e.target.closest("button, a, summary")) $(".pl-foot .btn:not(:disabled):last-child", playEl)?.click();
+  else if (P.browse && /^Arrow(Left|Right)$/.test(e.key)) $(`[data-act=turn][data-id="${e.key === "ArrowLeft" ? -1 : 1}"]:not(:disabled)`, playEl)?.click();
+  else if (e.key === "Enter" && !e.target.closest("button, a, summary")) ($("[data-act=shout]", playEl) || $(".pl-foot .btn:not(:disabled):last-child", playEl))?.click();
 });
 
 /* ---------- 하루 훈련 ---------- */

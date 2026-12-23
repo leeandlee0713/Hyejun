@@ -1,5 +1,5 @@
 "use strict";
-/* 수업, 현지 회화, 기사, 콜, 단어장, 실전, 자료실 */
+/* 수업, 현지 회화, 기사, 콜, 단어장, 문법, 시험, 자료실 */
 const chips = (list, on, label) => `<nav class="chips" aria-label="${label}">${list.map(([to, t]) => go(to, t, "chip" + (to === on ? " on" : ""), to === on ? 'aria-current="page"' : "")).join("")}</nav>`;
 const rowBtn = (a, id, ico, t, d = "", end = chev) => `<button type="button" class="row" data-act="${a}" data-id="${attr(id)}">${ico ? `<span class="row-i">${ico[0] === "<" ? ico : art(ico, "", 40)}</span>` : ""}<span class="row-t"><b>${t}</b>${d ? `<small>${d}</small>` : ""}</span><span class="row-e">${end}</span></button>`;
 const okMark = `<span class="okmark">${I("check", 16)}</span>`;
@@ -31,7 +31,7 @@ function stage(l) {
     `<div class="wrap narrow">${head(school[l], goals[l], "course")}${chips(school.map((s, i) => ["stage/" + i, s]), "stage/" + l, "단계")}
 <section class="card"><div class="card-h"><h2>${n === list.length ? "모든 수업을 마쳤어요" : n ? `${n}강을 마쳤어요` : "첫 수업을 기다리고 있어요"}</h2><span class="count"><b>${n}</b>/${list.length}강</span></div>${track(n / list.length, "", "수업 진도")}${go("lesson/" + next.id, n === list.length ? "처음부터 다시 듣기" : n ? "이어서 듣기" : "첫 수업 듣기", "btn xl block")}</section>
 ${[0, 9, 21].map((from, g) => `<section class="card pad0"><h2 class="pad">${groupNames[l][g]}</h2>${list.slice(from, [9, 21, 99][g]).map((u, i) => lessonRow(u, from + i + 1)).join("")}</section>`).join("")}
-<section class="card pad0"><h2 class="pad">함께 쓰면 좋아요</h2>${rowBtn("stageCheck", l, "watch", "단계 점검", checked !== undefined ? `최근 ${db.checkSizes?.[l] || 9}문제 가운데 ${checked}문제를 맞혔어요` : `수업 첫 문제 ${list.length}개로 복습해요`)}${row("words/" + [5, 5, 0, 0, 1, 2, 2][l], "cards", "단어장", scopes[[5, 5, 0, 0, 1, 2, 2][l]][0] + " 단어를 외워요")}${l < 2 ? row("play", "listen", "그림 듣기 놀이", "소리를 듣고 그림을 찾아요") : l > 3 ? row("exam", "exam", "수능 실전", "모의고사와 유형별 문제를 풀어요") : ""}<a class="row" href="./books/level-${l}.pdf" target="_blank" rel="noopener"><span class="row-i">${art("library", "", 40)}</span><span class="row-t"><b>PDF 교재</b><small>인쇄해서 써요</small></span><span class="row-e">${I("arrow-up-right", 20)}</span></a></section></div>`,
+<section class="card pad0"><h2 class="pad">함께 쓰면 좋아요</h2>${rowBtn("stageCheck", l, "watch", "단계 점검", checked !== undefined ? `최근 ${db.checkSizes?.[l] || 9}문제 가운데 ${checked}문제를 맞혔어요` : `수업 첫 문제 ${list.length}개로 복습해요`)}${row("words/" + [5, 5, 0, 0, 1, 2, 2][l], "cards", "단어장", scopes[[5, 5, 0, 0, 1, 2, 2][l]][0] + " 단어를 외워요")}${l < 2 ? row("play", "listen", "그림 듣기 놀이", "소리를 듣고 그림을 찾아요") : l > 3 ? row("grammar", "exam", "문법", "헷갈리는 규칙만 골라 배우고 바로 풀어요") + row("exam", "mock", "시험", "모의고사와 유형별 문제를 풀어요") : ""}<a class="row" href="./books/level-${l}.pdf" target="_blank" rel="noopener"><span class="row-i">${art("library", "", 40)}</span><span class="row-t"><b>PDF 교재</b><small>인쇄해서 써요</small></span><span class="row-e">${I("arrow-up-right", 20)}</span></a></section></div>`,
   );
 }
 function alphabet() {
@@ -63,9 +63,9 @@ ${u.id === 0 ? alphabet() : ""}
   );
 }
 // 수업 확인 문제를 훈련 화면 문제로 바꾼다
-const unitStep = ([t, y, x, z, err], label) => {
+const unitStep = ([t, y, x, z, err], label, r = Math.random) => {
   const cut = t.lastIndexOf("\n"), u = unitOf.get(err);
-  return { t: "pick", label, quote: cut > 0 ? t.slice(0, cut) : "", q: t.slice(cut + 1), ...mixOpts(y, [x, z], Math.random), optEn: !/[가-힣]/.test(y), why: u?.n, area: u?.c === 3 ? "talk" : u?.c === 2 ? "read" : "sentence", err, uk: u?.c === 3 };
+  return { t: "pick", label, quote: cut > 0 ? t.slice(0, cut) : "", q: t.slice(cut + 1), ...mixOpts(y, [x, z], r), optEn: !/[가-힣]/.test(y), why: u?.n, area: u?.c === 3 ? "talk" : u?.c === 2 ? "read" : "sentence", err, uk: u?.c === 3 };
 };
 const markErr = (ok, st) => mark("errors", st.err, !ok);
 Object.assign(act, {
@@ -99,7 +99,7 @@ Object.assign(act, {
         const weak = p.wrong.map((s) => unitOf.get(s.err));
         showResult(
           `<div class="mid-card">${art("watch", "", 120)}<h2>${p.q}문제 가운데 ${p.ok}문제를 맞혔어요</h2><p>${weak.length ? "아래 수업을 한 번 더 들어 보세요" : "다음 단계로 올라갈 준비가 됐어요"}</p></div>${weak.length ? `<div class="list">${weak.map((u) => rowBtn("jump", "lesson/" + u.id, "", u.t, `<i lang="en">${u.a}</i>`)).join("")}</div>` : ""}`,
-          weak.length ? btn("leave", "확인", "xl block") : `<div class="two">${btn("leave", "닫기", "gray xl")}${btn("jump", l < 6 ? school[l + 1] + " 수업 보기" : "수능 실전 풀기", "xl grow", l < 6 ? "stage/" + (l + 1) : "exam")}</div>`,
+          weak.length ? btn("leave", "확인", "xl block") : `<div class="two">${btn("leave", "닫기", "gray xl")}${btn("jump", l < 6 ? school[l + 1] + " 수업 보기" : "모의고사 풀기", "xl grow", l < 6 ? "stage/" + (l + 1) : "exam/mock")}</div>`,
         );
       },
       onClose: render,
@@ -195,18 +195,35 @@ Object.assign(act, {
       onClose: render,
     });
   },
-  callOne: (b, id) => quiz([{ t: "call", c: calls[+id], ...mixOpts(calls[+id].y, calls[+id].x, Math.random), area: "talk" }], { extra: false, onEnd: () => leavePlay() }),
+  // 목록에서 고른 콜부터 앞뒤로 넘겨 가며 본다
+  callOne: (b, id) => quiz(calls.map((c) => ({ t: "call", c, ...mixOpts(c.y, c.x, Math.random), area: "talk" })), { i: +id, browse: true, extra: false }),
 });
 
 /* ---------- 축구 기사 ---------- */
+const NEWS_LV = ["모두", "초급", "중급", "상급"];
+let newsLv = NEWS_LV[0];
+const newsEasy = news.map((_, i) => i).sort((a, b) => NEWS_LV.indexOf(news[a].level) - NEWS_LV.indexOf(news[b].level) || a - b);
 function newsList() {
-  const done = db.news || [];
+  const done = (db.news || []).filter((i) => news[i]), pool = newsEasy.filter((i) => newsLv === NEWS_LV[0] || news[i].level === newsLv), left = pool.filter((i) => !done.includes(i));
+  // 맨 위에는 읽던 기사를, 없으면 아직 안 읽은 가장 쉬운 기사를 크게 놓는다
+  const top = left.includes(db.lastNews) ? db.lastNews : (left[0] ?? pool[0]);
+  const card = (i, more = "") => {
+    const a = news[i];
+    return `<a class="card newscard${more && " top"}" href="#news/${i}"><img src="./assets/news/${a.art}.webp" width="1120" height="630" alt="" ${more ? "" : 'loading="lazy" '}decoding="async"><div>${more}<small>${a.cat} · ${a.level}${done.includes(i) ? okMark : ""}</small><b lang="en">${a.title}</b><p lang="en">${a.deck}</p></div></a>`;
+  };
   view(
-    `<div class="wrap">${head("축구 기사", "경기 결과부터 이적 소식까지 영어로 읽어요")}${footChips("news")}
-<div class="newsgrid">${news.map((a, i) => `<a class="card newscard" href="#news/${i}"><img src="./assets/news/${a.art}.webp" width="1120" height="630" alt="" loading="lazy" decoding="async"><div><small>${a.cat} · ${a.level}${done.includes(i) ? okMark : ""}</small><b lang="en">${a.title}</b><p lang="en">${a.deck}</p></div></a>`).join("")}</div>
+    `<div class="wrap">${head("축구 기사", "경기 결과부터 이적 소식까지 영어로 읽어요")}
+<div class="news-h"><div class="seg" role="group" aria-label="난이도">${NEWS_LV.map((t) => `<button type="button" data-act="newsLv" data-id="${t}" aria-pressed="${t === newsLv}">${t}</button>`).join("")}</div><span class="count"><b>${done.length}</b>/${news.length}편 읽음</span></div>
+${card(top, `<em>${top === db.lastNews && left.includes(top) ? "읽던 기사" : left.length ? "다음에 읽을 기사" : "다시 읽을 기사"}</em>`)}
+<div class="newsgrid">${news.map((_, i) => (pool.includes(i) && i !== top ? card(i) : "")).join("")}</div>
 <p class="fine">영국 축구 매체의 기사 형식을 살려 새로 쓴 연습용 기사예요. 구단과 선수 이름은 모두 지어냈어요.</p></div>`,
   );
 }
+act.newsLv = (b, id) => {
+  newsLv = id;
+  newsList();
+  $(`[data-act=newsLv][data-id="${id}"]`)?.focus({ preventScroll: true });
+};
 function newsPage(i) {
   const a = news[i], done = (db.news || []).includes(i);
   db.lastNews = i;
@@ -237,9 +254,17 @@ act.newsQuiz = (b, id) => {
 
 /* ---------- 단어장 ---------- */
 let wb = { scope: "all", day: 0, topic: 0, group: "all", status: "all", q: "", page: 0 };
+const PER = [5, 10, 30], perPage = () => (PER.includes(db.per) ? db.per : 10); // 한 번에 보는 단어 수
+let cover = ""; // 가린 쪽. en 영어, ko 한글 뜻
+const peeked = new Set(); // 가린 채로 눌러서 연 단어
+const hides = (w) => (cover && !peeked.has(w.id) ? cover : "");
+const wordHint = (w, hide = "") => (hide === "en" ? `${w.ko}, 가린 영어 보기` : hide === "ko" ? `${w.en}, 가린 뜻 보기` : `${w.en} 예문 보기`);
 const STATUS = [["all", "모두"], ["new", "외울 것"], ["miss", "다시 볼 것"], ["saved", "저장"], ["known", "외운 것"]];
-const wordRow = (w) =>
-  `<div class="wr" data-word="${w.id}"><button type="button" class="wr-m" data-act="word" data-id="${w.id}" aria-label="${w.en} 예문 보기"><b lang="en">${pictures[w.en] && wb.scope === "5" && route.name === "words" ? `<i class="pic">${pictures[w.en]}</i>` : ""}${w.en}</b><span>${w.ko}</span></button>${has("known", w.id) ? okMark : ""}${sayBtn(w.spoken, { uk: w.c === 3, s: 20 })}${starBtn(w)}</div>`;
+const wordRow = (w, hide = "") =>
+  `<div class="wr${hide && " hide-" + hide}" data-word="${w.id}"><button type="button" class="wr-m" data-act="word" data-id="${w.id}" aria-label="${attr(wordHint(w, hide))}"><b lang="en">${pictures[w.en] && wb.scope === "5" && route.name === "words" ? `<i class="pic">${pictures[w.en]}</i>` : ""}${w.en}</b><span>${w.ko}</span></button>${has("known", w.id) ? okMark : ""}${sayBtn(w.spoken, { uk: w.c === 3, s: 20 })}${starBtn(w)}</div>`;
+// 경기장 그림에 붙이는 이름표
+const spotTag = (w, ko, cls, at, hide = hides(w)) => `<button type="button" class="spot ${cls}${hide && " hide-" + hide}" data-word="${w.id}" data-act="word" data-id="${w.id}"${at && ` style="${at}"`} aria-label="${attr(wordHint(w, hide))}"><b lang="en">${w.en}</b><span>${ko}</span></button>`;
+const drawBoard = () => $("#board") && ($("#board").innerHTML = boardHTML(wb.topic, bandWords("3").filter((w) => w.day === wb.topic), spotTag));
 const starBtn = (w) => `<button type="button" class="star" data-act="star" data-id="${w.id}" aria-pressed="${has("saved", w.id)}" aria-label="${w.en} 저장">${I("bookmark", 20)}</button>`;
 const chosen = () => {
   const q = wb.q.trim().toLowerCase();
@@ -254,11 +279,13 @@ function wordsPage() {
   view(
     `<div class="wrap narrow">${head("단어장", scopes[s][1])}${chips(scopeOrder.map((k) => ["words/" + k, scopes[k][0]]), "words/" + s, "단어 묶음")}
 ${s === "3" ? chips([["words/3", "모든 주제"], ...topics.map((t, i) => ["words/3?topic=" + (i + 1), t[0]])], wb.topic ? "words/3?topic=" + wb.topic : "words/3", "축구 주제").replace('class="chips"', 'class="chips small"') : ""}
+${s === "3" && boards[wb.topic] ? `<section class="card boardcard"><h2>${topics[wb.topic - 1][0]}</h2><div id="board"></div></section>` : ""}
 <section class="card"><div class="card-h"><h2>${known ? `${num(known)}개를 외웠어요` : `단어 ${num(pool.length)}개가 있어요`}</h2><span class="count"><b>${num(known)}</b>/${num(pool.length)}</span></div>${track(known / pool.length, "", "외운 단어")}
 ${days ? `<label class="pickday"><span>학습일</span><select id="wbDay"><option value="0">전체 ${days}일</option>${Array.from({ length: days }, (_, i) => `<option value="${i + 1}"${wb.day === i + 1 ? " selected" : ""}>${i + 1}일차 · ${dayDone(i + 1)}/${inDay(i + 1).length}</option>`).join("")}</select>${I("chevron-down", 18)}</label>` : ""}
 <div class="two">${btn("wordTest", "단어 시험 보기", "weak xl grow")}${btn("cards", "카드로 외우기", "xl grow")}</div></section>
-<section class="card pad0 wb"><label class="search">${I("search", 20)}<input id="wbFind" type="search" placeholder="단어나 뜻 찾기" aria-label="단어나 뜻 찾기" value="${attr(wb.q)}"></label>
-<div class="filters"><div class="seg" role="group" aria-label="단어 상태">${STATUS.map(([k, n]) => `<button type="button" data-act="wbStatus" data-id="${k}" aria-pressed="${wb.status === k}">${n}</button>`).join("")}</div>${groups.length > 1 ? `<label class="mini-sel"><select id="wbGroup" aria-label="주제"><option value="all">주제 전체</option>${groups.map((g) => `<option value="${g}"${wb.group === String(g) ? " selected" : ""}>${sets[g]}</option>`).join("")}</select>${I("chevron-down", 16)}</label>` : ""}</div>
+<section class="card pad0 wb"><div class="find"><label class="search">${I("search", 20)}<input id="wbFind" type="search" placeholder="단어나 뜻 찾기" aria-label="단어나 뜻 찾기" value="${attr(wb.q)}"></label>${groups.length > 1 ? `<label class="mini-sel"><select id="wbGroup" aria-label="주제"><option value="all">주제 전체</option>${groups.map((g) => `<option value="${g}"${wb.group === String(g) ? " selected" : ""}>${sets[g]}</option>`).join("")}</select>${I("chevron-down", 16)}</label>` : ""}</div>
+<div class="filters"><div class="seg" role="group" aria-label="단어 상태">${STATUS.map(([k, n]) => `<button type="button" data-act="wbStatus" data-id="${k}" aria-pressed="${wb.status === k}">${n}</button>`).join("")}</div></div>
+<div class="wb-view"><div class="covers" role="group" aria-label="가리고 외우기">${[["en", "영어 가리기"], ["ko", "한글 뜻 가리기"]].map(([k, t]) => `<button type="button" data-act="cover" data-id="${k}" aria-pressed="${cover === k}">${I(cover === k ? "eye-off" : "eye", 18)}${t}</button>`).join("")}</div><div class="seg" role="group" aria-label="한 번에 볼 단어 수">${PER.map((n) => `<button type="button" data-act="wbPer" data-id="${n}" aria-pressed="${perPage() === n}">${n}개 보기</button>`).join("")}</div></div>
 <div id="wbList"></div></section>
 <details class="card about"><summary>${s === "3" ? "용어를 고른 기준과 참고 자료" : "단어를 고른 기준과 출처"}${I("chevron-down", 20)}</summary>${
       s === "3"
@@ -266,6 +293,11 @@ ${days ? `<label class="pickday"><span>학습일</span><select id="wbDay"><optio
         : `<p><a href="${MOE}" target="_blank" rel="noopener">교육부 고시 제2022-33호 별책 14, 별표 3</a>의 대표 단어 3,000개를 담았어요. 초등 권장 800개, 중학교와 고등학교 공통 권장 1,200개, 나머지 1,000개는 고등 확장으로 묶었어요.</p><p>일차는 20개씩 나눈 학습 순서예요. 뜻은 대표 뜻이고, 예문은 새로 쓴 문장과 <a href="https://tatoeba.org/en/downloads" target="_blank" rel="noopener">Tatoeba CC0</a> 문장을 썼어요.</p>`
     }</details></div>`,
   );
+  $("#wbList").addEventListener("change", (e) => {
+    if (e.target.id !== "wbGo") return;
+    wb.page = +e.target.value;
+    turnPage();
+  });
   $("#wbFind").addEventListener("input", (e) => {
     wb.q = e.target.value;
     wb.page = 0;
@@ -282,15 +314,24 @@ ${days ? `<label class="pickday"><span>학습일</span><select id="wbDay"><optio
     wb.page = 0;
     drawWords();
   });
+  peeked.clear();
+  drawBoard();
   drawWords();
 }
+// 쪽을 넘기면 열어 둔 단어를 다시 가리고, 목록 머리가 화면 위로 넘어가 있으면 끌어내린다
+function turnPage() {
+  peeked.clear();
+  drawBoard();
+  drawWords();
+  if ($("#wbList").getBoundingClientRect().top < 72) $("#wbList").scrollIntoView({ block: "start" });
+}
 function drawWords() {
-  const list = chosen(), pages = Math.ceil(list.length / 40);
+  const per = perPage(), list = chosen(), pages = Math.ceil(list.length / per);
   wb.page = clampN(wb.page, 0, Math.max(0, pages - 1));
   $("#wbList").innerHTML =
-    list.slice(wb.page * 40, wb.page * 40 + 40).map(wordRow).join("") +
+    list.slice(wb.page * per, wb.page * per + per).map((w) => wordRow(w, hides(w))).join("") +
     (list.length ? "" : wb.q ? empty("cards", "찾는 단어가 없어요", "철자나 뜻을 바꿔 다시 찾아 보세요.") : empty("cards", { saved: "저장한 단어가 없어요", miss: "다시 볼 단어가 없어요", known: "아직 외운 단어가 없어요", new: "이 묶음을 모두 외웠어요" }[wb.status] || "단어가 없어요", { saved: "단어 옆 책갈피를 누르면 여기에 모여요.", miss: "카드나 시험에서 헷갈린 단어가 여기에 모여요.", known: "카드로 외우면 여기에 쌓여요.", new: "다른 묶음을 골라 이어 가 보세요." }[wb.status] || "")) +
-    (pages > 1 ? `<div class="pages">${btn("wbPage", "이전", "gray s", -1, wb.page ? "" : "disabled")}<span>${wb.page + 1} / ${pages}</span>${btn("wbPage", "다음", "gray s", 1, wb.page < pages - 1 ? "" : "disabled")}</div>` : "");
+    (pages > 1 ? `<div class="pages">${btn("wbPage", "이전", "gray s", -1, wb.page ? "" : "disabled")}<label class="mini-sel"><select id="wbGo" aria-label="쪽 고르기">${Array.from({ length: pages }, (_, i) => `<option value="${i}"${i === wb.page ? " selected" : ""}>${i + 1} / ${pages}</option>`).join("")}</select>${I("chevron-down", 16)}</label>${btn("wbPage", "다음", "gray s", 1, wb.page < pages - 1 ? "" : "disabled")}</div>` : "");
 }
 const sampleBox = (w) => {
   const form = spelled[w.en] || w.en;
@@ -318,7 +359,35 @@ const wordPick = (w) => {
   return { t: "pick", label: "단어 시험", big: w.en, audio: w.spoken, uk: w.c === 3, ...mixOpts(w.ko, others({ en: w.en, ko: w.ko }, shuffle(sameBand).slice(0, 160), 3, Math.random).map((v) => v.ko), Math.random), area: "word", quick: true, wid: w.id };
 };
 Object.assign(act, {
-  word: (b, id) => wordSheet(words[+id]),
+  // 가린 단어는 먼저 보여 주고, 보이는 단어는 예문을 연다
+  word(b, id) {
+    const w = words[+id];
+    if (!b.closest(".hide-en, .hide-ko")) return wordSheet(w);
+    peeked.add(w.id);
+    $$(`[data-word="${w.id}"]`).forEach((e) => {
+      e.classList.remove("hide-en", "hide-ko");
+      (e.matches("button") ? e : $(".wr-m", e)).setAttribute("aria-label", wordHint(w));
+    });
+  },
+  cover(b, id) {
+    cover = cover === id ? "" : id;
+    peeked.clear();
+    $$("[data-act=cover]").forEach((e) => {
+      const on = e.dataset.id === cover;
+      e.setAttribute("aria-pressed", on);
+      $(".ico", e).outerHTML = I(on ? "eye-off" : "eye", 18);
+    });
+    drawBoard();
+    drawWords();
+  },
+  // 보기 개수를 바꿔도 보던 첫 단어가 있는 쪽에 머문다
+  wbPer(b, id) {
+    wb.page = Math.floor((wb.page * perPage()) / +id);
+    db.per = +id;
+    save();
+    $$("[data-act=wbPer]").forEach((e) => e.setAttribute("aria-pressed", e === b));
+    drawWords();
+  },
   star(b, id) {
     const n = +id, on = !has("saved", n);
     mark("saved", n, on);
@@ -346,8 +415,7 @@ Object.assign(act, {
   },
   wbPage(b, id) {
     wb.page += +id;
-    drawWords();
-    $(".wb").scrollIntoView({ block: "start" });
+    turnPage();
   },
   cards() {
     let list = chosen();
@@ -415,32 +483,137 @@ ${
   );
 }
 
-/* ---------- 실전 ---------- */
-let downloading = false;
-function examPage() {
-  const a = db.attempt, score = (i) => (db.results?.[i] !== undefined ? `최근 45문제 가운데 ${db.results[i]}문제를 맞혔어요` : bankTopics[i]);
-  const drill = (id, ico) => rowBtn("bank", id, ico, bankLabel(id), `${poolFor(id).length}문제`);
+/* ---------- 문법 ---------- */
+// 단계 안에서는 적힌 차례대로 배운다. 진도는 db.best의 "g" + 단원 번호에 [맞힌 수, 문제 수]로 남는다
+const gramSteps = gramLevels.map((_, l) => grammar.map((g, i) => i).filter((i) => grammar[i].l === l)), gramOrder = gramSteps.flat();
+const gramDone = (i) => db.best["g" + i];
+const gramNext = () => gramOrder.find((i) => !gramDone(i));
+const starred = (s) => s.replace(/\*(.+?)\*/g, "<mark>$1</mark>"), plain = (s) => s.replace(/\*/g, "");
+const hasKo = (s) => /[가-힣]/.test(s);
+// 줄이 바뀔 때 영어 표현이 가운데에서 끊기지 않게 한다
+const whole = (s) => s.replace(/([A-Za-z~]) (?=[A-Za-z~])/g, "$1\u00a0");
+function gramList() {
+  const next = gramNext(), n = gramOrder.filter(gramDone).length, at = next === undefined ? 0 : grammar[next].l;
   view(
-    `<div class="wrap duo">${head("실전", "수능과 토익 문제를 한 세트씩 풀어요")}<div class="col">
-${a ? `<button type="button" class="card rowcard hot" data-act="mock" data-id="${a.id}">${art("watch", "", 56)}<span class="row-t"><small>풀던 문제 · ${a.i + 1}번</small><b>${bankLabel(a.id)} 이어 풀기</b></span>${chev}</button>` : ""}
-<section class="card pad0"><h2 class="pad">수능 모의고사<span class="count">45문제 · 70분</span></h2>${[1, 2, 3].map((i) => rowBtn("mock", i, "exam", `모의고사 ${i}회`, score(i))).join("")}${rowBtn("bank", 0, "watch", "미니 모의고사", db.mock ? `최근 12문제 가운데 ${db.mock.a + db.mock.b}문제를 맞혔어요` : "12문제로 짧게 풀어요")}</section>
-<section class="card pad0"><h2 class="pad">유형별로 풀기</h2>${drill(4, "listen")}${drill(7, "mock")}${drill(5, "lesson")}${drill(6, "news")}${db.retry.length ? rowBtn("retry", "", "medal", "실전 오답", `다시 풀 문제 ${db.retry.length}개`) : ""}</section>
-<section class="card"><h2>듣기를 미리 저장해요</h2><p>원정 가는 길에 데이터 없이 들을 수 있어요. 약 6MB예요.</p>${btn("offlineAudio", downloading ? "저장하고 있어요" : "듣기 음성 저장하기", "weak l block", "", downloading ? "disabled" : "")}</section></div>
-<aside class="col"><section class="card pad0"><h2 class="pad">단계별 실전</h2>${row("sets/U", "mock", "토익 훈련", "파트 2부터 7까지 20세트")}${row("sets/H", "exam", "고등부 독해·듣기", "수능 유형 20세트")}${row("sets/M", "exam", "중등부 독해·듣기", "내신과 수능 기초 20세트")}${row("sets/E2", "lesson", "초등부 4~6학년", "짧은 글과 대화 20세트")}${row("sets/E1", "lesson", "초등부 1~3학년", "그림일기 같은 글 20세트")}</section>
-<section class="card pad0"><h2 class="pad">긴 글 한 편씩</h2>${units.filter((u) => u.size).map((u) => row("lesson/" + u.id, "", u.t.replace("장문 · ", ""), `${u.size}단어 · 4문제`, has("done", u.id) ? okMark : chev)).join("")}</section></aside>
-<p class="fine full-w">수능과 토익 유형에 맞춰 새로 만든 연습 문제예요. 실제 기출문제나 등급 예측 자료가 아니에요. 듣기는 컴퓨터가 읽어 주는 소리예요.</p></div>`,
+    `<div class="wrap narrow">${head("문법", `개념을 읽고 바로 문제를 풀어요. 기초부터 수능 어법까지 ${grammar.length}단원이에요`)}
+<section class="card"><div class="card-h"><h2>${n === grammar.length ? "모든 단원을 마쳤어요" : n ? `${n}단원을 마쳤어요` : "첫 단원부터 시작해요"}</h2><span class="count"><b>${n}</b>/${grammar.length}단원</span></div>${track(n / grammar.length, "", "문법 진도")}${go("grammar/" + (next ?? gramOrder[0]), next === undefined ? "처음부터 다시 보기" : `${n ? "이어서" : "첫 단원"} 배우기 · ${grammar[next].t}`, "btn xl block")}</section>
+${gramSteps
+      .map((list, l) => {
+        const [name, about] = gramLevels[l], k = list.filter(gramDone).length;
+        return `<details class="wk gl${k === list.length ? " ok" : l === at ? " cur" : ""}"${l === at ? " open" : ""}><summary><span class="w-dot">${k === list.length ? I("check", 16) : l === at ? BALL : l + 1}</span><span class="row-t"><b>${name}</b><small>${about}</small></span><span class="count"><b>${k}</b>/${list.length}</span>${I("chevron-down", 20)}</summary>${list.map((i, j) => row("grammar/" + i, no(j + 1), grammar[i].t, hasKo(grammar[i].d) ? grammar[i].d : `<i lang="en">${grammar[i].d}</i>`, gramDone(i) ? okMark : i === next ? "<em>지금</em>" : chev, "les")).join("")}</details>`;
+      })
+      .join("")}
+<section class="card pad0"><h2 class="pad">더 풀어 보기</h2>${rowBtn("bank", 5, "exam", "심화 문법 문제", `수능 어법 유형 ${poolFor(5).length}문제에서 10문제씩 나와요`)}${row("stage/4", "lesson", "문장으로 익히는 수업", "중학교 수업에서 같은 문법을 대화로 만나요")}</section></div>`,
   );
 }
-const bankStep = (i) => {
+function gramPage(i) {
+  const g = grammar[i], list = gramSteps[g.l], at = gramOrder.indexOf(i), prev = gramOrder[at - 1], next = gramOrder[at + 1], [top, ...rows] = g.f, more = g.m.map((id) => units[id]);
+  const cell = (t) => `<td${hasKo(t) ? "" : ' lang="en"'}>${whole(t)}</td>`;
+  view(
+    `<div class="wrap narrow lesson gram">${head(g.t, `${gramLevels[g.l][0]} · ${list.length}단원 중 ${list.indexOf(i) + 1}단원`, "grammar")}
+${g.c.map(([t, d, ex], n) => `<section class="card idea"><h2><span class="d-n">${n + 1}</span>${whole(t)}</h2><p>${d}</p><div class="lines">${ex.map(([e, k]) => `<div class="ln"><div><p lang="en" class="en">${starred(e)}</p><p class="ko">${k}</p></div>${sayBtn(plain(e), { s: 20 })}</div>`).join("")}</div></section>`).join("")}
+<section class="card"><h2>한눈에 정리하기</h2><div class="gt"><table><thead><tr>${top.map((t) => `<th scope="col">${t}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map(cell).join("")}</tr>`).join("")}</tbody></table></div></section>
+<section class="card slip"><h2>이렇게 틀리기 쉬워요</h2><p class="no-x" lang="en">${I("x", 20)}<span>${g.x[0]}</span></p><p class="yes-x" lang="en">${I("check", 20)}<span>${g.x[1]}</span></p><p>${g.x[2]}</p></section>
+${more.length ? `<section class="card pad0"><h2 class="pad">대화로 더 만나기</h2>${more.map((u) => row("lesson/" + u.id, "", u.t, `<i lang="en">${u.a}</i>`, has("done", u.id) ? okMark : chev)).join("")}</section>` : ""}
+<nav class="pager" aria-label="단원 이동">${prev === undefined ? "<span></span>" : go("grammar/" + prev, I("chevron-left", 20) + "이전 단원")}${next === undefined ? "" : go("grammar/" + next, "다음 단원" + chev)}</nav>
+<div class="dock">${btn("gramQuiz", gramDone(i) ? "문제 다시 풀기" : `문제 ${gramSet(i).length}개 풀기`, "xl block", i)}</div></div>`,
+    "docked",
+  );
+}
+// 단원 문제: 빈칸 채우기, 맞는 문장 고르기, 문장 만들기 차례로 푼다
+const gramSet = (i, r = Math.random) => {
+  const g = grammar[i], [right, a, b, why] = g.p;
+  return [
+    ...shuffle(g.q, r).map(([s, k, y, x, z, w]) => ({ t: "pick", label: "빈칸 채우기", q: s.replace("____", hole), en: true, sub: k, ...mixOpts(y, [x, z], r), optEn: true, why: w, fill: true, area: "sentence" })),
+    { t: "pick", label: "맞는 문장 고르기", q: "바르게 쓴 문장은 무엇일까요?", ...mixOpts(right, [a, b], r), optEn: true, why, sayRight: true, area: "sentence" },
+    ...g.s.map(([s, k, alt]) => qOrder(s, k, r, false, { alt })),
+  ];
+};
+act.gramQuiz = (b, id) => {
+  const i = +id, g = grammar[i], next = gramOrder[gramOrder.indexOf(i) + 1];
+  quiz(gramSet(i), {
+    onEnd(p) {
+      const good = !p.wrong.length || p.fixed, was = gramDone(i);
+      if (good && !(was?.[0] >= p.ok)) db.best["g" + i] = [p.ok, p.q];
+      save(true);
+      quizDone(p, {
+        ico: good ? "medal" : "lesson",
+        doneTitle: good ? "단원을 마쳤어요" : "거의 다 왔어요",
+        doneText: good ? `${g.t}<br>${p.q}문제 가운데 ${p.ok}문제를 한 번에 맞혔어요` : "개념을 다시 읽고 풀면 금방 풀려요",
+        foot: `<div class="two">${btn("leave", good && next !== undefined ? "닫기" : "개념 다시 보기", "gray xl")}${good && next !== undefined ? btn("jump", "다음 단원 배우기", "xl grow", "grammar/" + next) : btn("gramQuiz", "다시 풀기", "xl grow", i)}</div>`,
+      });
+    },
+    onClose: render,
+  });
+};
+
+/* ---------- 시험 ---------- */
+let downloading = false;
+const examNote = `<p class="fine">수능과 토익 유형에 맞춰 새로 만든 연습 문제예요. 실제 기출문제나 등급 예측 자료가 아니에요. 듣기는 컴퓨터가 읽어 주는 소리예요.</p>`;
+const longReads = units.filter((u) => u.size);
+// 시험 탭의 다섯 갈래. d는 첫 화면에 적는 설명이고, 하던 것이 있으면 그것을 알려 준다
+const EXAMS = {
+  random: { t: "랜덤문제", ico: "ball", page: mixPage, d: () => (mixLive() ? `${mixLive().n}문제 가운데 ${mixLive().i + 1}번째부터 이어 풀어요` : mixToday()[0] ? `오늘 ${mixToday()[0]}문제를 풀었어요` : "매일 바뀌는 문제를 골라 풀어요") },
+  mock: { t: "수능 모의고사", ico: "mock", page: mockPage, d: () => (db.attempt ? `${bankLabel(db.attempt.id)} ${db.attempt.i + 1}번부터 이어 풀어요` : "45문제를 70분 동안 풀어요") },
+  sets: { t: "단계별 실전", ico: "medal", page: levelsPage, d: () => "초등부터 토익까지 100세트예요" },
+  type: { t: "유형별 풀기", ico: "exam", page: typePage, d: () => (db.retry.length ? `다시 풀 문제가 ${db.retry.length}개 있어요` : "듣기, 문법, 독해를 골라 풀어요") },
+  long: { t: "긴 글 읽기", ico: "library", page: longPage, d: () => (countDone(longReads) ? `${longReads.length}편 가운데 ${countDone(longReads)}편을 읽었어요` : `긴 지문 ${longReads.length}편을 읽고 풀어요`) },
+};
+const examHead = (k, d) => head(EXAMS[k].t, d, "exam");
+function examPage() {
+  view(
+    `<div class="wrap">${head("시험", "풀고 싶은 방식을 골라요")}<nav class="exams" aria-label="시험 종류">${Object.entries(EXAMS)
+      .map(([k, x]) => go("exam/" + k, `${art(x.ico, "", 112)}<span class="row-t"><b>${x.t}</b><small>${x.d()}</small></span>${chev}`, "card exam-c"))
+      .join("")}</nav>${examNote}</div>`,
+  );
+}
+const audioCard = () => `<section class="card"><h2>듣기를 미리 저장해요</h2><p>원정 가는 길에 데이터 없이 들을 수 있어요. 약 6MB예요.</p>${btn("offlineAudio", downloading ? "저장하고 있어요" : "듣기 음성 저장하기", "weak l block", "", downloading ? "disabled" : "")}</section>`;
+function mockPage() {
+  const a = db.attempt, score = (i) => (db.results?.[i] !== undefined ? `최근 45문제 가운데 ${db.results[i]}문제를 맞혔어요` : bankTopics[i]);
+  view(
+    `<div class="wrap narrow">${examHead("mock", "실제 시험처럼 45문제를 70분 동안 풀어요")}
+${a ? `<button type="button" class="card rowcard hot" data-act="mock" data-id="${a.id}">${art("watch", "", 56)}<span class="row-t"><small>풀던 문제 · ${a.i + 1}번</small><b>${bankLabel(a.id)} 이어 풀기</b></span>${chev}</button>` : ""}
+<section class="card pad0"><h2 class="pad">회차 고르기<span class="count">45문제 · 70분</span></h2>${[1, 2, 3].map((i) => rowBtn("mock", i, "mock", `모의고사 ${i}회`, score(i))).join("")}</section>
+<section class="card pad0"><h2 class="pad">시간이 없는 날</h2>${rowBtn("bank", 0, "watch", "미니 모의고사", db.mock ? `최근 12문제 가운데 ${db.mock.a + db.mock.b}문제를 맞혔어요` : "12문제로 짧게 풀어요")}</section>
+${audioCard()}${examNote}</div>`,
+  );
+}
+function levelsPage() {
+  const mine = db.me?.stage, solved = (L) => Object.keys(db.best).filter((k) => k.startsWith(`x.${L}.`)).length;
+  const set = (L, ico, d) => row("sets/" + L, ico, SETS[L], `${d} · ${solved(L) ? `20세트 가운데 ${solved(L)}세트` : "20세트"}`, (mine === L ? "<em>내 단계</em>" : "") + chev);
+  view(
+    `<div class="wrap narrow">${examHead("sets", "내 단계에 맞는 세트를 한 번에 하나씩 풀어요")}
+<section class="card pad0"><h2 class="pad">학교 영어</h2>${set("E1", "lesson", "그림일기 같은 짧은 글")}${set("E2", "news", "짧은 글과 대화")}${set("M", "exam", "내신과 수능 기초")}${set("H", "mock", "수능 유형")}</section>
+<section class="card pad0"><h2 class="pad">토익</h2>${set("U", "watch", "파트 2부터 7까지")}</section>${examNote}</div>`,
+  );
+}
+function typePage() {
+  const drill = (id, ico, d) => rowBtn("bank", id, ico, bankLabel(id), `${d} · ${poolFor(id).length}문제`);
+  view(
+    `<div class="wrap narrow">${examHead("type", "약한 유형만 골라 10문제씩 풀어요")}
+${db.retry.length ? `<button type="button" class="card rowcard hot" data-act="retry">${art("medal", "", 56)}<span class="row-t"><small>시험 오답</small><b>다시 풀 문제 ${db.retry.length}개</b></span>${chev}</button>` : ""}
+<section class="card pad0"><h2 class="pad">유형 고르기</h2>${drill(4, "listen", "대화와 안내 듣기")}${drill(7, "exam", "목적, 요지, 빈칸, 순서")}${drill(5, "lesson", "수능 어법")}${drill(6, "library", "긴 글 하나에 여러 문제")}</section>
+${audioCard()}${examNote}</div>`,
+  );
+}
+function longPage() {
+  const n = countDone(longReads);
+  view(
+    `<div class="wrap narrow">${examHead("long", "긴 지문을 읽고 4문제씩 풀어요")}
+<section class="card"><div class="card-h"><h2>${n ? `${n}편을 읽었어요` : `지문 ${longReads.length}편이 있어요`}</h2><span class="count"><b>${n}</b>/${longReads.length}편</span></div>${track(n / longReads.length, "", "읽은 지문")}</section>
+<section class="card pad0"><h2 class="pad">지문 고르기</h2>${longReads.map((u, i) => row("lesson/" + u.id, no(i + 1), u.t.replace("장문 · ", ""), `${u.size}단어 · 4문제`, has("done", u.id) ? okMark : chev)).join("")}</section>${examNote}</div>`,
+  );
+}
+const bankStep = (i, r = Math.random) => {
   const q = exam[i];
-  return { t: "pass", x: { p: q.passage, k: "" }, listen: q.listen, q: q.q, label: q.type, ...mixOpts(q.y, q.opts, Math.random), optEn: !/[가-힣]/.test(q.y), why: q.why, area: "exam", last: true, bank: i };
+  return { t: "pass", x: { p: q.passage, k: "" }, listen: q.listen, q: q.q, label: q.type, ...mixOpts(q.y, q.opts, r), optEn: !/[가-힣]/.test(q.y), why: q.why, area: "exam", last: true, bank: i };
 };
 const markBank = (ok, st) => mark("retry", st.bank, !ok);
 Object.assign(act, {
   bank(b, id) {
     const n = +id, ids = poolFor(n), long = n >= 10;
     const list = n === 0 || long ? ids : shuffle(ids).slice(0, 10);
-    quiz(list.map(bankStep), {
+    quiz(list.map((i) => bankStep(i)), {
       extra: false, onGrade: markBank,
       onEnd(p) {
         const u = units[n];
@@ -450,14 +623,14 @@ Object.assign(act, {
         }
         if (long && !p.wrong.length) mark("done", u.id, true);
         save(true);
-        quizDone(p, { doneTitle: p.ok === p.q ? "모두 맞혔어요" : `${p.q}문제 가운데 ${p.ok}문제를 맞혔어요`, doneText: p.wrong.length ? "틀린 문제는 실전 오답에 담아 뒀어요" : bankLabel(n), ico: long ? "news" : "exam", foot: long ? undefined : `<div class="two">${btn("leave", "닫기", "gray xl")}${btn("bank", "이어서 풀기", "xl grow", n)}</div>` });
+        quizDone(p, { doneTitle: p.ok === p.q ? "모두 맞혔어요" : `${p.q}문제 가운데 ${p.ok}문제를 맞혔어요`, doneText: p.wrong.length ? "틀린 문제는 시험 오답에 담아 뒀어요" : bankLabel(n), ico: long ? "news" : "exam", foot: long ? undefined : `<div class="two">${btn("leave", "닫기", "gray xl")}${btn("bank", "이어서 풀기", "xl grow", n)}</div>` });
       },
       onClose: render,
     });
   },
   retry() {
     if (!db.retry.length) return toast("다시 풀 문제가 없어요");
-    quiz(shuffle(db.retry).slice(0, 15).map(bankStep), { extra: false, onGrade: markBank, onClose: render, doneText: "맞힌 문제는 목록에서 뺐어요", ico: "exam" });
+    quiz(shuffle(db.retry).slice(0, 15).map((i) => bankStep(i)), { extra: false, onGrade: markBank, onClose: render, doneText: "맞힌 문제는 목록에서 뺐어요", ico: "exam" });
   },
   async offlineAudio(b) {
     if (downloading) return;
@@ -490,6 +663,181 @@ Object.assign(act, {
   },
 });
 
+/* ---------- 랜덤문제 ---------- */
+// 분야: [이름, 그림, 설명, 받아야 하는 단계 자료]
+const MIX = {
+  foot: ["축구회화", "whistle", "훈련장과 경기장에서 쓰는 말"],
+  daily: ["일상회화", "talk", "약속, 길 묻기, 가게에서 쓰는 말"],
+  exam: ["수능독해", "exam", "짧은 지문부터 긴 글까지", "H"],
+  toeic: ["토익독해", "mock", "빈칸 채우기, 이메일과 안내문", "U"],
+};
+const MIX_KINDS = Object.keys(MIX), MIX_MAX = 50, MIX_SIZES = [5, 10, 20, 30];
+// 대화를 읽어야 답할 수 있는 수업 문제. 문제 앞에 그 대화를 보여 준다
+const TALK_FIRST = new Set([22, 24, 29, 31, 32, 222, 224, 225, 231, 235, 236, 237, 238, 239, 241, 243, 244, 245, 247, 11, 12, 45, 46, 50, 52, 54, 55, 56]);
+const TALKS_FOOT = [1, 5, 6, 8, 9, 11]; // 현지 대화 가운데 축구 이야기. 나머지는 일상회화로 낸다
+const mixMade = {};
+// 분야마다 문제 만드는 함수를 모은다. 함수 하나가 문제 하나다
+const mixPool = (k) => (mixMade[k] ??= { foot: footPool, daily: dailyPool, exam: examPool, toeic: toeicPool }[k]());
+const linesOf = (u) => [[u.a, u.ak], [u.b, u.bk], ...(u.more || [])];
+// 대사 한 줄의 뜻을 묻는다. 뜻이 겹치지 않고 길이가 비슷한 다른 대사의 뜻을 오답으로 쓴다
+const meanStep = (lines, all, uk) => (r) => {
+  const ok = lines.filter(([e]) => !e.includes("__")), [e, k] = ok[Math.floor(r() * ok.length)], far = (x) => Math.abs(x.length - k.length) > 5;
+  const wrong = shuffle(all.filter((x) => !sameKo(x, k)), r).sort((a, b) => far(a) - far(b)).slice(0, 2);
+  return { t: "pick", label: "뜻 고르기", quote: e, q: "무슨 뜻일까요?", ...mixOpts(k, wrong, r), uk, quick: true, area: "talk" };
+};
+function talkPool(list, talkIds) {
+  const uk = list[0].c === 3, chat = talkIds.map((i) => talks[i]), all = [...new Set([...list.flatMap(linesOf), ...chat.flatMap((t) => t.lines)].map((l) => l[1]))];
+  return [
+    ...list.flatMap((u) => {
+      const [first, second] = questions(u), L = linesOf(u), say = (n) => L.map((l, i) => `${"AB"[i % 2]}: ${l[n]}`).join("\n");
+      return [
+        (r) => ({ ...unitStep(first, TALK_FIRST.has(u.id) ? "대화 읽기" : "", r), area: "talk", ...(TALK_FIRST.has(u.id) && { t: "pass", x: { p: say(0), k: say(1) }, last: true }) }),
+        u.q2 ? (r) => { const st = unitStep(second, "대화 잇기", r); return { ...st, q: st.q.replace("다음에 이어진 말의 뜻은?", "이어질 말로 가장 알맞은 것은?"), area: "talk" }; } : meanStep(L, all, uk),
+      ];
+    }),
+    ...chat.flatMap((t) => [(r) => ({ t: "pick", label: "상황에 맞는 말", q: t.q, ...mixOpts(t.y, t.x, r), optEn: !/[가-힣]/.test(t.y), why: t.n, area: "talk", uk: true, sayRight: true }), meanStep(t.lines, all, true)]),
+  ];
+}
+const footPool = () => [
+  ...talkPool(unitsFoot(), TALKS_FOOT),
+  ...calls.flatMap((c) => [
+    (r) => ({ t: "pick", label: "콜 외치기", q: `‘${c.ko}’<br>영어로 어떻게 외칠까요?`, sub: c.s, ...mixOpts(c.en, shuffle(calls.filter((x) => x !== c), r).slice(0, 2).map((x) => x.en), r), optEn: true, why: c.why, area: "talk", uk: true, sayRight: true }),
+    (r) => ({ t: "pick", label: "콜 알아듣기", quote: c.en, q: "이 콜을 들으면 어떻게 움직일까요?", sub: c.s, ...mixOpts(c.y, c.x, r), why: c.why, area: "talk", uk: true }),
+  ]),
+  ...footballPlacement.map(([q, y, x, z]) => (r) => ({ t: "pick", label: "", q, ...mixOpts(y, [x, z], r), optEn: !/[가-힣]/.test(y), quick: true, area: "talk" })),
+];
+const dailyPool = () => talkPool(units.filter((u) => u.c === 1), talks.map((_, i) => i).filter((i) => !TALKS_FOOT.includes(i)));
+const examPool = () => [...poolFor(7), ...poolFor(6)].map((i) => (r) => bankStep(i, r)).concat(setsOf("H").filter((x) => x.kind === "read").map((x) => (r) => xSteps(x, r)[0]));
+const toeicPool = () => setsOf("U").filter((x) => ["p5", "p6", "p7"].includes(x.kind)).flatMap((x) => x.items.map((_, i) => (r) => ({ ...xSteps(x, r)[i], label: PART[x.kind].replace("토익 ", ""), last: true })));
+
+// 저장: k 고른 분야, n 문제 수, p 분야마다 다음에 낼 차례, d와 r 오늘 푼 수와 맞힌 수, s 풀던 문제
+const mixKept = () => {
+  const m = db.mix || {}, k = MIX_KINDS.filter((x) => Array.isArray(m.k) && m.k.includes(x));
+  // 초등부까지는 회화만 골라 둔 채로 시작한다
+  return { k: k.length ? k : ["K", "E1", "E2"].includes(db.me?.stage) ? ["foot", "daily"] : MIX_KINDS, n: Number.isInteger(m.n) ? clampN(m.n, 1, MIX_MAX) : 10 };
+};
+const mixToday = () => (db.mix?.d === dayNo() && Array.isArray(db.mix.r) ? db.mix.r : [0, 0]);
+const mixLive = () => {
+  const s = db.mix?.s;
+  return s && s.d === dayNo() && Array.isArray(s.w) && s.i > 0 && s.i < s.n && Array.isArray(s.k) && s.k.length && s.k.every((k) => MIX[k] && s.at?.[k] >= 0) ? s : null;
+};
+// 분야마다 끝없이 이어지는 차례가 있다. 날마다 12칸씩 앞으로 가고, 그보다 많이 풀었으면 푼 다음 자리에서 이어 간다
+// 한 바퀴를 다 돌면 차례를 새로 섞되 처음에 나눠 둔 세 묶음 안에서만 섞는다. 그래서 푼 문제는 적어도 두 묶음이 지나야 다시 나온다
+const mixAt = (k) => Math.max(db.mix?.p?.[k] || 0, dayNo() * 12);
+function mixDraw(k, from, n) {
+  const size = mixPool(k).length, out = [], id = MIX_KINDS.indexOf(k), all = shuffle([...Array(size).keys()], rng(id)), cut = Math.ceil(size / 3);
+  const turn = (c, r = rng(c * 10 + id)) => [0, 1, 2].flatMap((b) => shuffle(all.slice(b * cut, (b + 1) * cut), r));
+  let i = from, c = Math.floor(i / size), ids = turn(c);
+  for (; out.length < Math.min(n, size); i++) {
+    if (Math.floor(i / size) !== c) ids = turn(++c);
+    if (!out.includes(ids[i % size])) out.push(ids[i % size]); // 많이 풀 때도 한 번에 같은 문제를 두 번 내지 않는다
+  }
+  return [out, i];
+}
+// 저장한 s로 같은 문제를 같은 차례로 다시 만든다
+function mixSteps(s) {
+  const r = rng(s.seed), next = {}, bunch = new Map();
+  shuffle(s.k, r).forEach((k, j) => {
+    const [ids, end] = mixDraw(k, s.at[k], Math.floor(s.n / s.k.length) + (j < s.n % s.k.length));
+    next[k] = end;
+    ids.forEach((id) => {
+      const st = mixPool(k)[id](rng(s.seed + id * 4 + MIX_KINDS.indexOf(k))), key = st.t === "pass" ? st.x.p : st;
+      st.mix = k;
+      st.label = [MIX[k][0], st.label.replace(/^(독해|장문) · /, "")].filter(Boolean).join(" · ");
+      bunch.set(key, [...(bunch.get(key) || []), st]); // 지문이 같은 문제는 붙여 낸다
+    });
+  });
+  return { next, steps: shuffle([...bunch.values()], r).flatMap((a) => a.sort((x, y) => (x.n ?? x.bank ?? 0) - (y.n ?? y.bank ?? 0))) };
+}
+let mixKinds = [];
+function mixPage() {
+  const s = mixLive(), t = new Date(), [q, ok] = mixToday(), m = mixKept();
+  mixKinds = m.k;
+  const kind = (id, ico, name, d) => `<button type="button" class="row" data-act="mixKind" data-id="${id}" aria-pressed="false"><span class="row-i">${art(ico, "", 40)}</span><span class="row-t"><b>${name}</b><small>${d}</small></span><span class="tick">${I("check", 16)}</span></button>`;
+  view(
+    `<div class="wrap narrow mixer">${examHead("random", `${t.getMonth() + 1}월 ${t.getDate()}일 · ${q ? `오늘 ${q}문제 가운데 ${ok}문제를 맞혔어요` : "날마다 새로운 문제가 나와요"}`)}
+${s ? `<button type="button" class="card rowcard hot" data-act="mixGo" data-id="live">${art("ball", "", 56)}<span class="row-t"><small>풀던 문제 · ${s.n}문제 가운데 ${s.i + 1}번째</small><b>멈춘 곳부터 이어 풀기</b></span>${chev}</button>` : ""}
+<section class="card pad0"><h2 class="pad">어떤 문제를 풀까요?</h2><p class="pad fine">여러 개를 고르면 섞여서 나와요</p><div class="kinds" role="group" aria-label="문제 분야">${kind("all", "all", "전체", "네 가지를 골고루 섞어요")}${MIX_KINDS.map((k) => kind(k, MIX[k][1], MIX[k][0], MIX[k][2])).join("")}</div></section>
+<div class="side"><section class="card"><h2>몇 문제를 풀까요?</h2><div class="howmany">${btn("mixMore", I("minus", 20), "gray", -1, 'aria-label="한 문제 줄이기"')}<label><input id="mixN" type="text" inputmode="numeric" autocomplete="off" maxlength="2" value="${m.n}" aria-label="문제 수. 1부터 ${MIX_MAX}까지"><span>문제</span></label>${btn("mixMore", I("plus", 20), "gray", 1, 'aria-label="한 문제 늘리기"')}</div>
+<div class="seg fill" role="group" aria-label="자주 고르는 문제 수">${MIX_SIZES.map((n) => `<button type="button" data-act="mixSize" data-id="${n}">${n}</button>`).join("")}</div><p class="fine">숫자를 눌러 ${MIX_MAX}문제까지 직접 적을 수 있어요</p></section>
+<div class="dock">${btn("mixGo", "", "xl block")}</div></div></div>`,
+    "docked",
+  );
+  const box = $("#mixN");
+  box?.addEventListener("input", () => +box.value && setMixN(+box.value, true));
+  box?.addEventListener("change", () => setMixN(+box.value || mixKept().n));
+  box?.addEventListener("focus", () => box.select());
+  drawMix();
+}
+// 고른 것에 맞춰 체크와 버튼 글을 바꾼다
+function drawMix() {
+  const { n } = mixKept(), all = mixKinds.length === MIX_KINDS.length;
+  $$("[data-act=mixKind]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === "all" ? all : mixKinds.includes(b.dataset.id)));
+  $$("[data-act=mixSize]").forEach((b) => b.setAttribute("aria-pressed", +b.dataset.id === n));
+  const b = $(".dock [data-act=mixGo]");
+  if (!b) return;
+  b.textContent = mixKinds.length ? `${n}문제 풀기` : "풀 분야를 골라 주세요";
+  b.disabled = !mixKinds.length;
+}
+const keepMix = (o) => {
+  db.mix = { ...db.mix, ...o };
+  save();
+};
+function setMixN(n, typing) {
+  n = clampN(Math.round(n), 1, MIX_MAX);
+  if (!typing && $("#mixN")) $("#mixN").value = n;
+  keepMix({ n });
+  drawMix();
+}
+const onMix = (ok, st) => {
+  if (st.bank !== undefined) markBank(ok, st);
+  if (st.err !== undefined) markErr(ok, st);
+};
+const mixFoot = () => `<div class="two">${btn("leave", "닫기", "gray xl")}${btn("mixGo", "새 문제 더 풀기", "xl grow")}</div>`;
+Object.assign(act, {
+  mixKind(b, id) {
+    mixKinds = id === "all" ? (mixKinds.length === MIX_KINDS.length ? [] : MIX_KINDS) : MIX_KINDS.filter((k) => (k === id) !== mixKinds.includes(k));
+    if (mixKinds.length) keepMix({ k: mixKinds });
+    drawMix();
+  },
+  mixMore: (b, d) => setMixN(mixKept().n + +d),
+  mixSize: (b, n) => setMixN(+n),
+  async mixGo(b, id) {
+    const live = id === "live" && mixLive(), m = mixKept();
+    b.disabled = true;
+    try {
+      await need(...(live || m).k.map((k) => MIX[k][3]).filter(Boolean));
+    } catch {
+      b.disabled = false;
+      return toast("인터넷 연결을 확인한 뒤 다시 눌러 주세요");
+    }
+    if (route.name !== "exam" || !b.isConnected) return;
+    const s = live || { d: dayNo(), k: m.k, n: m.n, seed: Math.floor(Math.random() * 1e9), at: Object.fromEntries(m.k.map((k) => [k, mixAt(k)])), i: 0, ok: 0, q: 0, w: [] };
+    const { steps, next } = mixSteps(s);
+    // 한 번 낸 문제는 끝까지 풀지 않아도 다음 묶음에 다시 나오지 않는다
+    if (!live) keepMix({ k: m.k, n: m.n, p: { ...db.mix?.p, ...next }, s });
+    quiz(steps, {
+      i: s.i, ok: s.ok, q: s.q, wrong: s.w.map((i) => steps[i]).filter(Boolean), extra: false, keep: true, nth: true, onGrade: onMix, onClose: render,
+      onStep: (p) => keepMix({ s: { ...s, i: p.i, ok: p.ok, q: p.q, w: p.wrong.map((w) => steps.indexOf(w)) } }),
+      onEnd(p) {
+        const [q, ok] = mixToday(), sum = [q + p.q, ok + p.ok];
+        db.mix = { ...db.mix, d: dayNo(), r: sum };
+        delete db.mix.s;
+        save(true);
+        const part = s.k.map((k) => [MIX[k][0], steps.filter((st) => st.mix === k).length, p.wrong.filter((st) => st.mix === k).length]).filter((a) => a[1]);
+        showResult(
+          `<div class="mid-card">${art(p.ok === p.q ? "all" : "medal", "", 120)}<h2>${p.ok === p.q ? "모두 맞혔어요" : `${p.q}문제 가운데 ${p.ok}문제를 맞혔어요`}</h2><p>오늘은 모두 ${sum[0]}문제를 풀었어요</p></div><ul class="areas">${part.map(([t, a, bad]) => `<li><span>${t}</span><i style="--w:${(a - bad) / a}"></i><b>${a - bad}/${a}</b></li>`).join("")}</ul>${p.wrong.length ? `<div class="list">${rowBtn("mixWrong", "", "lesson", "틀린 문제 다시 풀기", `해설을 읽고 ${p.wrong.length}문제만 다시 풀어요`)}</div>` : ""}`,
+          mixFoot(),
+        );
+      },
+    });
+    if (live) toast("멈춘 곳부터 이어 가요");
+  },
+  mixWrong() {
+    quiz(P.wrong, { extra: false, nth: true, onGrade: onMix, onClose: render, onEnd: (p) => quizDone(p, { doneTitle: p.ok === p.q ? "이제 모두 맞혔어요" : "한 번 더 보면 외워져요", ico: p.ok === p.q ? "medal" : "lesson", foot: mixFoot() }) });
+  },
+});
+
 /* ---------- 단계별 실전 세트 ---------- */
 const SETS = { E1: "초등부 1~3학년", E2: "초등부 4~6학년", M: "중등부 독해·듣기", H: "고등부 독해·듣기", U: "토익 훈련" };
 const setsOf = (L) => window.LEVELS[L].weeks.flatMap((w) => w.days).map((d) => d.x).filter(Boolean);
@@ -510,7 +858,7 @@ async function setsPage(L) {
   };
   const parts = L === "U" ? ["p2", "p3", "p5", "p6", "p7"].map((k) => [PART[k], list.map((x, i) => [x, i]).filter(([x]) => x.kind === k)]) : [["읽기", list.map((x, i) => [x, i]).filter(([x]) => x.kind === "read")], ["듣기", list.map((x, i) => [x, i]).filter(([x]) => x.kind === "listen")]];
   view(
-    `<div class="wrap narrow">${head(SETS[L], L === "U" ? "업무와 구단 이야기로 토익 유형을 익혀요" : "축구 이야기를 읽고 듣고 문제를 풀어요", "exam")}
+    `<div class="wrap narrow">${head(SETS[L], L === "U" ? "업무와 구단 이야기로 토익 유형을 익혀요" : "축구 이야기를 읽고 듣고 문제를 풀어요", "exam/sets")}
 <section class="card"><div class="card-h"><h2>${done ? `${done}세트를 풀었어요` : `${list.length}세트가 있어요`}</h2><span class="count"><b>${done}</b>/${list.length}</span></div>${track(done / list.length, "", "푼 세트")}</section>
 ${parts.map(([n, a]) => `<section class="card pad0"><h2 class="pad">${n}</h2>${a.map(([x, i]) => one(x, i)).join("")}</section>`).join("")}</div>`,
   );

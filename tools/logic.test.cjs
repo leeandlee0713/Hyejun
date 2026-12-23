@@ -632,6 +632,7 @@ test("A broken active record leaves the resting players alone", () => {
 // The parts of the training screen that the app writes into
 const stage = (app) => {
   for (const s of [".pl-in", ".pl-foot", ".pl-main", ".pl-clock", ".track", ".pl-foot [data-act=mockSheet]"]) app.play().parts[s] = element();
+  app.play().parts[".pl-foot"].parts[".btn:last-child"] = element();
   return app;
 };
 const settle = () => new Promise((ok) => setTimeout(ok, 5));
@@ -719,6 +720,21 @@ test("Saving, loading and wiping a record touch only the player on the pitch", a
   assert.deepEqual([...on.store.keys()].sort(), [TEAM, ACTIVE]);
 });
 
+test("A backup file brings back every field the site keeps", async () => {
+  // The fields are read from the code, so a new one cannot be left out of the import
+  const used = new Set(pageScripts.flatMap((f) => [...read(f).matchAll(/\bdb\.([a-zA-Z]\w*)/g)].map((m) => m[1])));
+  ["pid", "level", "sess"].forEach((k) => used.delete(k)); // pid belongs to the device, and the other two may be empty
+  const first = boot({ hash: "me" }), base = plain(first("blank()"));
+  const db = Object.fromEntries([...used].map((k) => [k, Array.isArray(base[k]) ? [k === "dates" ? "2026-12-21" : 5] : k === "me" ? player("H").me : k === "last" ? 5 : base[k] ? { 5: 1 } : { a: 1 }]));
+  Object.assign(db, { log: { "2026-12-21": { s: 60, q: 5, ok: 4, h: 1, a: {} } }, srs: { "H.0.0": [1, 20800] }, runs: { "all-H": { pos: 1, done: { 0: [20800, 5, 4, 60] }, wk: {} } }, per: 30, best: { g3: [7, 8] } });
+  first("act.import()");
+  first.made.files = [{ text: async () => JSON.stringify({ app: "goal-to-goal", v: 1, db }) }];
+  await first.made.onchange();
+  assert.equal(first.told(), "기록을 불러왔어요");
+  const kept = first.on.read(ACTIVE);
+  for (const k of used) assert.deepEqual(kept[k], db[k], k);
+});
+
 test("A record without a curriculum is put away too", async () => {
   // An old file can hold words or a level test but no curriculum and no training days
   for (const db of [{ known: [5, 6] }, { level: 3 }, { checks: { 25: 2 } }]) {
@@ -778,8 +794,267 @@ test("The goal scene plays on the first visit to home and on every refresh there
   for (const seen of [true, false]) for (const type of ["navigate", "reload"]) assert.equal(plays("#today", type, seen), false);
 });
 
+/* ---------- The word list, the pitch, grammar, news and exams ---------- */
+const inside = (app, id) => app(`document.querySelector("${id}").innerHTML`);
+const count = (html, part) => html.split(part).length - 1;
+const pressed = (html) => [...html.matchAll(/data-id="([^"]*)" aria-pressed="true"/g)].map((m) => m[1]);
+
+test("The word list shows 10 words at a time, or 5 or 30, and stays near the word on screen", () => {
+  const app = boot({ saved: player("M"), hash: "words" }), rows = () => count(inside(app, "#wbList"), 'data-act="star"'), first = () => inside(app, "#wbList").match(/data-word="(\d+)"/)[1];
+  assert.equal(rows(), 10);
+  assert.match(app.shown(), /5개 보기.*10개 보기.*30개 보기/);
+  app(`wb.page = 7; drawWords()`);
+  const at = first();
+  app(`act.wbPer(null, "5")`);
+  assert.deepEqual([rows(), first(), app("db.per")], [5, at, 5]);
+  app(`act.wbPer(null, "30")`);
+  assert.deepEqual([rows(), app("wb.page")], [30, 2]);
+  // The choice is kept, and anything else in the record falls back to 10
+  assert.equal(count(inside(app.reopened(), "#wbList"), 'data-act="star"'), 30);
+  assert.equal(count(inside(boot({ saved: { ...player("M"), per: 7 }, hash: "words" }), "#wbList"), 'data-act="star"'), 10);
+});
+
+test("Hiding the English or the Korean covers one side of every word, and one tap opens one word", () => {
+  const app = boot({ saved: player("M"), hash: "words/3?topic=1" }), list = () => inside(app, "#wbList"), hidden = (side) => count(list(), "hide-" + side), board = (side) => count(inside(app, "#board"), "hide-" + side);
+  assert.match(app.shown(), /영어 가리기.*한글 뜻 가리기/);
+  assert.equal(hidden("en") + hidden("ko") + board("en") + board("ko"), 0);
+  app(`act.cover(null, "en")`);
+  assert.deepEqual([hidden("en"), hidden("ko"), board("en")], [10, 0, 15]);
+  // What a screen reader hears must not give the covered word away
+  const [, name, en] = list().match(/class="wr-m"[^>]*aria-label="([^"]*)"><b lang="en">([^<]*)</);
+  assert.ok(!name.includes(en), name);
+  app(`act.word({ closest: () => true }, "${app("chosen()[0].id")}")`);
+  app("drawWords()");
+  assert.equal(hidden("en"), 9);
+  app(`act.cover(null, "ko")`);
+  assert.deepEqual([hidden("en"), hidden("ko")], [0, 10]);
+  app(`act.cover(null, "ko")`);
+  assert.equal(hidden("en") + hidden("ko"), 0);
+});
+
+test("The pitch pictures name real football terms, and no term of a topic is left out", () => {
+  const app = boot({ saved: player("M"), hash: "words/3" });
+  assert.ok(app("Object.hasOwn(boards, 1)"), "positions and roles has no picture");
+  for (const t of plain(app("Object.keys(boards)"))) {
+    const list = plain(app(`words.filter((w) => w.band === 3 && w.day === ${t}).map((w) => w.en)`)), spots = plain(app(`boards[${t}].spots.map((s) => s[0])`));
+    assert.equal(list.length, 15);
+    assert.equal(new Set(spots).size, spots.length, "topic " + t);
+    spots.forEach((s) => assert.ok(list.includes(s), `${s} is not in topic ${t}`));
+    const html = app(`boardHTML(${t}, words.filter((w) => w.band === 3 && w.day === ${t}), (w) => "[" + w.en + "]")`);
+    list.forEach((en) => assert.equal(count(html, "[" + en + "]"), 1, `${en} in topic ${t}`));
+    assert.doesNotMatch(html, /NaN|undefined/);
+  }
+});
+
+test("Every grammar unit teaches first and then asks 8 questions with one right answer", () => {
+  const app = stage(boot({ saved: player("M"), hash: "grammar" }));
+  assert.equal(app("grammar.length"), 32);
+  assert.deepEqual(plain(app("gramSteps.map((s) => s.length)")), [8, 8, 8, 8]);
+  assert.match(app.shown(), /href="#grammar\/0"[^>]*>첫 단원 배우기/);
+  for (let i = 0; i < 32; i++) {
+    const steps = plain(app(`gramSet(${i}, rng(${i}))`));
+    assert.equal(steps.length, 8, "unit " + i);
+    steps.filter((s) => s.opts).forEach((s) => {
+      assert.equal(new Set(s.opts).size, 3, `unit ${i} ${s.q}`);
+      assert.ok(s.opts[s.a] && s.why, `unit ${i} ${s.q}`);
+    });
+    assert.equal(steps.filter((s) => s.t === "order").length, 2);
+  }
+  // Passing a unit is kept, a worse try later does not lower it, and the next unit is offered
+  const finish = (i, wrong, fixed) => app(`act.gramQuiz(null, "${i}"); P.q = 8; P.ok = 8 - ${wrong}; P.wrong = P.steps.slice(0, ${wrong}); P.fixed = ${fixed}; P.onEnd(P)`);
+  finish(0, 2, false);
+  assert.equal(app("db.best.g0"), undefined);
+  finish(0, 1, true);
+  assert.deepEqual(plain(app("db.best.g0")), [7, 8]);
+  assert.match(app.play().parts[".pl-foot"].innerHTML, /data-act="jump" data-id="grammar\/1"/);
+  finish(0, 3, true);
+  assert.deepEqual(plain(app("db.best.g0")), [7, 8]);
+  assert.equal(app("gramNext()"), 1);
+  app("closePlay(true)");
+});
+
+test("A built sentence is right in every order it accepts, and only in those", () => {
+  const app = boot({ saved: player("M") }), right = (s, alt, made) => app(`(() => {
+    const st = qOrder(${JSON.stringify(s)}, "", rng(1), false, { alt: ${JSON.stringify(alt)} }), left = st.toks.map((_, i) => i);
+    const picks = ${JSON.stringify(made)}.split(" ").map((w) => left.splice(left.findIndex((i) => st.toks[i] === w), 1)[0]);
+    return rightLine(st, picks);
+  })()`);
+  const s = "The harder you train, the luckier you get.";
+  assert.ok(right(s, [], "The harder you train, the luckier you get"));
+  assert.ok(right(s, [], "the harder you train, The luckier you get"), "The and the are the same word");
+  assert.ok(!right(s, [], "The luckier you train, the harder you get"));
+  assert.ok(!right("We train here now.", [], "We train now here"));
+  assert.ok(right("We train here now.", ["We train now here."], "We train now here"));
+  // Every sentence of the grammar units can be put back together from its own words
+  assert.ok(app("grammar.every((g) => g.s.every(([s, k, alt]) => { const st = qOrder(s, k, rng(3), false, { alt }); return rightLine(st, st.toks.map((_, i) => i)); }))"));
+});
+
+test("The exam tab opens on five choices, and each one opens its own page", () => {
+  const app = boot({ saved: player("H"), hash: "exam" }), html = app.shown();
+  assert.deepEqual([...html.matchAll(/href="#exam\/(\w+)" class="card exam-c"/g)].map((m) => m[1]), ["random", "mock", "sets", "type", "long"]);
+  ["랜덤문제", "수능 모의고사", "단계별 실전", "유형별 풀기", "긴 글 읽기"].forEach((t) => assert.ok(html.includes(`<b>${t}</b>`), t));
+  for (const k of ["random", "mock", "sets", "type", "long"]) assert.match(boot({ saved: player("H"), hash: "exam/" + k }).shown(), /href="#exam" aria-label="뒤로"/, k);
+  // A mock exam left half way is offered again from both pages
+  const half = { ...player("H"), attempt: { id: 2, i: 11, answers: {}, seconds: 900 } };
+  assert.match(text(boot({ saved: half, hash: "exam" }).shown()), /12번부터 이어 풀어요/);
+  assert.match(text(boot({ saved: half, hash: "exam/mock" }).shown()), /풀던 문제 · 12번/);
+});
+
+test("Random questions share the chosen number between the chosen kinds", () => {
+  const app = boot({ saved: player("H"), hash: "exam/random" }), kinds = plain(app("MIX_KINDS"));
+  assert.deepEqual(plain(app("MIX_KINDS.map((k) => MIX[k][0])")), ["축구회화", "일상회화", "수능독해", "토익독해"]);
+  for (let bits = 1; bits < 16; bits++) {
+    const k = kinds.filter((_, i) => bits & (1 << i));
+    for (const n of [1, 5, 10, 30, 50]) {
+      const steps = plain(app(`mixSteps({ k: ${JSON.stringify(k)}, n: ${n}, seed: ${bits * n}, at: Object.fromEntries(${JSON.stringify(k)}.map((x) => [x, mixAt(x)])) }).steps`)), at = `${k} ${n}`;
+      assert.equal(steps.length, n, at);
+      const per = k.map((x) => steps.filter((s) => s.mix === x).length);
+      assert.ok(Math.max(...per) - Math.min(...per) <= 1, at + " " + per);
+      const asked = steps.map((s) => JSON.stringify([s.q, s.quote, s.x?.p, [...s.opts].sort()]));
+      assert.equal(new Set(asked).size, n, at + " asks something twice");
+    }
+  }
+});
+
+test("Every random question can be answered from the screen alone, with one right answer", () => {
+  const app = boot({ saved: player("H"), hash: "exam/random" });
+  for (const k of plain(app("MIX_KINDS"))) {
+    const size = app(`mixPool("${k}").length`);
+    assert.ok(size >= 60, `${k} has only ${size}`);
+    for (const seed of [1, 2, 3])
+      plain(app(`mixPool("${k}").map((make, i) => make(rng(i * 10 + ${seed})))`)).forEach((s, i) => {
+        const at = `${k} ${i} ${s.q}`;
+        assert.ok(s.q && s.opts.length >= 3 && s.a >= 0 && s.opts[s.a], at);
+        assert.equal(new Set(s.opts).size, s.opts.length, at);
+        assert.ok(s.t === "pick" || s.x.p, at);
+        assert.doesNotMatch(JSON.stringify(s), /undefined|NaN|\[object/, at);
+        // Nothing may be asked about a talk that is not shown
+        if (s.t === "pick") assert.doesNotMatch(s.q, /다음에 이어진 말|이 대화|대화에서|위 대화/, at);
+        if (k === "exam" || k === "toeic") assert.ok(!s.listen, at + " needs sound");
+      });
+  }
+});
+
+test("Random questions change every day, and one that was asked stays away for at least three days", () => {
+  const app = boot({ saved: player("H"), hash: "exam/random" });
+  for (const k of plain(app("MIX_KINDS"))) {
+    const size = app(`mixPool("${k}").length`), day = app("dayNo()"), last = new Map();
+    for (let d = 0; d < 60; d++)
+      plain(app(`mixDraw("${k}", ${(day + d) * 12}, 12)[0]`)).forEach((id) => {
+        assert.ok(d - (last.get(id) ?? -9) >= 3, `${k} ${id} comes back on day ${d} after day ${last.get(id)}`);
+        last.set(id, d);
+      });
+    assert.equal(last.size, size, k + " never asks some questions");
+    // Fifty at once may run past the end of a round and still asks nothing twice
+    for (let from = 0; from < size; from += 5) assert.equal(new Set(plain(app(`mixDraw("${k}", ${from}, 50)[0]`))).size, 50, `${k} from ${from}`);
+    // One full round asks every question once
+    const start = Math.ceil((day * 12) / size) * size, round = plain(app(`mixDraw("${k}", ${start}, ${size})`));
+    assert.equal(new Set(round[0]).size, size);
+    assert.equal(round[1], start + size);
+  }
+});
+
+test("A random set is kept half way, comes back the same, and counts for today when it ends", async () => {
+  const on = device({ [ACTIVE]: player("H") }), app = stage(boot({ on, hash: "exam/random" }));
+  const go = async (w, id) => {
+    w(`act.mixGo({ isConnected: true }, ${id ? `"${id}"` : ""})`);
+    await new Promise((ok) => setImmediate(ok));
+  };
+  app(`act.mixKind(null, "all"); act.mixKind(null, "foot"); act.mixKind(null, "toeic"); act.mixSize(null, "5"); act.mixMore(null, "1")`);
+  assert.deepEqual(plain(app("mixKept()")), { k: ["foot", "toeic"], n: 6 });
+  app(`setMixN(400)`);
+  assert.equal(app("mixKept().n"), 50);
+  app(`setMixN(6)`);
+  await go(app);
+  const asked = (w) => plain(w("P.steps.map((s) => [s.q, s.quote, s.opts])")), first = asked(app);
+  assert.equal(first.length, 6);
+  // Two answers, one of them wrong, and the window is closed
+  app("grade(true, P.steps[0], { why: 'x' }); nextStep(); grade(false, P.steps[1]); nextStep()");
+  const kept = on.read(ACTIVE).mix.s;
+  assert.deepEqual([kept.i, kept.q, kept.ok, kept.w], [2, 2, 1, [1]]);
+  const later = stage(boot({ on, hash: "exam/random" }));
+  assert.match(text(later.shown()), /6문제 가운데 3번째/);
+  assert.match(text(boot({ on, hash: "exam" }).shown()), /6문제 가운데 3번째부터 이어 풀어요/);
+  await go(later, "live");
+  assert.deepEqual(asked(later), first);
+  assert.deepEqual(plain(later("[P.i, P.q, P.ok, P.wrong.length]")), [2, 2, 1, 1]);
+  later("while (!P.over) { grade(true, P.steps[P.i], { why: 'x' }); nextStep(); }");
+  const end = on.read(ACTIVE).mix;
+  assert.deepEqual([end.r, end.d, end.s], [[6, 5], later("dayNo()"), undefined]);
+  assert.match(text(boot({ on, hash: "exam/random" }).shown()), /오늘 6문제 가운데 5문제를 맞혔어요/);
+  // The next set goes on with new questions
+  later("leavePlay()");
+  later.fire("popstate");
+  await go(later);
+  const again = asked(later).map((q) => JSON.stringify(q[0] + q[1]));
+  assert.equal(first.filter((q) => again.includes(JSON.stringify(q[0] + q[1]))).length, 0);
+  later("closePlay(true)");
+  // A set from yesterday or a broken one is not offered
+  for (const s of [{ ...kept, d: kept.d - 1 }, { ...kept, k: "foot" }, { ...kept, k: ["nothing"] }, { ...kept, w: null }, {}])
+    assert.doesNotMatch(boot({ saved: { ...player("H"), mix: { s } }, hash: "exam/random" }).shown(), /이어 풀기/);
+});
+
+test("Younger players start with conversation, and a record with only random settings counts as empty", () => {
+  const kinds = (saved) => plain(boot({ saved, hash: "exam/random" })("mixKept().k"));
+  for (const s of ["K", "E1", "E2"]) assert.deepEqual(kinds(player(s)), ["foot", "daily"], s);
+  for (const s of [undefined, player("M"), player("H"), player("U")]) assert.equal(kinds(s).length, 4);
+  assert.deepEqual(kinds({ ...player("K"), mix: { k: ["exam"] } }), ["exam"]);
+  const app = boot({ saved: undefined, hash: "exam/random" });
+  app("setMixN(20)");
+  assert.equal(app("isEmpty(db)"), true);
+  assert.equal(app(`isEmpty({ ...db, done: [1] })`), false);
+});
+
+test("A call opened from the list turns to the one before and the one after", () => {
+  const app = stage(boot({ saved: player("M"), hash: "calls" })), foot = () => app.play().parts[".pl-foot"].innerHTML, at = () => plain(app("[P.i, P.steps[P.i].c.en]"));
+  app(`act.callOne(null, "1")`);
+  assert.deepEqual(at(), [1, app("calls[1].en")]);
+  assert.match(foot(), /이전.*콜 듣기.*다음/);
+  app("act.turn(null, 1)");
+  assert.deepEqual(at(), [2, app("calls[2].en")]);
+  app("act.turn(null, -1); act.turn(null, -1)");
+  assert.equal(at()[0], 0);
+  assert.match(foot(), /data-id="-1" disabled/);
+  app("act.turn(null, -1)");
+  assert.equal(at()[0], 0);
+  // The buttons stay after an answer too
+  app("grade(true, P.steps[P.i], { title: 'x' })");
+  assert.match(foot(), /이전.*다음/);
+  app("act.turn(null, 1)");
+  assert.equal(at()[0], 1);
+  app(`closePlay(true); act.callOne(null, String(calls.length - 1))`);
+  assert.match(foot(), /마치기/);
+  // Past the last one the player is back on the list
+  app("var backs = 0; history.back = () => backs++; act.turn(null, 1)");
+  assert.equal(app("backs"), 1);
+  app.fire("popstate");
+  assert.ok(app("P === null"));
+});
+
+test("The news tab puts the next article on top and filters by level", () => {
+  const top = (saved) => boot({ saved, hash: "news" }).shown().match(/newscard top" href="#news\/(\d+)"/)[1], level = (i) => boot({ hash: "news" })(`news[${i}].level`);
+  assert.equal(level(top(player("M"))), "초급");
+  const app = boot({ saved: player("M"), hash: "news" });
+  assert.equal(count(app.shown(), 'href="#news/'), app("news.length"));
+  for (const t of ["초급", "중급", "상급"]) {
+    app(`act.newsLv(null, "${t}")`);
+    assert.equal(count(app.shown(), 'href="#news/'), app(`news.filter((a) => a.level === "${t}").length`), t);
+  }
+  assert.equal(top({ ...player("M"), lastNews: 3 }), "3");
+  assert.notEqual(top({ ...player("M"), lastNews: 3, news: [3] }), "3");
+  const all = Array.from({ length: app("news.length") }, (_, i) => i);
+  assert.match(text(boot({ saved: { ...player("M"), news: all }, hash: "news" }).shown()), /다시 읽을 기사/);
+  // Lessons lead to the news tab
+  assert.match(boot({ saved: player("M"), hash: "course" }).shown(), /href="#news"/);
+});
+
+test("A lesson opened from a grammar unit or the long reads leads back there", () => {
+  const app = boot({ saved: player("H"), hash: "lesson/213" }), back = (from) => app(`from = "${from}"; backFor(longReads[0])`);
+  assert.deepEqual(["", "#grammar/24", "#exam/long", "#exam"].map(back), ["stage/6", "grammar/24", "exam/long", "stage/6"]);
+});
+
 test("Every address opens a screen with a title, with and without a player", async () => {
-  const pages = ["home", "today", "plan", "start", "start/new", "course", "stage/0", "lesson/25", "football", "calls", "news", "news/0", "words", "words/0", "exam", "sets/M", "toeic", "test", "play", "library", "me", "report", "review", "없는주소"];
+  const pages = ["home", "today", "plan", "start", "start/new", "course", "stage/0", "lesson/25", "football", "calls", "news", "news/0", "words", "words/0", "words/3?topic=1", "words/3?topic=9", "grammar", "grammar/0", "grammar/31", "grammar/99", "exam", "exam/random", "exam/mock", "exam/sets", "exam/type", "exam/long", "exam/other", "sets/M", "toeic", "test", "play", "library", "me", "report", "review", "없는주소"];
   for (const saved of [undefined, player("K"), player("E2", "euro"), player("H"), player("U", "exam")])
     for (const hash of pages) {
       const app = boot({ saved, hash: encodeURI(hash) });

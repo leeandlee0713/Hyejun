@@ -30,6 +30,8 @@ const SOLID = {
   ball: '<circle cx="12" cy="12" r="9.600"/><path fill="#fff" d="m12 7.900 3.900 2.830-1.490 4.590H9.590L8.100 10.730Z"/><path stroke="#fff" stroke-width="1.500" stroke-linecap="round" d="M12 7.900V3.200M15.900 10.730l4.500-1.500M14.410 15.320l2.800 3.900M9.590 15.320l-2.800 3.900M8.100 10.730l-4.500-1.500"/>',
   book: '<path d="M11.100 6.300C9.300 4.900 6.900 4.200 4.300 4.300A1.700 1.700 0 0 0 2.600 6v11a1.700 1.700 0 0 0 1.800 1.700c2.500-.1 4.800.5 6.700 1.800Zm1.800 0c1.800-1.400 4.200-2.100 6.800-2A1.700 1.700 0 0 1 21.400 6v11a1.700 1.700 0 0 1-1.800 1.700c-2.500-.1-4.800.5-6.700 1.800Z"/>',
   cards: '<path opacity=".45" d="M9.500 2.500h8.200A2.800 2.800 0 0 1 20.500 5.300v10.900a2.800 2.800 0 0 1-2.200 2.700V8.800a3.900 3.900 0 0 0-3.900-3.900H7A2.800 2.800 0 0 1 9.500 2.500Z"/><rect x="3.500" y="6.500" width="13" height="15" rx="2.800"/><path stroke="#fff" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" fill="none" d="m7.300 17 2.700-6.500 2.700 6.500M8.200 15h3.600"/>',
+  blocks: '<rect x="7.200" y="2.600" width="9.600" height="8.600" rx="2.400"/><rect opacity=".45" x="2.200" y="12.800" width="9.600" height="8.600" rx="2.400"/><rect x="13.200" y="12.800" width="8.600" height="8.600" rx="2.400"/>',
+  paper: '<path opacity=".45" d="M18.900 8.200h.4a2.300 2.300 0 0 1 2.300 2.300v7.300a2.700 2.700 0 0 1-2.700 2.700Z"/><rect x="2.400" y="3.500" width="15" height="17" rx="2.800"/><path stroke="#fff" stroke-width="1.700" stroke-linecap="round" fill="none" d="M6.300 8.300h7.200M6.300 12h7.200M6.300 15.700h3.800"/>',
   exam: '<path d="M7.300 2.500h9.400a2.800 2.800 0 0 1 2.800 2.800v13.400a2.800 2.800 0 0 1-2.800 2.800H7.300a2.800 2.800 0 0 1-2.800-2.800V5.300a2.800 2.800 0 0 1 2.800-2.800Z"/><path stroke="#fff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" fill="none" d="m8.300 8.300 1.300 1.300 2.300-2.500M14.300 8.700h1.400M8.300 15.200l1.300 1.300 2.300-2.500M14.300 15.600h1.400"/>',
 };
 const solid = (n) => `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">${SOLID[n]}</svg>`;
@@ -83,7 +85,7 @@ else if (stored(PARK + pidOf(db))) db.pid = newId(); // 뛰는 쪽을 읽지 못
 const dateKey = (d = new Date()) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].join("-");
 const dayNo = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const UNITS = ["me", "sess", "attempt", "mock"]; // 나누면 뜻이 깨지는 묶음
+const UNITS = ["me", "sess", "attempt", "mock", "mix"]; // 나누면 뜻이 깨지는 묶음
 // 두 창에서 따로 바뀐 기록을 합친다. was는 이 창이 마지막으로 본 기록이다
 // 한쪽만 바뀐 것은 바뀐 쪽을 따른다. 둘 다 바뀌었으면 번호 목록은 더하고 뺀 것을, 하루 기록은 늘어난 수를 합치고, 나머지는 저장된 쪽을 따른다
 function blend(was, mine, theirs, top = "", depth = 0) {
@@ -157,7 +159,7 @@ function roster() {
   return list;
 }
 // 지킬 기록이 있는지 본다. 마지막으로 본 화면과 읽는 빠르기만 있으면 빈 자리다
-const isEmpty = (d) => Object.entries(d).every(([k, v]) => ["pid", "last", "recent", "lastNews", "rate"].includes(k) || v == null || (typeof v === "object" && !Object.keys(v).length));
+const isEmpty = (d) => Object.entries(d).every(([k, v]) => ["pid", "last", "recent", "lastNews", "rate", "per", "mix"].includes(k) || v == null || (typeof v === "object" && !Object.keys(v).length));
 // 뛰는 선수를 바꾼다. rec는 새로 더하는 선수의 첫 기록이다. 부른 쪽에서 화면을 새로 연다
 // 어느 줄에서 끊겨도 모든 기록이 뛰는 자리나 보관 자리에 남는다. 저장 공간이 모자라면 원래대로 두고 false를 돌려준다
 function switchTo(id, rec = parse(stored(PARK + id))) {

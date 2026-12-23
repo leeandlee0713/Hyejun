@@ -1,11 +1,11 @@
 // 파일을 하나라도 고치면 버전을 올린다. 한 버전의 파일을 모두 받은 뒤에 한꺼번에 바꾼다
 const prefix = "hyejun-english-",
-  cacheName = prefix + "5.3.1";
+  cacheName = prefix + "5.4.0";
 const list = (folder, names, ext = "") => names.split(" ").map((n) => folder + n + ext);
 const files = [
   "./",
   ...list("", "index.html style.css manifest.webmanifest"),
-  ...list("", "stage3d intro words lessons football news exam camp core plan shelf session home pages app", ".js"),
+  ...list("", "stage3d intro words lessons football news exam camp core plan shelf board grammar session home pages app", ".js"),
   ...list("data/", "k e1 e2 m h u", ".js"),
   ...list("assets/", "brand.svg icon192.png icon512.png icons.js pretendard.woff2"),
   ...list("assets/3d/", "hero hero-m hero-night hero-m-night win duo stage-k stage-e stage-m stage-h stage-u", ".webp"),
