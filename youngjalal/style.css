@@ -29,10 +29,10 @@ a { color: inherit; text-decoration: none }
 svg { display: block; flex: none }
 :focus-visible { outline: 3px solid #3270ff; outline-offset: 3px }
 [hidden] { display: none !important }
-.skip { position: absolute; top: -5em; background: white; padding: 12px; z-index: 5 }
+.skip { position: fixed; top: -5em; background: white; padding: 12px; z-index: 101 }
 .skip:focus { top: 0 }
 .wrap { width: min(1160px, 90%); margin-inline: auto }
-header { border-bottom: 1px solid #e9ecf2 }
+
 .head, nav, .logo, #actions, .profile, .controls, .hero-actions, .line, .slider, .section-heading, .result-heading, .row, .modal-head, .example, .meter { display: flex; align-items: center }
 .head { height: 80px }
 .logo { gap: 9px; letter-spacing: -.06em; font-weight: 895; font-size: 29px; color: #101f3a }
@@ -318,3 +318,42 @@ dialog h2 { font-size: 30px; margin-bottom: 12px }
 .edit-group { font-size: 20px; margin: 30px 0 12px }
 .writing h3 { line-height: 1.35 }
 #comparison { scroll-margin: 20px }
+
+/* 고정 메뉴와 키보드 이동 */
+html { scroll-padding-top: 96px }
+header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  border-bottom: 1px solid #e0e6ef;
+  background: rgba(255,255,255,.95);
+  backdrop-filter: blur(14px);
+}
+main:focus { outline: none }
+nav .supplement { color: #24665e }
+nav .supplement::before {
+  content: ""; position: absolute; right: calc(100% + 13px);
+  width: 1px; height: 18px; background: #cbd7df;
+}
+.extra, .draft-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.extra { margin-top: 32px; background: #edf7f4; color: #154b42; padding: 20px 24px; border-radius: 16px; font-weight: 660 }
+.extra small { color: #28675e }
+.filters button { min-height: 42px; padding: 6px 14px; font-weight: 630; border-radius: 24px; border: 1px solid var(--edge); color: var(--slate) }
+.filters [aria-pressed=true] { background: var(--blue); color: white; border-color: var(--blue) }
+.controls { flex-wrap: wrap }
+.totals { margin-top: 10px; padding: 12px; background: var(--ice); border-radius: 12px }
+.backup { margin-top: 12px; justify-content: flex-start }
+.draft-tools { color: var(--slate); font-size: 14px; margin-top: 6px }
+.draft-tools button { color: var(--blue); font-weight: 650; min-height: 44px; flex: none }
+#diff { white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere }
+ins { color: #085b41; background: #ccf6e6; text-decoration: underline }
+del { color: #8c2830; background: #ffe2e3 }
+@media (max-width: 930px) {
+  html { scroll-padding-top: 134px }
+  nav .supplement::before { display: none }
+}
+@media (max-width: 480px) {
+  .filters { display: grid; grid-template-columns: repeat(2,1fr) }
+  .filters button { padding-inline: 4px; font-size: 14px }
+  .backup button { flex: 1 0 110px }
+}

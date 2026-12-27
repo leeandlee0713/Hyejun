@@ -20,7 +20,7 @@ function load() {
     querySelectorAll() { return []; }, addEventListener() {}
   };
   const context = vm.createContext({
-    document, window:{addEventListener(){}, scrollTo(){}}, location:{hash:''},
+    document, window:{addEventListener(){}, scrollTo(){}}, location:{hash:'',replace(hash){this.hash=hash; run('render()');}},
     localStorage:{getItem:k => store.get(k), setItem:(k,v) => store.set(k,v)}
   });
   const run = code => vm.runInContext(code,context);
@@ -94,4 +94,98 @@ test('이전 사이트의 저장 키나 서비스 워커 없이 로컬 정적 �
                  ...read('style.css').matchAll(/url\("([^"]+)"\)/g)];
   for (const [,file] of files) assert.ok(fs.existsSync(path.join(__dirname,file)),file);
   assert.doesNotMatch(read('app.js'), /serviceWorker|localStorage\.clear/);
+});
+
+test('심화 30개, 문단 4개, 문장 10개, 회화 80개의 필수 필드와 문체를 확인합니다', () => {
+  const run = load();
+  const fields = {
+    units: 'id topic en ko distinction boundary a b prompt options why ref',
+    workshops: 'id title brief source model checks audience audience2 alternative rationale',
+    edits: 'id title brief source model checks',
+    expressions: 'id topic en ko cue translation tip'
+  };
+  const counts = {units:30, workshops:4, edits:10, expressions:80};
+  for (const [table, keys] of Object.entries(fields)) {
+    const rows = run(table);
+    assert.equal(rows.length,counts[table]);
+    assert.equal(new Set(rows.map(p => p.id)).size,rows.length);
+    for (const row of rows) {
+      for (const key of keys.split(' ')) {
+        const values = [row[key]].flat();
+        assert.ok(values.length && values.every(v => typeof v === 'string' && v.trim()),row.id + '/' + key);
+        for (const v of values) {
+          assert.doesNotMatch(v,/\b(?:travelled|\d{1,2} (?:May|July))\b/);
+          if (table === 'expressions' && ['ko','translation'].includes(key)) continue;
+          for (const [,word] of v.matchAll(/([가-힣]+)[.?!]/gu)) {
+            assert.match(word,/(?:니다|니까|십시오)$/,row.id + '/' + word);
+          }
+        }
+      }
+    }
+  }
+  assert.doesNotMatch(read('app.js') + read('index.html'),/[가-힣]요[.?]/u);
+});
+
+test('참고 URL 30개와 퀴즈 110개의 정답 및 보기 구성을 확인합니다', () => {
+  const run = load();
+  const answers = [
+    'inferred','discrete','militates against','credible','historical','elicit',
+    'Not all three agreed.','I needn’t have taken a taxi.','in case',
+    'The five who arrived early received a guide.','had reviewed','did the panel acknowledge',
+    'In contrast','Even if','If anything','namely','In other words','lest',
+    'Participants scored higher than nonparticipants.','suggest',
+    'No alarm was audible in the available recording.','consistent with',
+    '60% of respondents agreed.','reported','by','aim to','brought forward',
+    'resending','we could have another day','pending'
+  ];
+  for (const [i,p] of run('units').entries()) {
+    const url = new URL(run(`reference("${p.ref}")`).match(/href="([^"]+)"/)[1]);
+    assert.equal(url.protocol,'https:');
+    assert.ok(['dictionary.cambridge.org','www.phrasebank.manchester.ac.uk'].includes(url.hostname));
+    assert.match(url.pathname,/^\/(?:[a-z]+(?:-[a-z]+)*\/)*[a-z]+(?:-[a-z]+)*\/?$/);
+    assert.equal(p.options[0],answers[i],p.id);
+  }
+  for (const q of run('[...book.values()].map(question)')) {
+    assert.equal(q.options.length,3);
+    assert.equal(new Set(q.options).size,3);
+    assert.equal(q.correct,q.p.options?.[0] || q.p.ko);
+    assert.equal(q.options.filter(v => v === q.correct).length,1);
+    if (q.p.id === 'seat') assert.match(q.prompt,/A\. Is this seat taken\?\nB\. No, go ahead\./);
+  }
+});
+
+test('이전 검색 주소와 범위 필터가 전체 124개를 표시합니다', () => {
+  const run = load();
+  run('location.hash="#study/search"; render()');
+  assert.equal(run('location.hash'),'#search');
+  for (const [filter,n] of Object.entries({all:124,study:30,edit:14,phrases:80})) {
+    run(`searchFilter='${filter}'; listResults()`);
+    assert.equal(run("$('#results').innerHTML").match(/class="row"/g).length,n);
+  }
+});
+
+test('퀴즈 제목은 제출 후에만 표시하며 중복 제출을 집계하지 않습니다', () => {
+  const run = load();
+  run('start([book.get("discreet")])');
+  assert.match(run('main.innerHTML'),/aria-label="현재 문제 보관함에 저장"/);
+  run('submit(round[0],round[0].options.indexOf("discrete")); submit(round[0],0)');
+  assert.match(run('main.innerHTML'),/aria-label="Discreet vs\. Discrete 보관함에 저장"/);
+  run('submit(quick,quick.options.findIndex(v => v !== quick.correct))');
+  assert.equal(run('readProgress().attempts'),2);
+  assert.equal(run('readProgress().correct'),1);
+});
+
+test('기존 ID를 변환하고 손상된 백업은 거부합니다', () => {
+  const run = load();
+  run(`const old = [...legacyIds.keys()];
+    const data = normalizeProgress({saved:old,learned:old,mistakes:old,drafts:{cause:"draft"}});
+    const backup = patch => parseBackup(JSON.stringify({format:'youngjalal.backup.v1',data:{...data,...patch}}));`);
+  for (const key of ['saved','learned','mistakes']) {
+    assert.deepEqual(run(`data.${key}`),run('[...legacyIds.values()]'));
+  }
+  assert.deepEqual(run('backup({})'),run('data'));
+  for (const patch of [{correct:1},{attempts:-1},{days:['today']},{edited:['seat']},
+    {saved:['unknown']},{quick:{}},{drafts:{cause:12}},{drafts:{cause:'x'.repeat(2401)}}]) {
+    assert.throws(() => run(`backup(${JSON.stringify(patch)})`));
+  }
 });
