@@ -4,6 +4,17 @@ const main = $('#content');
 const sheet = $('dialog');
 const book = new Map([...units, ...expressions].map(p => [p.id, p]));
 const topicName = id => [...subjects,...topics].find(t => t.id === id)?.name;
+const recordIds = new Set([...book.keys(), ...retiredIds]);
+const quizEligible = p => !!p && p.topic !== 'lexis';
+const quizSubjects = subjects.filter(t => t.id !== 'lexis');
+const quizUnits = units.filter(quizEligible);
+const phraseGroups = ['여행','학교'].map(name => ({
+  name, topics:topics.filter(t => t.group === name)
+}));
+function collection(key) {
+  // 이전 회화의 기록은 백업에 보존하되 현행 목록과 진도에는 포함하지 않습니다.
+  return progress[key].map(id => book.get(id)).filter(key === 'mistakes' ? quizEligible : Boolean);
+}
 const paths = {
   chart: '<path d="M4 20h16M6 16v-4m6 4V4m6 12V8" stroke-width="2.3"/>',
   spark: '<path d="M10 3Q9 11 2 12q7 1 8 9 1-8 8-9-7-1-8-9Z" fill="currentColor" stroke-width="1.2"/><path d="M19 2v6m-3-3h6"/>',
@@ -38,7 +49,7 @@ function validQuick(q) {
     Array.isArray(q.options) && q.options.length === 3 && choices.every(s => q.options.includes(s));
 }
 function normalizeProgress(data = {}) {
-  const ids = (key, allowed = book) => Array.isArray(data[key])
+  const ids = (key, allowed = recordIds) => Array.isArray(data[key])
     ? [...new Set(data[key].map(canonical).filter(id => allowed.has(id)))] : [];
   const record = data.quick;
   const quick = validQuick(record) ? {
@@ -62,7 +73,7 @@ function readProgress() {
 }
 function parseBackup(text) {
   const {format, data} = JSON.parse(text);
-  const ids = (key, allowed = book) => Array.isArray(data[key]) &&
+  const ids = (key, allowed = recordIds) => Array.isArray(data[key]) &&
     data[key].every(id => allowed.has(canonical(id))) &&
     new Set(data[key].map(canonical)).size === data[key].length;
   if (format !== 'youngjalal.backup.v1' || !data || !validDay(data.start) ||
@@ -128,7 +139,7 @@ function renderHeader() {
 }
 function speakButton(id, cue = "en") {
   return `<button class="icon sound" data-action="speak" data-id="${id}" data-cue="${cue}"
-    aria-label="${cue === 'cue' ? '상대방 말' : cue === 'en' ? book.get(id).en : '예문 ' + cue.toUpperCase()} 듣기">${icon('sound',22)}</button>`;
+    aria-label="${cue === 'cue' ? book.get(id).listener + '의 답변' : cue === 'en' ? book.get(id).en : '예문 ' + cue.toUpperCase()} 듣기">${icon('sound',22)}</button>`;
 }
 function bookmark(id, blind = false) {
   const on = progress.saved.includes(id);
@@ -200,11 +211,20 @@ function hero() {
     <button data-action="next" aria-label="다음 비교">${icon('right',17)}</button>
   </div>`;
 }
-function cards(pro) {
-  return `<div class="topics ${pro ? '' : 'basic'}">${(pro ? subjects : topics).map(t =>
-    `<a href="#${pro ? 'study' : 'phrases'}/${t.id}" style="background:${t.color}">
-      <strong>${t.name}</strong><span>${pro ? units.filter(p => p.topic === t.id).length + '개 수업' : '표현 ' + Object.keys(t.rows).length + '개'}</span>${art(t.tile,pro)}
+function studyCards() {
+  return `<div class="topics">${subjects.map(t =>
+    `<a href="#study/${t.id}" style="background:${t.color}">
+      <strong>${t.name}</strong><span>${units.filter(p => p.topic === t.id).length}개 수업</span>${art(t.tile,true)}
     </a>`).join('')}</div>`;
+}
+function phraseCards() {
+  return `<div class="phrase-groups">${phraseGroups.map(g => `
+    <section><h2>${g.name === '학교' ? '학교에서 많이 쓰는 표현' : g.name}</h2>
+      <div class="topics basic">${g.topics.map((t,i) => `
+        <a href="#phrases/${t.id}" style="background:${t.color}">
+          <strong>${i+1}. ${t.name}</strong><span>표현 ${Object.keys(t.rows).length}개</span>${art(t.tile)}
+        </a>`).join('')}</div>
+    </section>`).join('')}</div>`;
 }
 function list(items, excerpts = new Map()) {
   return items.map(p => `<div class="row">
@@ -224,7 +244,7 @@ function home() {
   const picks = ['anything','neednt','absence','request','cause','aspect','restate','move','pending','consistent'];
   const suggestions = [0,1,2].map(i => book.get(picks[(dayOffset() + i) % picks.length]));
   main.innerHTML = `<section class="hero" aria-label="오늘의 뉘앙스">${hero()}</section>
-    <section class="block">${heading('분야별 학습','study','전체 보기')}${cards(true)}</section>
+    <section class="block">${heading('분야별 학습','study','전체 보기')}${studyCards()}</section>
     <div class="columns block">
       <section>${heading('추천 심화 학습','study/all','전체 보기')}
         <div class="panel picks">${list(suggestions)}</div>
@@ -233,7 +253,7 @@ function home() {
         <div class="panel" id="quick">${quickQuiz()}</div>
       </section>
     </div>
-    <a class="extra" href="#phrases"><span><small>생활 표현 확장</small>일상 회화 · 8가지 상황에서 쓰는 80문장</span>${icon('right')}</a>`;
+    <a class="extra" href="#phrases"><span><small>생활 표현 확장</small>일상 회화 · 여행과 학교에서 쓰는 ${expressions.length}문장</span>${icon('right')}</a>`;
 }
 function shiftSlide(direction) {
   stopSpeaking();
@@ -254,10 +274,10 @@ function library() {
   const selected = groups.find(([key]) => section === key) || groups[0];
   main.innerHTML = `<section class="sub">
     <h1>${search ? '통합 검색' : saved ? '내 보관함' : pro ? '심화 학습' : '일상 회화'}</h1>
-    ${page === 'phrases' && !section ? '<div class="conversation">생활 표현 확장<br>여덟 가지 상황에서 만나는<br>생활 영어 80문장</div>' : ''}
+    ${page === 'phrases' && !section ? `<div class="conversation">여행과 학교에서 쓰는<br>생활 영어 ${expressions.length}문장</div>` : ''}
     <label class="searchbox">${icon('search')}
     <input type="search" aria-label="영어나 한국어로 검색" placeholder="${search ? '수업, 교정 과제, 회화에서 검색' : '영어나 한국어로 검색'}" autocomplete="off"></label>
-    ${search ? '<div class="tabs filters" role="group" aria-label="검색 범위"></div>' : !saved && !section ? cards(pro) : tabs(groups, selected[0], page)}
+    ${search ? '<div class="tabs filters" role="group" aria-label="검색 범위"></div>' : !saved && !section ? (pro ? studyCards() : phraseCards()) : tabs(groups, selected[0], page)}
     <div class="result-heading" aria-live="polite"></div><div class="panel" id="results"></div>
   </section>`;
   $('.searchbox input').addEventListener('input', listResults);
@@ -272,11 +292,11 @@ function listResults() {
   const saved = page === 'saved';
   const key = ['learned','mistakes'].includes(section) ? section : 'saved';
   const all = page === 'phrases' ? expressions : page === 'search' ? [...book.values()] : units;
-  const source = saved ? progress[key].map(id => book.get(id)) : all.filter(p => !topicName(section) || p.topic === section);
+  const source = saved ? collection(key) : all.filter(p => !topicName(section) || p.topic === section);
   const excerpts = new Map();
   const matches = s => s && normalize(s).includes(query);
   let items = source.filter(p => {
-    if (!query || [topicName(p.topic),p.en,p.ko].some(matches)) return true;
+    if (!query || [topicName(p.topic),p.group,p.en,p.ko].some(matches)) return true;
     const line = [p.a,p.b,p.cue,p.translation,p.tip,p.distinction,p.boundary,p.prompt,p.why].flat().find(matches);
     if (line) excerpts.set(p.id,line);
     return !!line;
@@ -297,11 +317,11 @@ function listResults() {
   const tasks = results.map(e => `<a class="row" href="#edit/${e.id}"><div class="row-text">
     <small>영문 교정</small><strong>${e.title}</strong><span>${matches(e.source) ? e.source : [e.model,e.alternative,e.rationale].some(matches) ? '교정 예시와 해설에서 찾았습니다.' : e.brief}</span>
     </div>${icon('right',20)}</a>`).join('');
-  const tiles = $('.sub .topics');
+  const tiles = $('.sub .phrase-groups, .sub > .topics');
   if (tiles) tiles.hidden = !!query;
   const group = saved ? key : topicName(section) ? section : page === 'phrases' ? 'phrases' : 'all';
   $('.result-heading').innerHTML = `<h2>${query ? '검색 결과' : topicName(section) || '전체'} <em>${items.length + results.length}</em></h2>
-    ${!query && items.length && page !== 'search' ? `<a href="#quiz/${group}">퀴즈로 연습하기 ${icon('right',16)}</a>` : ''}`;
+    ${!query && items.some(quizEligible) && page !== 'search' ? `<a href="#quiz/${group}">퀴즈로 연습하기 ${icon('right',16)}</a>` : ''}`;
   const empty = query ? '검색 결과가 없습니다. 다른 말로 검색하십시오.' :
     {saved:'다시 볼 수업이나 표현 옆의 북마크를 누르십시오.',learned:'수업에서 학습 완료를 누르면 여기에 모입니다.',mistakes:'다시 풀어야 할 문제가 없습니다.'}[key];
   $('#results').innerHTML = tasks + list(items, excerpts) || `<div class="empty">${empty}<a href="#${key === 'mistakes' ? 'quiz' : 'study'}">${key === 'mistakes' ? '퀴즈 풀기' : '수업 둘러보기'} ${icon('arrow',18)}</a></div>`;
@@ -327,21 +347,17 @@ function showDialog(title, tag, contents) {
   sheet.scrollTop = 0;
 }
 function lesson(p) {
-  const example = (line, cue) => `<div class="example"><div><strong lang="en">${line[0]}</strong>
+  const example = (line, cue, speaker) => `<div class="example"><div>
+    ${speaker ? `<small>${speaker}</small>` : ''}<strong lang="en">${line[0]}</strong>
     <p>${line[1]}</p></div>${speakButton(p.id,cue)}</div>`;
-  const dialogue = () => {
-    const target = example([p.en,p.ko],'en');
-    const other = example([p.cue,p.translation],'cue');
-    return p.first ? target + other : other + target;
-  };
   const content = p.a ? `<p class="intro">${p.distinction}</p>${example(p.a,'a')}${example(p.b,'b')}
     <h3>해석할 때 주의할 점</h3><p>${p.boundary}</p>${reference(p.ref)}`
-    : `<p class="intro">${p.ko}</p>${dialogue()}
+    : `${example([p.en,p.ko],'en',p.speaker)}${example([p.cue,p.translation],'cue',p.listener)}
       <h3>이럴 때 씁니다</h3><p>${p.tip}</p>`;
   const done = progress.learned.includes(p.id);
   showDialog(p.en,topicName(p.topic),`${content}
     <div class="controls">${bookmark(p.id)}
-      ${p.a && page !== 'quiz' ? `<a class="secondary" href="#quiz/item/${p.id}">확인 문제</a>` : ''}
+      ${quizEligible(p) && page !== 'quiz' ? `<a class="secondary" href="#quiz/item/${p.id}">확인 문제</a>` : ''}
       <button class="primary" data-id="${p.id}" data-action="learn">${icon('check',18)} ${done ? '복습 완료' : '학습 완료'}</button>
     </div>`);
 }
@@ -349,11 +365,11 @@ function stats() {
   const n = units.filter(p => progress.learned.includes(p.id)).length;
   showDialog('내 학습','학습 기록',`<p class="streak">${icon('flame',24)} 연속 학습 ${streak()}일 · 총 ${progress.days.length}일</p>
     <p class="totals">누적 퀴즈 풀이 <b>${progress.attempts}문제</b> · 정답률 <b>${progress.attempts ? Math.round(progress.correct * 100 / progress.attempts) + '%' : '—'}</b></p>
-    ${[['study','심화 학습',n,units.length],['edit','영문 교정',progress.edited.length,assignments.length],['phrases','일상 회화',progress.learned.length-n,expressions.length]]
+    ${[['study','심화 학습',n,units.length],['edit','영문 교정',progress.edited.length,assignments.length],['phrases','일상 회화',expressions.filter(p => progress.learned.includes(p.id)).length,expressions.length]]
       .map(([url,title,count,max]) => `<a class="progress" href="#${url}">${title} <span>${count} / ${max}</span><progress aria-label="${title} 진도" max="${max}" value="${count}"></progress></a>`).join('')}
     <p>오늘의 퀴즈와 실전 퀴즈는 답을 제출할 때마다 집계합니다. 다시 푼 문제도 포함합니다. 수업 진도는 학습 완료를 누르면 올라갑니다.</p>
-    <div class="controls"><a class="secondary" href="#saved">보관함 ${progress.saved.length}</a>
-      <a class="primary" href="#saved/mistakes">오답 노트 ${progress.mistakes.length}</a></div>
+    <div class="controls"><a class="secondary" href="#saved">보관함 ${collection('saved').length}</a>
+      <a class="primary" href="#saved/mistakes">오답 노트 ${collection('mistakes').length}</a></div>
     <h3>기록과 초안 백업</h3>
     <p>불러오면 현재 기록과 초안이 교체됩니다.</p>
     <div class="controls backup">
@@ -379,7 +395,7 @@ function shuffle(items) {
 }
 function question(p) {
   const choices = p.options || [p.ko, ...shuffle(expressions.filter(o => o.topic === p.topic && o.id !== p.id)).slice(0,2).map(o => o.ko)];
-  return {p, options:shuffle(choices), correct:choices[0], prompt:p.prompt || `${p.first ? 'A' : 'B'}의 말은 무슨 뜻입니까?\nA. ${p.first ? p.en : p.cue}\nB. ${p.first ? p.cue : p.en}`};
+  return {p, options:shuffle(choices), correct:choices[0], prompt:p.prompt || `A(${p.speaker})의 말은 무슨 뜻입니까?\nA. ${p.en}\nB. ${p.cue}`};
 }
 function renderQuestion(q, quick = false) {
   const {p,options,correct,prompt,answer} = q;
@@ -400,7 +416,7 @@ function renderQuestion(q, quick = false) {
 }
 let quick;
 function quickQuiz() {
-  const p = units[(dayOffset() + 2) % units.length];
+  const p = quizUnits[(dayOffset() + 2) % quizUnits.length];
   if (quick?.p !== p) {
     quick = question(p);
     const record = progress.quick;
@@ -430,13 +446,14 @@ function submit(q, i) {
 let round, position, pool;
 function start(items) {
   pool = items;
-  if (!items.length) {
+  position = 0;
+  const picks = items === quizUnits ? quizSubjects.map(t =>
+    shuffle(quizUnits.filter(p => p.topic === t.id))[0]) : items.filter(quizEligible);
+  round = shuffle(picks).slice(0,5).map(question);
+  if (!round.length) {
     main.innerHTML = '<div class="sub empty">풀 수 있는 문제가 없습니다.<a href="#quiz">다른 퀴즈 선택</a></div>';
     return;
   }
-  position = 0;
-  const picks = items === units ? subjects.map(t => shuffle(units.filter(p => p.topic === t.id))[0]) : items;
-  round = shuffle(picks).slice(0,5).map(question);
   quizStep();
 }
 function quizStep() {
@@ -455,25 +472,36 @@ function quizStep() {
   if (q?.answer) $('[data-action="more"]').focus({preventScroll:true});
   else { main.focus({preventScroll:true}); window.scrollTo(0,0); }
 }
+function quizPool(id) {
+  if (id === 'all') return quizUnits;
+  if (id === 'phrases') return expressions;
+  if (['saved','mistakes','learned'].includes(id)) return collection(id).filter(quizEligible);
+  if (id === 'item') return [book.get(canonical(location.hash.split('/')[2]))].filter(quizEligible);
+  return [...quizUnits,...expressions].filter(p => p.topic === id);
+}
+function quizLinks(groups) {
+  return `<div class="panel links quiz-links">${groups.map(({id,name}) => {
+    const n = quizPool(id).length;
+    return n ? `<a href="#quiz/${id}">${name}<span>${n}문제 중 ${Math.min(n,5)}문제 ${icon('right',17)}</span></a>` :
+      `<div>${name}<span>풀 수 있는 문제 없음</span></div>`;
+  }).join('')}</div>`;
+}
 function quiz() {
-  if (!section) {
-    main.innerHTML = `<section class="sub narrow"><h1>실전 퀴즈</h1>
-      <p class="intro">한 번에 최대 5문제입니다. 문맥에 가장 잘 맞는 답을 고르고 다른 보기와 비교하십시오.</p>
-      <a class="quiz-hero" href="#quiz/all"><div><strong>심화 종합 퀴즈</strong><span>다섯 분야에서 한 문제씩 출제합니다.</span></div>${art(5,true)}</a>
-      <div class="panel links">${[...subjects.map(t => [t.id,t.name]),['phrases','일상 회화'],['saved','저장한 항목'],['mistakes','오답 노트'],['learned','학습한 항목']]
-        .map(([id,label]) => {
-          const n = ['saved','mistakes','learned'].includes(id) ? progress[id].length :
-            id === 'phrases' ? expressions.length : units.filter(p => p.topic === id).length;
-          return n ? `<a href="#quiz/${id}">${label}<span>${n}문제 중 ${Math.min(n,5)}문제 ${icon('right',17)}</span></a>` :
-            `<div>${label}<span>등록된 항목 없음</span></div>`;
-        }).join('')}</div></section>`;
+  if (section) {
+    const items = quizPool(section);
+    if (items.length) return start(items);
+    location.replace('#quiz');
     return;
   }
-  if (section === 'item') return start([book.get(canonical(location.hash.split('/')[2]))].filter(Boolean));
-  if (['saved','mistakes','learned'].includes(section)) return start(progress[section].map(id => book.get(id)));
-  if (section === 'all') return start(units);
-  if (section === 'phrases') return start(expressions);
-  start([...book.values()].filter(p => p.topic === section));
+  main.innerHTML = `<section class="sub narrow"><h1>실전 퀴즈</h1>
+    <p class="intro">한 번에 최대 5문제입니다. 문맥에 가장 잘 맞는 답을 고르십시오.</p>
+    <a class="quiz-hero" href="#quiz/all"><div><strong>심화 종합 퀴즈</strong><span>네 분야에서 한 문제씩 출제합니다.</span></div>${art(5,true)}</a>
+    ${quizLinks(quizSubjects)}
+    <h2 class="edit-group">일상 회화</h2>
+    ${quizLinks([{id:'phrases',name:'일상 회화 전체'}, ...topics])}
+    <h2 class="edit-group">나의 복습</h2>
+    ${quizLinks([{id:'saved',name:'저장한 항목'},{id:'mistakes',name:'오답 노트'},{id:'learned',name:'학습한 항목'}])}
+  </section>`;
 }
 
 // 원문 길이가 짧고 초안은 2,400자 이하입니다. 공백과 구두점도 그대로 보존합니다.
@@ -560,6 +588,10 @@ function render() {
   if (sheet.open) sheet.close();
   stopSpeaking();
   [page,section] = location.hash.slice(1).split('/');
+  if (page === 'phrases' && section && section !== 'all' && !topics.some(t => t.id === section)) {
+    location.replace('#phrases');
+    return;
+  }
   if (page === 'study' && section === 'search') {
     location.replace('#search');
     return;

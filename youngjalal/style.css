@@ -90,7 +90,12 @@ h2 { font-size: 25px; letter-spacing: -.045em; font-weight: 780; line-height: 1.
 .section-heading, .result-heading { justify-content: space-between; gap: 15px; margin-bottom: 17px }
 .section-heading a, .result-heading a, .text, .empty a { display: inline-flex; align-items: center; gap: 4px; color: #58667e; font-weight: 580; font-size: 15px; padding-block: 4px }
 .topics { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 16px }
-.topics.basic { grid-template-columns: repeat(4,minmax(0,1fr)) }
+.phrase-groups { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px }
+.phrase-groups h2 { font-size: 20px; margin-bottom: 12px }
+.topics.basic { grid-template-columns: repeat(2,minmax(0,1fr)) }
+.topics.basic a { min-height: 166px }
+.topics.basic .art { width: min(40%,76px); bottom: 4px }
+.quiz-links span { flex-shrink: 0 }
 .topics a { display: flex; flex-direction: column; position: relative; min-height: 148px; border-radius: 17px; padding: 21px 22px; overflow: hidden }
 .topics strong { font-size: 19px; line-height: 1.35; letter-spacing: -.04em; font-weight: 740 }
 .topics span { font-size: 14px; font-weight: 520; margin-top: 4px; color: #52617c }
@@ -212,6 +217,7 @@ dialog h2 { font-size: 30px; margin-bottom: 12px }
   .line h1.long { font-size: 3.85vw }
 }
 @media (max-width: 930px) {
+  .phrase-groups { grid-template-columns: 1fr; gap: 18px }
   .head { flex-wrap: wrap; height: auto }
   nav { order: 3; height: 48px; margin: 0; width: 100%; gap: 0; justify-content: space-between; padding-inline: 3px }
   .logo { height: 65px; font-size: 26px }
@@ -275,8 +281,9 @@ dialog h2 { font-size: 30px; margin-bottom: 12px }
   .topics .art { width: 58px; bottom: 6px }
   .topics strong { font-size: clamp(13px, 3.8vw, 16px) }
   .topics span { margin-top: 2px; font-size: 12px }
-  .topics.basic { grid-template-columns: repeat(2,minmax(0,1fr)) }
-  .topics.basic a { grid-column: auto; min-height: 108px }
+  .phrase-groups h2 { font-size: 18px; margin-bottom: 8px }
+  .topics.basic a { grid-column: auto; min-height: 132px }
+  .topics.basic .art { width: 56px }
   .panel, #quick { border-radius: 15px; padding-inline: 16px }
   .row { gap: 0 }
   .row-text strong { font-size: 17px }

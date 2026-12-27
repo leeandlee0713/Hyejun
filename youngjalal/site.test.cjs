@@ -71,8 +71,10 @@ test('홈 추천과 수업 및 회화 상세가 전부 열린다', () => {
 });
 test('종합 퀴즈는 분야별 한 문제씩 뽑고, 오답은 맞히면 사라진다', () => {
   const run = load();
-  run('start(units)');
-  assert.equal(run('new Set(round.map(q => q.p.topic)).size'),5);
+  run('location.hash="#quiz/all"; render()');
+  assert.equal(run('round.length'),4);
+  assert.equal(run('round.some(q => q.p.topic === "lexis")'),false);
+  assert.equal(run('new Set(round.map(q => q.p.topic)).size'),4);
   run('const q = round[0]; submit(q,q.options.findIndex(s => s !== q.correct))');
   assert.equal(run('readProgress().mistakes[0]'),run('q.p.id'));
   run('start([q.p]); submit(round[0], round[0].options.indexOf(q.correct))');
@@ -82,7 +84,7 @@ test('종합 퀴즈는 분야별 한 문제씩 뽑고, 오답은 맞히면 사�
 test('통합 검색은 대소문자, 공백, 어포스트로피에 관계없이 대사와 교정 과제를 찾는다', () => {
   const run = load();
   run('location.hash="#study/search"; render()');
-  for (const [input,expected] of [['귀리우유','oat milk'],['Im ON my way',"I\'m on my way."],['boardings','보도문 속 인용과 검증'],['reviewers agreed','Not all vs. None']]) {
+  for (const [input,expected] of [['휴대폰충전기','phone charger'],['Im LOOKING for',"I'm looking for a small souvenir."],['boardings','보도문 속 인용과 검증'],['reviewers agreed','Not all vs. None']]) {
     run(`$('.searchbox input').value=${JSON.stringify(input)}; listResults();`);
     assert.ok(run("$('#results').innerHTML").includes(expected),input);
   }
@@ -92,7 +94,7 @@ test('이전 사이트의 저장 키나 서비스 워커 없이 로컬 정적 �
   assert.equal(run('storageKey'),'youngjalal.v1');
   const files = [...read('index.html').matchAll(/(?:src|href)="(\.[^"]+)"/g),
                  ...read('style.css').matchAll(/url\("([^"]+)"\)/g)];
-  for (const [,file] of files) assert.ok(fs.existsSync(path.join(__dirname,file)),file);
+  for (const [,file] of files) assert.ok(fs.existsSync(path.join(__dirname,file.split("?")[0])),file);
   assert.doesNotMatch(read('app.js'), /serviceWorker|localStorage\.clear/);
 });
 
@@ -102,7 +104,7 @@ test('심화 30개, 문단 4개, 문장 10개, 회화 80개의 필수 필드와 
     units: 'id topic en ko distinction boundary a b prompt options why ref',
     workshops: 'id title brief source model checks audience audience2 alternative rationale',
     edits: 'id title brief source model checks',
-    expressions: 'id topic en ko cue translation tip'
+    expressions: 'id topic group speaker listener en ko cue translation tip'
   };
   const counts = {units:30, workshops:4, edits:10, expressions:80};
   for (const [table, keys] of Object.entries(fields)) {
@@ -126,7 +128,7 @@ test('심화 30개, 문단 4개, 문장 10개, 회화 80개의 필수 필드와 
   assert.doesNotMatch(read('app.js') + read('index.html'),/[가-힣]요[.?]/u);
 });
 
-test('참고 URL 30개와 퀴즈 110개의 정답 및 보기 구성을 확인합니다', () => {
+test('참고 URL 30개와 퀴즈 104개의 정답 및 보기 구성을 확인합니다', () => {
   const run = load();
   const answers = [
     'inferred','discrete','militates against','credible','historical','elicit',
@@ -145,12 +147,16 @@ test('참고 URL 30개와 퀴즈 110개의 정답 및 보기 구성을 확인합
     assert.match(url.pathname,/^\/(?:[a-z]+(?:-[a-z]+)*\/)*[a-z]+(?:-[a-z]+)*\/?$/);
     assert.equal(p.options[0],answers[i],p.id);
   }
-  for (const q of run('[...book.values()].map(question)')) {
+  const questions = run('[...quizUnits, ...expressions].map(question)');
+  assert.equal(questions.length,104);
+  for (const q of questions) {
     assert.equal(q.options.length,3);
     assert.equal(new Set(q.options).size,3);
     assert.equal(q.correct,q.p.options?.[0] || q.p.ko);
     assert.equal(q.options.filter(v => v === q.correct).length,1);
-    if (q.p.id === 'seat') assert.match(q.prompt,/A\. Is this seat taken\?\nB\. No, go ahead\./);
+    if (q.p.speaker) {
+      assert.equal(q.prompt,`A(${q.p.speaker})의 말은 무슨 뜻입니까?\nA. ${q.p.en}\nB. ${q.p.cue}`);
+    }
   }
 });
 
@@ -166,10 +172,10 @@ test('이전 검색 주소와 범위 필터가 전체 124개를 표시합니다'
 
 test('퀴즈 제목은 제출 후에만 표시하며 중복 제출을 집계하지 않습니다', () => {
   const run = load();
-  run('start([book.get("discreet")])');
+  run('start([book.get("even")])');
   assert.match(run('main.innerHTML'),/aria-label="현재 문제 보관함에 저장"/);
-  run('submit(round[0],round[0].options.indexOf("discrete")); submit(round[0],0)');
-  assert.match(run('main.innerHTML'),/aria-label="Discreet vs\. Discrete 보관함에 저장"/);
+  run('submit(round[0],round[0].options.indexOf("Even if")); submit(round[0],0)');
+  assert.match(run('main.innerHTML'),/aria-label="Even if vs\. Even though 보관함에 저장"/);
   run('submit(quick,quick.options.findIndex(v => v !== quick.correct))');
   assert.equal(run('readProgress().attempts'),2);
   assert.equal(run('readProgress().correct'),1);
@@ -188,4 +194,65 @@ test('기존 ID를 변환하고 손상된 백업은 거부합니다', () => {
     {saved:['unknown']},{quick:{}},{drafts:{cause:12}},{drafts:{cause:'x'.repeat(2401)}}]) {
     assert.throws(() => run(`backup(${JSON.stringify(patch)})`));
   }
+});
+
+test('여행과 학교의 네 주제만 남고 각각 20개 새 대화로 연습합니다', () => {
+  const run = load();
+  assert.deepEqual(Array.from(run('topics'),t => [t.group,t.name,t.speaker]),[
+    ['여행','물건 사기','손님'],['여행','길 찾기','여행객'],
+    ['학교','선생님이 많이 쓰는 표현','선생님'],['학교','학생이 많이 쓰는 표현','학생']
+  ]);
+  assert.equal(run('new Set(expressions.map(p => p.en)).size'),80);
+  assert.equal(run('expressions.some(p => retiredIds.has(p.id))'),false);
+  for (const t of run('topics')) {
+    assert.equal(Object.keys(t.rows).length,20);
+    run(`location.hash="#phrases/${t.id}"; render()`);
+    assert.equal(run("$('#results').innerHTML").match(/class="row"/g).length,20);
+    run(`location.hash="#quiz/${t.id}"; render()`);
+    assert.equal(run('round.length'),5);
+    assert.ok(run(`round.every(q => q.p.topic === "${t.id}")`));
+  }
+  run('location.hash="#search"; render(); searchFilter="phrases"');
+  for (const term of ['여행','학교']) {
+    run(`$('.searchbox input').value="${term}"; listResults()`);
+    assert.equal(run("$('#results').innerHTML").match(/class="row"/g).length,40);
+  }
+});
+
+test('남아 있는 예전 링크와 보관함, 오답, 홈에서도 어휘 문제가 출제되지 않습니다', () => {
+  const run = load();
+  for (const route of ['#quiz','#quiz/lexis','#quiz/item/imply','#quiz/item/seat']) {
+    run(`location.hash="${route}"; render()`);
+    assert.equal(run('location.hash'),'#quiz');
+    assert.doesNotMatch(run('main.innerHTML'),/어휘와 뉘앙스|#quiz\/lexis/);
+  }
+  run('location.hash="#study/lexis"; render(); lesson(book.get("imply"))');
+  assert.match(run('sheet.innerHTML'),/Imply vs\. Infer/);
+  assert.doesNotMatch(run('sheet.innerHTML') + run("$('.result-heading').innerHTML"),/#quiz\//);
+  for (const key of ['saved','learned','mistakes']) {
+    run(`progress.${key}=["imply","seat","even","restroom"]; location.hash="#quiz/${key}"; render()`);
+    assert.deepEqual(Array.from(run('round'),q => q.p.id).sort(),['even','restroom']);
+    run('start(pool)');
+    assert.equal(run('round.length'),2);
+  }
+  for (let i=0; i<30; i++) {
+    run(`progress.start=dayNumber()-${i}; quickQuiz()`);
+    assert.notEqual(run('quick.p.topic'),'lexis');
+  }
+});
+
+test('이전 회화의 ID는 백업에 보존하되 목록이나 새 진도에는 표시하지 않습니다', () => {
+  const run = load();
+  run(`const archive = [...retiredIds];
+    const old = {...progress, saved:[...archive,"imply"], learned:archive, mistakes:[...archive,"imply"]};
+    progress = parseBackup(JSON.stringify({format:"youngjalal.backup.v1",data:old}));
+    save(); stats()`);
+  assert.equal(run('archive.length'),80);
+  assert.equal(run('readProgress().learned.length'),80);
+  assert.equal(run('collection("learned").length'),0);
+  assert.equal(run('collection("mistakes").length'),0);
+  assert.equal(run('collection("saved").length'),1);
+  assert.match(run('sheet.innerHTML'),/0 \/ 80/);
+  run('location.hash="#phrases/food"; render()');
+  assert.equal(run('location.hash'),'#phrases');
 });
