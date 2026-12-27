@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="영잘알에서 어휘의 미세한 차이와 문장 구조를 비교하고 학술·비즈니스 영어를 직접 고쳐 쓰세요.">
+  <title>영잘알 · 깊이 읽고 정확하게 쓰는 영어</title>
+  <link rel="icon" type="image/svg+xml" href="./logo.svg">
+  <link rel="preload" href="../assets/pretendard.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./phrases.js"></script>
+  <script defer src="./advanced.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content" data-action="skip">본문으로 건너뛰기</a>
+  <header>
+    <div class="wrap head">
+      <a href="#home" class="logo" aria-label="영잘알 홈"><img src="./logo.svg" alt="" width="42" height="42">영잘알</a>
+      <nav aria-label="주 메뉴">
+        <a href="#home">홈</a>
+        <a href="#study">심화 학습</a>
+        <a href="#edit">영문 교정</a>
+        <a href="#quiz">실전 퀴즈</a>
+        <a href="#phrases">일상 회화</a>
+      </nav>
+      <div id="actions"></div>
+    </div>
+  </header>
+  <main class="wrap" id="content" tabindex="-1">
+    <noscript>영잘알에서 대화와 퀴즈를 보려면 자바스크립트를 켜 주세요.</noscript>
+  </main>
+  <footer class="wrap">영잘알 <span>학습 기록은 이 브라우저에 저장돼요.</span></footer>
+  <dialog aria-labelledby="dialog-title"></dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>

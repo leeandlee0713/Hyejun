@@ -1,0 +1,320 @@
+@font-face {
+  font-family: Pretendard;
+  src: url("../assets/pretendard.woff2") format("woff2");
+  font-weight: 45 930;
+  font-display: swap;
+}
+:root {
+  --ink: #141f36;
+  --slate: #475671;
+  --muted: #64718a;
+  --edge: #e3e8f1;
+  --blue: #2356e6;
+  --ice: #edf3ff;
+  --serif: Georgia, "Times New Roman", serif;
+  color: var(--ink);
+  font: 16px/1.55 Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  letter-spacing: -.022em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, blockquote { margin: 0 }
+button, input, textarea { color: inherit; font: inherit; letter-spacing: inherit }
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: color .16s, background-color .16s, transform .16s }
+button { background: none; border: 0; padding: 0; cursor: pointer }
+button:disabled { cursor: default }
+a { color: inherit; text-decoration: none }
+svg { display: block; flex: none }
+:focus-visible { outline: 3px solid #3270ff; outline-offset: 3px }
+[hidden] { display: none !important }
+.skip { position: absolute; top: -5em; background: white; padding: 12px; z-index: 5 }
+.skip:focus { top: 0 }
+.wrap { width: min(1160px, 90%); margin-inline: auto }
+header { border-bottom: 1px solid #e9ecf2 }
+.head, nav, .logo, #actions, .profile, .controls, .hero-actions, .line, .slider, .section-heading, .result-heading, .row, .modal-head, .example, .meter { display: flex; align-items: center }
+.head { height: 80px }
+.logo { gap: 9px; letter-spacing: -.06em; font-weight: 895; font-size: 29px; color: #101f3a }
+.logo img { width: 39px; height: 39px }
+nav { height: 100%; gap: clamp(24px,3.1vw,48px); margin-left: clamp(40px,6.15vw,96px) }
+nav a { height: 100%; display: grid; place-items: center; position: relative; color: #475269; font-size: 17px; font-weight: 640 }
+nav a[aria-current], #actions a[aria-current] { color: var(--blue); font-weight: 770 }
+nav a[aria-current]::after { content: ""; position: absolute; bottom: -1px; height: 3px; background: var(--blue); width: calc(100% + 8px); border-radius: 2px }
+#actions { margin-left: auto; gap: 7px; color: #22304b }
+.icon, .slider button { display:inline-grid; place-items: center; border-radius: 50%; width: 42px; height: 42px; flex: none }
+.profile, .primary, .secondary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-weight: 710; border-radius: 12px; min-height: 48px; padding: 0 21px }
+.profile { margin-left: 12px; min-height: 40px; padding: 0 16px; gap: 7px; color: var(--blue); background: var(--ice); font-size: 15px; border-radius: 22px }
+.primary { background: var(--blue); color: white }
+.primary:disabled { background: #788ba9 }
+.secondary { background: var(--ice); color: var(--blue) }
+.wide { width: 100%; margin-top: 24px }
+main { padding: 32px 0 70px; min-height: 75vh; outline: none !important }
+.hero {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 24px;
+  background: #e9f4ff; display: flex; align-items: center;
+  min-height: clamp(300px,28vw,348px);
+}
+.hero::before {
+  content: ""; position: absolute; z-index: -1; inset: 0;
+  background: linear-gradient(90deg,#e9f4ff 0%,#e9f4ff 40.5%,#e9f4ff00 65%),
+              url("./westminster.webp") right center / auto 100% no-repeat;
+}
+.hero-copy { margin: 36px 0 36px 5%; width: 61% }
+.label {
+  display: inline-flex; align-items: center; gap: 7px; background: #ffffffc7; border: 1px solid #ffffffdf;
+  padding: 5px 13px; font-weight: 730; font-size: 15px; color: #194fcd; border-radius: 25px;
+}
+.line { gap: 18px; margin: 16px 0 9px }
+.line h1 { font: 700 clamp(50px,5.45vw,72px)/1.1 var(--serif); letter-spacing: -.047em; color: #101f3e }
+.line i { font-weight: 400; font-size: .8em; color: #265cd8; margin-inline: 1px }
+.line h1.long { font-size: clamp(37px,4.05vw,53px) }
+.sound { color: #415b89 }
+.line .sound { color: #2355cf; background: #ffffffbf; margin-top: 8px }
+.line .sound svg { width: 23px; height: 23px }
+.speaking, .line .speaking { color: white; background: var(--blue) }
+.hero-copy p { font-size: clamp(19px,1.68vw,22px); color: #394e6e; font-weight: 510; letter-spacing: -.034em }
+.hero-actions { margin-top: 28px; gap: 11px }
+.hero-actions .primary { min-height: 50px; gap: 14px; font-size: 17px; padding-inline: 23px }
+.mark { color: var(--muted) }
+.mark[aria-pressed=true] { color: var(--blue) }
+.mark[aria-pressed=true] svg { fill: currentColor }
+.hero-actions .mark, .controls .mark { border-radius: 12px; width: 50px; height: 50px; background: #ffffffde }
+.hero-actions .mark:not([aria-pressed=true]) { color: #263e68 }
+.slider { position: absolute; right: 22px; bottom: 20px; border-radius: 30px; font-weight: 540; color: var(--muted); background: #ffffffec; backdrop-filter: blur(10px); font-size: 14px }
+.slider span { min-width: 38px; text-align: center; word-spacing: 3px; font-variant-numeric: tabular-nums }
+.slider button, .slider b { color: var(--ink) }
+.slider button { width: 35px; height: 35px }
+.block { margin-top: 40px }
+h2 { font-size: 25px; letter-spacing: -.045em; font-weight: 780; line-height: 1.32 }
+.section-heading, .result-heading { justify-content: space-between; gap: 15px; margin-bottom: 17px }
+.section-heading a, .result-heading a, .text, .empty a { display: inline-flex; align-items: center; gap: 4px; color: #58667e; font-weight: 580; font-size: 15px; padding-block: 4px }
+.topics { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 16px }
+.topics.basic { grid-template-columns: repeat(4,minmax(0,1fr)) }
+.topics a { display: flex; flex-direction: column; position: relative; min-height: 148px; border-radius: 17px; padding: 21px 22px; overflow: hidden }
+.topics strong { font-size: 19px; line-height: 1.35; letter-spacing: -.04em; font-weight: 740 }
+.topics span { font-size: 14px; font-weight: 520; margin-top: 4px; color: #52617c }
+.art { display: block; width: 90px; aspect-ratio: 1; background: url("./topics.webp") no-repeat; background-size: 300% 300% }
+.art.pro { background-image: url("./subjects.webp"); background-size: 300% 200% }
+.topics .art { position: absolute; bottom: 10px; right: 11px; width: min(46%,94px); transition: transform .25s ease }
+.columns { display: grid; gap: 32px; grid-template-columns: 1.14fr 1fr }
+.panel { border: 1px solid var(--edge); border-radius: 18px; padding-inline: 25px; background: white }
+.row { gap: 5px; border-bottom: 1px solid var(--edge); padding: 16px 0 }
+.row:last-child { border: none }
+.row-text { text-align: left; flex: 1; min-width: 0 }
+.row-text strong { display: inline; font-size: 19px; font-weight: 715; letter-spacing: -.025em; line-height: 1.3 }
+.row-text span:last-child { display: block; color: #56637a; font-size: 15px; margin-top: 2px }
+.done { display: inline-flex; background: #def7ef; color: #04785c; border-radius: 50%; padding: 2px; margin-left: 7px }
+small { display: block; width: fit-content; color: #295bc6; font-size: 13px; font-weight: 680; margin-bottom: 5px }
+.picks .row:first-child { padding-top: 21px }
+.picks .row:last-child { padding-bottom: 21px }
+#quick { padding: 24px 26px; background: #f7f9fd; border-color: #e4eaf4 }
+.question small, .writing small { display: inline-block; background: #e8efff; padding: 3px 10px; border-radius: 7px; margin-bottom: 12px }
+h3, .writing label[for] { font-size: 18px; line-height: 1.5; font-weight: 690; letter-spacing: -.032em }
+.question p[lang=en], blockquote { font: 500 21px/1.46 var(--serif); color: #192942; margin-top: 9px; letter-spacing: -.01em }
+.choices { display: grid; gap: 9px; margin-top: 19px }
+.choice { display: flex; align-items: center; width: 100%; text-align: left; background: white; border: 1px solid #dce2ee; border-radius: 11px; padding: 12px 15px; gap: 12px; font-weight: 530; line-height: 1.35 }
+.choice b { color: var(--blue); font-size: 14px }
+.choice svg { margin-left: auto }
+.choice.right { background: #ecfcf3; border-color: #159268; color: #086844 }
+.choice.wrong { background: #fff1ef; border-color: #d85750; color: #a22e30 }
+.feedback { margin-top: 18px }
+.text, .empty a, .result-heading a { color: var(--blue) }
+footer { border-top: 1px solid var(--edge); padding-block: 28px 36px; color: var(--slate); font-weight: 780; display: flex; align-items: center; gap: 18px }
+footer span { color: var(--muted); font-size: 14px; font-weight: 460 }
+
+/* 수업 목록, 교정, 테스트 */
+.sub { max-width: 1000px; margin: 14px auto 0 }
+.narrow { max-width: 760px }
+.sub h1 { font-size: 33px; letter-spacing: -.05em; line-height: 1.4 }
+.sub > h1 { margin-bottom: 22px }
+.intro, .feedback p, .session > p, .writing p, dialog p { font-size: 16px; line-height: 1.72; color: var(--slate) }
+.intro { margin-bottom: 22px }
+.searchbox { display: flex; align-items: center; padding: 0 18px; gap: 11px; height: 57px; border-radius: 14px; background: #f5f7fb; border: 1px solid var(--edge); color: var(--muted); margin-bottom: 22px }
+.searchbox:focus-within { outline: 2px solid var(--blue) }
+.searchbox input { color: var(--ink); width: 100%; background: none; border: 0; outline: 0 }
+.conversation { background: linear-gradient(90deg, #d4eefe 55%,transparent 78%),url("./london.webp") right center/auto 100% no-repeat,#d4eefe; padding: 33px 4%; border-radius: 20px; margin-bottom: 20px; font-size: 26px; font-weight: 775; letter-spacing: -.04em }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap }
+.tabs a { padding: 8px 16px; border: 1px solid var(--edge); border-radius: 25px; font-size: 15px; font-weight: 600; color: var(--slate) }
+.tabs a[aria-current] { color: white; background: var(--blue); border-color: var(--blue) }
+.result-heading { margin-top: 31px; margin-bottom: 12px }
+.result-heading h2 { font-size: 21px }
+.result-heading em { font-style: normal; color: var(--blue) }
+.empty { text-align: center; padding: 55px 8px; color: var(--slate) }
+.empty a { display: flex; justify-content: center; margin: 10px auto }
+.quiz-hero { display: flex; align-items: center; justify-content: space-between; padding: 23px 32px; border-radius: 18px; background: var(--ice); margin: 20px 0 }
+.quiz-hero strong { display: block; font-size: 23px; margin-bottom: 6px }
+.quiz-hero span { color: var(--slate) }
+.links a, .links div { display: flex; gap: 14px; align-items: center; padding: 19px 0; font-weight: 650; border-bottom: 1px solid var(--edge) }
+.links > :last-child { border-bottom: none }
+.links span { display: flex; align-items: center; gap: 6px; color: var(--muted); margin-left: auto; font-size: 14px; font-weight: 480 }
+.links b { font-variant-numeric: tabular-nums; color: var(--blue) }
+.session { padding: 32px }
+.session h2 { margin-bottom: 10px }
+.session .question h3 { font-size: 21px }
+.session .question p[lang=en] { font-size: 24px }
+.session .choice { padding-block: 16px }
+.meter { gap: 18px; margin-bottom: 18px; color: var(--blue); font-weight: 700 }
+progress { height: 10px; border: 0; background: var(--ice); accent-color: var(--blue); overflow: hidden; border-radius: 10px; flex: 1 }
+progress::-webkit-progress-bar { background: var(--ice) }
+progress::-webkit-progress-value { background: var(--blue); border-radius: 10px }
+.writing label { display: flex; gap: 8px; margin-top: 11px; align-items: flex-start }
+.writing h3, .writing label[for], dialog h3 { display: block; margin: 23px 0 7px }
+blockquote { padding: 17px 22px; background: #f5f7fb; border-left: 3px solid #bac8db; margin: 8px 0 15px }
+#comparison blockquote { background: var(--ice); border-color: var(--blue) }
+input[type=checkbox] { margin: 4px 0 0; width: 18px; height: 18px; accent-color: var(--blue); flex: none }
+textarea { display: block; width: 100%; padding: 15px; resize: vertical; font-size: 18px; border-radius: 12px; border: 1px solid #c7d0df }
+
+/* 수업 상세와 기록 */
+body:has(dialog[open]) { overflow: hidden }
+dialog { border-radius: 22px; border: none; padding: 27px 32px 32px; width: min(590px, 93%); max-height: 90dvh; max-width: none; color: var(--ink); scrollbar-width: thin }
+dialog::backdrop { background: #0a163971; backdrop-filter: blur(4px) }
+.modal-head { color: var(--blue); font-weight: 710; justify-content: space-between; margin: -6px -8px 6px 0 }
+.modal-head .icon { color: var(--slate) }
+dialog h2 { font-size: 30px; margin-bottom: 12px }
+.example { justify-content: space-between; background: #f4f7fc; padding: 16px 12px 16px 18px; gap: 6px; border-radius: 13px; margin-top: 10px }
+.example strong { font-size: 17px; font-weight: 640; letter-spacing: -.012em }
+.example p { margin-top: 4px; font-size: 15px }
+.ref { display: inline-block; font-size: 14px; color: var(--blue); margin-top: 12px }
+.controls { gap: 10px; justify-content: flex-end; margin-top: 26px }
+.controls .mark { border: 1px solid var(--edge); margin-right: auto }
+.streak { display: flex; gap: 6px; align-items: center }
+.progress { display: block; margin-block: 20px; font-weight: 640 }
+.progress span { float: right; color: var(--blue) }
+.progress progress { display: block; width: 100%; margin-top: 7px }
+#notice { position: fixed; left: 50%; bottom: 5vh; z-index: 3; transform: translate(-50%,10px); width: max-content; max-width: 90vw; padding: 11px 18px; border-radius: 11px; background: #152547; color: white; pointer-events: none; opacity: 0; transition: .2s; font-size: 15px }
+#notice.visible { opacity: 1; transform: translate(-50%,0) }
+@media (hover:hover) {
+  nav a:hover, .row-text:hover strong, .links a:hover, .section-heading a:hover, .progress:hover { color: var(--blue) }
+  .primary:enabled:hover, a.primary:hover { background: #1742c1 }
+  .icon:not(.speaking):hover, .slider button:hover, .secondary:hover, .profile:hover, .quiz-hero:hover { color: var(--blue); background-color: #dfe9ff }
+  .topics a:hover .art { transform: translateY(-3px) rotate(-4deg) }
+  .choice:enabled:hover { background: #f1f6ff; border-color: #88aaf8 }
+}
+@media (prefers-reduced-motion:reduce) {
+  *, *::before, *::after { transition: none !important }
+}
+
+
+@media (max-width: 1120px) {
+  .wrap { width: 93% }
+  .topics { gap: 12px }
+  .topics a { padding: 17px; min-height: 140px }
+  .topics strong { font-size: 17px }
+  .columns { gap: 20px }
+  .head { height: 73px }
+  nav { gap: 27px; margin-left: 42px }
+  nav a { font-size: 16px }
+  .line { gap: 12px }
+  .panel { padding-inline: 18px }
+  .hero-copy { margin-left: 4% }
+  .line h1 { font-size: 5.3vw }
+  .line h1.long { font-size: 3.85vw }
+}
+@media (max-width: 930px) {
+  .head { flex-wrap: wrap; height: auto }
+  nav { order: 3; height: 48px; margin: 0; width: 100%; gap: 0; justify-content: space-between; padding-inline: 3px }
+  .logo { height: 65px; font-size: 26px }
+  main { padding-top: 24px }
+  .hero { min-height: 275px }
+  .hero::before { background-size: 100% 100%, 62% 100% }
+  .hero-copy { margin-block: 24px }
+  .hero-copy p { font-size: 17px }
+  .line { gap: 10px }
+  .line .sound { width: 36px; height: 36px; margin: 0 }
+  .line .sound svg { width: 20px; height: 20px }
+  .hero-actions { margin-top: 21px }
+  .hero-actions .primary { min-height: 45px; font-size: 16px; padding-inline: 16px }
+  .hero-actions .mark { width: 45px; height: 45px }
+  .topics { gap: 9px }
+  .topics a { padding: 15px 12px; min-height: 133px }
+  .topics .art { right: 8px; bottom: 8px; width: 66px }
+  .topics strong { font-size: 16px }
+  .topics span { font-size: 13px }
+  .columns { grid-template-columns: 1fr; gap: 32px }
+  .block { margin-top: 30px }
+  .section-heading { margin-bottom: 14px }
+  h2 { font-size: 23px }
+}
+@media (max-width: 700px) {
+  .wrap { width: calc(100% - 36px) }
+  .logo { font-size: 24px; gap: 6px; height: 58px }
+  .logo img { width: 32px; height: 32px }
+  #actions { gap: 1px }
+  .icon { width: 37px; height: 40px }
+  .profile { font-size: 14px; gap: 4px; padding: 0 11px; min-height: 34px; margin-left: 5px }
+  nav { height: 43px }
+  nav a { font-size: 15px }
+  main { padding: 18px 0 48px }
+  .hero { min-height: 0; border-radius: 19px; display: block; padding-bottom: clamp(110px,32vw,155px) }
+  .hero::before {
+    inset: auto 0 0; height: min(53vw,265px);
+    background: url("./westminster.webp") right bottom / 100% 100% no-repeat;
+    mask-image: linear-gradient(transparent 0%,black 39%);
+  }
+  .hero-copy { margin: 0; padding: 23px 20px 0; width: 100% }
+  .line { margin: 12px 0 8px; gap: 8px }
+  .line h1 { font-size: clamp(30px,9.4vw,55px) }
+  .line h1.long { font-size: clamp(24px,6.6vw,40px) }
+  .line .sound { width: 33px; height: 33px }
+  .hero-copy p { font-size: 16px; line-height: 1.4 }
+  .label { font-size: 13px; gap: 5px; padding: 4px 10px }
+  .label svg { width: 16px; height: 16px }
+  .hero-actions { margin-top: 17px; gap: 8px }
+  .hero-actions .primary { font-size: 15px; min-height: 42px; padding: 0 15px; gap: 10px; border-radius: 10px }
+  .hero-actions .mark { width: 42px; height: 42px; border-radius: 10px }
+  .slider { left: 16px; right: auto; bottom: 14px; font-size: 13px }
+  .slider button { height: 33px; width: 33px }
+  h2 { font-size: 21px }
+  .block { margin-top: 27px }
+  .section-heading { margin-bottom: 12px }
+  .section-heading a, .result-heading a { font-size: 14px; gap: 1px }
+  .topics { grid-template-columns: repeat(6,minmax(0,1fr)) }
+  .topics a { grid-column: span 2; min-height: 125px; border-radius: 13px; padding: 13px 10px }
+  .topics:not(.basic) a:nth-child(-n+2) { grid-column: span 3; min-height: 107px; padding-left: 14px }
+  .topics .art { width: 58px; bottom: 6px }
+  .topics strong { font-size: clamp(13px, 3.8vw, 16px) }
+  .topics span { margin-top: 2px; font-size: 12px }
+  .topics.basic { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .topics.basic a { grid-column: auto; min-height: 108px }
+  .panel, #quick { border-radius: 15px; padding-inline: 16px }
+  .row { gap: 0 }
+  .row-text strong { font-size: 17px }
+  .row-text span:last-child { font-size: 14px }
+  .sub { margin-top: 5px }
+  .sub h1 { font-size: 25px }
+  .sub > h1 { margin-bottom: 15px }
+  .tabs { gap: 6px }
+  .tabs a { font-size: 14px; padding: 7px 12px }
+  .links a, .links div { font-size: 15px; gap: 9px }
+  .links span { font-size: 13px }
+  .conversation { font-size: 18px; background-image: linear-gradient(90deg,#d4eefe 45%,transparent 74%),url("./london.webp") }
+  .quiz-hero { padding: 16px 20px }
+  .quiz-hero strong { font-size: 19px }
+  .quiz-hero span { font-size: 14px }
+  .quiz-hero .art { width: 65px; flex: none }
+  .session { padding-block: 18px }
+  .session .question h3 { font-size: 18px }
+  .choice { padding-inline: 12px }
+  .writing blockquote, .session .question p[lang=en] { font-size: 20px }
+  dialog { padding: 18px; border-radius: 17px }
+  dialog h2 { font-size: 24px }
+  .example { padding: 13px 7px 13px 13px }
+  .controls { gap: 7px }
+  .controls .primary, .controls .secondary { font-size: 15px; gap: 5px; padding-inline: 12px; min-height: 44px }
+  .controls .mark { width: 44px; height: 44px }
+  footer span { font-size: 12px }
+}
+@media (max-width: 370px) {
+  .wrap { width: calc(100% - 24px) }
+  .logo { font-size: 22px }
+  nav a { font-size: 14px }
+  .topics { gap: 6px }
+  .topics a { padding-inline: 7px }
+  .hero-copy { padding-inline: 15px }
+  .line h1.long { font-size: 6.5vw }
+  .controls .primary, .controls .secondary { padding-inline: 8px }
+}
+.edit-group { font-size: 20px; margin: 30px 0 12px }
+.writing h3 { line-height: 1.35 }
+#comparison { scroll-margin: 20px }
