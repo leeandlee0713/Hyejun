@@ -63,6 +63,7 @@ function normalizeProgress(data = {}) {
     start: validDay(data.start) ? data.start : dayNumber(),
     saved: ids('saved'), learned: ids('learned'), mistakes: ids('mistakes'),
     days: Array.isArray(data.days) ? [...new Set(data.days.filter(validDay))] : [],
+    roles: validRoleScores(data.roles) ? data.roles : {},
     quick, attempts, correct, edited: ids('edited',editIds),
     drafts: Object.fromEntries(Object.entries(data.drafts || {}).filter(validDraft))
   };
@@ -82,6 +83,7 @@ function parseBackup(text) {
       !validCount(data.attempts) || !validCount(data.correct) || data.correct > data.attempts ||
       !data.drafts || typeof data.drafts !== 'object' || Array.isArray(data.drafts) ||
       !Object.entries(data.drafts).every(validDraft) ||
+      ('roles' in data && !validRoleScores(data.roles)) ||
       ('quick' in data && (!validQuick(data.quick) || !data.attempts))) {
     throw new Error('Invalid backup');
   }
@@ -158,6 +160,7 @@ function toggleSaved(id) {
 
 let voice;
 function stopSpeaking() {
+  roleplay.stop();
   if (!voice) return;
   voice = null;
   window.speechSynthesis.cancel();
@@ -253,7 +256,7 @@ function home() {
         <div class="panel" id="quick">${quickQuiz()}</div>
       </section>
     </div>
-    <a class="extra" href="#phrases"><span><small>생활 표현 확장</small>일상 회화 · 여행과 학교에서 쓰는 ${expressions.length}문장</span>${icon('right')}</a>`;
+    <a class="extra" href="#phrases"><span><small>생활 표현 확장</small>일상 회화 · 캐릭터 대화 ${scenes.length}개와 생활 영어 ${expressions.length}문장</span>${icon('right')}</a>`;
 }
 function shiftSlide(direction) {
   stopSpeaking();
@@ -274,7 +277,7 @@ function library() {
   const selected = groups.find(([key]) => section === key) || groups[0];
   main.innerHTML = `<section class="sub">
     <h1>${search ? '통합 검색' : saved ? '내 보관함' : pro ? '심화 학습' : '일상 회화'}</h1>
-    ${page === 'phrases' && !section ? `<div class="conversation">여행과 학교에서 쓰는<br>생활 영어 ${expressions.length}문장</div>` : ''}
+    ${page === 'phrases' ? roleBanner(section) + (!section ? `<h2 class="phrase-library">여행과 학교에서 쓰는 ${expressions.length}문장</h2>` : '') : ''}
     <label class="searchbox">${icon('search')}
     <input type="search" aria-label="영어나 한국어로 검색" placeholder="${search ? '수업, 교정 과제, 회화에서 검색' : '영어나 한국어로 검색'}" autocomplete="off"></label>
     ${search ? '<div class="tabs filters" role="group" aria-label="검색 범위"></div>' : !saved && !section ? (pro ? studyCards() : phraseCards()) : tabs(groups, selected[0], page)}
@@ -365,9 +368,9 @@ function stats() {
   const n = units.filter(p => progress.learned.includes(p.id)).length;
   showDialog('내 학습','학습 기록',`<p class="streak">${icon('flame',24)} 연속 학습 ${streak()}일 · 총 ${progress.days.length}일</p>
     <p class="totals">누적 퀴즈 풀이 <b>${progress.attempts}문제</b> · 정답률 <b>${progress.attempts ? Math.round(progress.correct * 100 / progress.attempts) + '%' : '—'}</b></p>
-    ${[['study','심화 학습',n,units.length],['edit','영문 교정',progress.edited.length,assignments.length],['phrases','일상 회화',expressions.filter(p => progress.learned.includes(p.id)).length,expressions.length]]
+    ${[['study','심화 학습',n,units.length],['edit','영문 교정',progress.edited.length,assignments.length],['roleplay','캐릭터 대화 과제',Object.keys(progress.roles).length,scenes.length],['phrases','일상 회화',expressions.filter(p => progress.learned.includes(p.id)).length,expressions.length]]
       .map(([url,title,count,max]) => `<a class="progress" href="#${url}">${title} <span>${count} / ${max}</span><progress aria-label="${title} 진도" max="${max}" value="${count}"></progress></a>`).join('')}
-    <p>오늘의 퀴즈와 실전 퀴즈는 답을 제출할 때마다 집계합니다. 다시 푼 문제도 포함합니다. 수업 진도는 학습 완료를 누르면 올라갑니다.</p>
+    <p>캐릭터 대화는 두 문답을 마치면 과제 하나가 완료됩니다. 퀴즈 통계에는 오늘의 퀴즈와 실전 퀴즈 풀이만 포함합니다.</p>
     <div class="controls"><a class="secondary" href="#saved">보관함 ${collection('saved').length}</a>
       <a class="primary" href="#saved/mistakes">오답 노트 ${collection('mistakes').length}</a></div>
     <h3>기록과 초안 백업</h3>
@@ -497,7 +500,7 @@ function quiz() {
     <p class="intro">한 번에 최대 5문제입니다. 문맥에 가장 잘 맞는 답을 고르십시오.</p>
     <a class="quiz-hero" href="#quiz/all"><div><strong>심화 종합 퀴즈</strong><span>네 분야에서 한 문제씩 출제합니다.</span></div>${art(5,true)}</a>
     ${quizLinks(quizSubjects)}
-    <h2 class="edit-group">일상 회화</h2>
+    <div class="section-heading edit-group"><h2>일상 회화</h2><a href="#roleplay">캐릭터 대화 연습 ${icon('right',16)}</a></div>
     ${quizLinks([{id:'phrases',name:'일상 회화 전체'}, ...topics])}
     <h2 class="edit-group">나의 복습</h2>
     ${quizLinks([{id:'saved',name:'저장한 항목'},{id:'mistakes',name:'오답 노트'},{id:'learned',name:'학습한 항목'}])}
@@ -596,10 +599,10 @@ function render() {
     location.replace('#search');
     return;
   }
-  const routes = {search:library, home, study:library, edit:editor, quiz, saved:library, phrases:library};
+  const routes = {roleplay:roleplay.setup, search:library, home, study:library, edit:editor, quiz, saved:library, phrases:library};
   if (!Object.hasOwn(routes, page)) page = 'home';
   document.querySelectorAll('nav a').forEach(el => {
-    if (el.hash === '#' + page) el.setAttribute('aria-current','page');
+    if (el.hash === '#' + (page === 'roleplay' ? 'phrases' : page)) el.setAttribute('aria-current','page');
     else el.removeAttribute('aria-current');
   });
   renderHeader();
@@ -615,6 +618,7 @@ document.addEventListener('click', event => {
   if (link && link.hash && link.hash === location.hash) { event.preventDefault(); render(); return; }
   const button = event.target.closest('button');
   if (!button || button.disabled) return;
+  if (button.dataset.roleAction) return roleplay.handle(button);
   const {action,id,index} = button.dataset;
   switch (action) {
     case 'filter':

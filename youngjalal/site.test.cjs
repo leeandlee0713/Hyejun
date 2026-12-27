@@ -24,7 +24,7 @@ function load() {
     localStorage:{getItem:k => store.get(k), setItem:(k,v) => store.set(k,v)}
   });
   const run = code => vm.runInContext(code,context);
-  for (const file of ['phrases.js','advanced.js','app.js']) run(read(file));
+  for (const file of ['phrases.js','advanced.js','dialogues.js','roleplay.js','app.js']) run(read(file));
   return run;
 }
 test('수업 키가 고유하고 각 분야의 예문, 보기, 풀이, 참고 링크가 있다', () => {
@@ -255,4 +255,69 @@ test('이전 회화의 ID는 백업에 보존하되 목록이나 새 진도에�
   assert.match(run('sheet.innerHTML'),/0 \/ 80/);
   run('location.hash="#phrases/food"; render()');
   assert.equal(run('location.hash'),'#phrases');
+});
+
+test('네 캐릭터가 서로 다른 세 과제씩 맡으며 모든 문답과 예시에 음성이 있습니다', () => {
+  const run = load();
+  const {actors,scenes} = run('({actors, scenes})');
+  const expected = new Set();
+  const addClips = (id,n,lines) => {
+    for (const line of lines) expected.add(`${id}-${n}-${line}.mp3`);
+  };
+  assert.equal(actors.length,4);
+  assert.equal(scenes.length,12);
+  assert.equal(new Set(scenes.map(s => s.id)).size,12);
+  assert.equal(new Set(actors.map(a => a.habit)).size,4);
+  assert.equal(new Set(actors.map(a => a.topic)).size,4);
+  for (const a of actors) {
+    assert.equal(scenes.filter(s => s.actor === a.id).length,3);
+    assert.ok(a.name && a.role && a.partner && a.habit && a.profile && a.anchor && a.hello);
+    assert.ok(a.demo.question && a.demo.meaning && a.demo.same && a.demo.reverse);
+    assert.ok(read('cast.svg').includes(`id="${a.id}"`));
+    addClips(a.id,1,['hello','q','same','reverse']);
+    run(`location.hash="#phrases/${a.topic}"; render()`);
+    assert.ok(run('main.innerHTML').includes(`href="#roleplay/${a.id}"`));
+    run(`location.hash="#roleplay/${a.id}"; render()`);
+    assert.ok(run('main.innerHTML').includes(a.hello));
+    for (const style of ['same','reverse']) {
+      run(`roleplay.handle({dataset:{roleAction:"style",style:"${style}"}})`);
+      assert.equal(run('main.innerHTML').match(/data-scene=/g).length,3);
+      for (const s of scenes) assert.equal(run('main.innerHTML').includes(s.title),s.actor === a.id);
+    }
+  }
+  for (const s of scenes) {
+    assert.ok(s.title && s.setting && actors.some(a => a.id === s.actor));
+    assert.equal(s.turns.length,2);
+    for (const [i,t] of s.turns.entries()) {
+      assert.match(t.question,/\?$/);
+      assert.ok(t.meaning && t.clues.length === 2 && t.clues.every(Boolean));
+      assert.ok(t.reply.same.split(' ').length > t.reply.reverse.split(' ').length);
+      addClips(s.id,i+1,['q','same','reverse']);
+      for (const mode of ['same','reverse']) {
+        const choices = run(`replyChoices(scenes.find(s=>s.id==="${s.id}").turns[${i}],"${mode}")`);
+        assert.equal(choices.length,3);
+        assert.equal(new Set(choices).size,3);
+        assert.ok(choices.includes(t.reply.same) && choices.includes(t.reply.reverse));
+        assert.ok(choices.includes(t.mismatch[mode]));
+      }
+    }
+  }
+  const dir = path.join(__dirname,'voices');
+  assert.equal(expected.size,88);
+  assert.deepEqual(new Set(fs.readdirSync(dir).filter(name=>name.endsWith('.mp3'))),expected);
+  for (const file of expected) assert.ok(fs.statSync(path.join(dir,file)).size>5000,file);
+});
+
+test('형식별 대화 기록은 한 과제로 집계하며 예전 백업을 읽고 잘못된 기록은 거부합니다', () => {
+  const run = load();
+  run(`const restore = roles => parseBackup(JSON.stringify({format:'youngjalal.backup.v1',data:{...progress,roles}}))`);
+  assert.equal(run('Object.keys(restore(undefined).roles).length'),0);
+  run('progress = restore({present:{same:0, reverse:2}}); save(); stats()');
+  assert.equal(run('readProgress().roles.present.reverse'),2);
+  assert.equal(run('readProgress().roles.present.same'),0);
+  assert.match(run('sheet.innerHTML'),/1 \/ 12/);
+  for (const value of [null,[],{fake:{same:2}},{present:{}},{present:{bad:1}},
+    {present:{same:-1}},{present:{same:3}},{present:{reverse:'2'}}]) {
+    assert.throws(()=>run(`restore(${JSON.stringify(value)})`));
+  }
 });

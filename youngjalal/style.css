@@ -138,7 +138,6 @@ footer span { color: var(--muted); font-size: 14px; font-weight: 460 }
 .searchbox { display: flex; align-items: center; padding: 0 18px; gap: 11px; height: 57px; border-radius: 14px; background: #f5f7fb; border: 1px solid var(--edge); color: var(--muted); margin-bottom: 22px }
 .searchbox:focus-within { outline: 2px solid var(--blue) }
 .searchbox input { color: var(--ink); width: 100%; background: none; border: 0; outline: 0 }
-.conversation { background: linear-gradient(90deg, #d4eefe 55%,transparent 78%),url("./london.webp") right center/auto 100% no-repeat,#d4eefe; padding: 33px 4%; border-radius: 20px; margin-bottom: 20px; font-size: 26px; font-weight: 775; letter-spacing: -.04em }
 .tabs { display: flex; gap: 8px; flex-wrap: wrap }
 .tabs a { padding: 8px 16px; border: 1px solid var(--edge); border-radius: 25px; font-size: 15px; font-weight: 600; color: var(--slate) }
 .tabs a[aria-current] { color: white; background: var(--blue); border-color: var(--blue) }
@@ -295,7 +294,6 @@ dialog h2 { font-size: 30px; margin-bottom: 12px }
   .tabs a { font-size: 14px; padding: 7px 12px }
   .links a, .links div { font-size: 15px; gap: 9px }
   .links span { font-size: 13px }
-  .conversation { font-size: 18px; background-image: linear-gradient(90deg,#d4eefe 45%,transparent 74%),url("./london.webp") }
   .quiz-hero { padding: 16px 20px }
   .quiz-hero strong { font-size: 19px }
   .quiz-hero span { font-size: 14px }
@@ -363,4 +361,122 @@ del { color: #8c2830; background: #ffe2e3 }
   .filters { display: grid; grid-template-columns: repeat(2,1fr) }
   .filters button { padding-inline: 4px; font-size: 14px }
   .backup button { flex: 1 0 110px }
+}
+
+/* 캐릭터 대화 */
+.role-banner, .player, .role-meter, .role-tools, .play-line, .rehearsal > div {
+  display: flex; align-items: center; gap: 12px;
+}
+.role-banner {
+  justify-content: space-between; padding: 27px 4%; border-radius: 20px;
+  background: linear-gradient(108deg,#edf5ff,#d7eaff);
+}
+.role-banner small { margin-bottom: 8px }
+.role-banner strong { font-size: clamp(21px,3vw,29px); line-height: 1.35; letter-spacing: -.04em }
+.role-banner span { display: block; margin-top: 6px; color: var(--slate) }
+.role-banner b {
+  display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; padding: 10px 16px;
+  background: var(--blue); color: white; border-radius: 12px; font-size: 15px;
+}
+.portrait { width: 78px; height: auto; aspect-ratio: 1 }
+.cast { display: flex; align-items: center; padding-right: 1% }
+.cast .portrait { width: clamp(80px,10vw,122px); border-radius: 50%; border: 4px solid white; box-shadow: 0 5px 12px #273e6010 }
+.cast .portrait + .portrait { margin-left: -15px }
+.cast .portrait:nth-child(even) { margin-top: 32px }
+.role-banner + .searchbox { margin-top: 20px }
+.phrase-library { margin: 32px 0 18px }
+.roleplay .section-heading a { flex: none }
+.roleplay .text { min-height: 44px; color: var(--blue) }
+.roleplay [lang=en] { letter-spacing: 0; word-break: normal }
+.cast-list, .style-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px }
+.cast-list a, .style-option { border-radius: 18px; border: 1px solid #dce4f1; text-align: left; padding: 22px }
+.cast-list a {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px;
+  background: linear-gradient(155deg,var(--tint),white 73%);
+}
+.cast-list h2 { font-size: 22px }
+.cast-list p { grid-column: 1/-1; font-size: 15px; color: var(--slate); min-height: 3.1em }
+.cast-list strong { font-size: 19px; grid-column: 1/-1 }
+.cast-list span { display: flex; grid-column: 1/-1; justify-content: space-between; align-items: center; color: var(--blue); font-size: 14px; font-weight: 650 }
+.player { border-radius: 18px; padding: 14px 18px; background: var(--tint); gap: 18px }
+.player b { font-size: 21px }
+.player span { display: block; color: var(--slate); font-size: 15px }
+.coach, .their-line, .my-line { background: #f1f4f9; padding: 15px 20px; border-radius: 4px 18px 18px; margin: 18px 0; width: fit-content; max-width: 92% }
+.my-line { margin-left: auto; color: #153ca7; font-weight: 620; background: #e5eeff; border-radius: 18px 4px 18px 18px }
+.style-example { padding: 0 8px; margin-bottom: 18px }
+.style-example span, .their-line [lang=en], .rehearsal [lang=en], #role-feedback [lang=en] { font-size: 19px; font-weight: 600 }
+.style-example p, .style-option span, .role-summary, #think p, .role-guide p { color: var(--slate); margin-top: 6px }
+.style-options { margin-bottom: 12px }
+.style-example button, .my-line button { margin-top: 10px }
+.my-line button { margin-left: auto }
+.style-options .role-tools { margin: auto 0 0; padding-top: 14px; justify-content: space-between; gap: 8px }
+.style-options .primary { min-height: 44px; padding-inline: 14px }
+.style-options .play-line { font-size: 14px }
+.style-options .primary, .style-options .play-line { flex: 1; justify-content: center; white-space: nowrap }
+.style-option { display: flex; flex-direction: column; gap: 6px; width: 100% }
+.style-option strong { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 18px; gap: 6px }
+.style-option b { margin-top: 9px; color: #1848c8 }
+.style-option span { font-size: 15px; margin-top: 0 }
+.scene-list { display: grid; gap: 12px }
+.scene-list small { margin: 0 }
+.role-tools { flex-wrap: wrap; margin: 15px 0 }
+.role-meter { justify-content: space-between; margin-bottom: 7px }
+.role-meter small { margin: 0 }
+.role-guide { margin: 18px 0 }
+.role-guide b { color: #1a42ad }
+.role-guide p { font-size: 17px; font-weight: 610 }
+.their-line { width: 100%; max-width: 100% }
+.their-line .role-tools { margin: 6px 0 }
+.play-line { min-height: 44px; gap: 6px; padding: 8px 12px; border-radius: 12px; background: white; color: #1f51c9; border: 1px solid #d6dfee; font-size: 15px; font-weight: 660 }
+.play-line.speaking { background: var(--blue); color: white; border-color: var(--blue) }
+.roleplay summary { color: #2b4d85; cursor: pointer; padding: 9px 0; font-weight: 620; font-size: 15px }
+#think { text-align: center; padding: 8px 0 }
+#think .primary { margin-top: 12px }
+#replies h2 { font-size: 19px }
+#replies .choices { margin-top: 12px }
+#replies .choice { min-height: 52px; font-size: 17px }
+#role-feedback:not(:empty) { background: #f1f6ff; margin-top: 16px; padding: 16px; border-radius: 14px; scroll-margin-bottom: 22px }
+#role-feedback .role-tools { justify-content: space-between; margin-bottom: 0 }
+#role-feedback p, .rehearsal p { margin: 6px 0 }
+.rehearsal > div { padding: 12px 0; border-bottom: 1px solid var(--edge); align-items: flex-start; gap: 18px }
+.rehearsal > div > button { flex: none }
+.rehearsal details p + p { color: #1745b9 }
+@media (hover:hover) {
+  .role-banner:hover b { background: #1742c1 }
+  .cast-list a:hover, button.style-option:hover, .play-line:hover { border-color: #3764df }
+}
+@media (max-width:700px) {
+  .role-banner { padding: 20px; gap: 9px }
+  .cast { display: grid; grid-template-columns: 1fr 1fr; padding: 0; gap: 4px }
+  .cast .portrait { width: clamp(43px,12vw,75px); border-width: 2px }
+  .cast .portrait + .portrait, .cast .portrait:nth-child(even) { margin: 0 }
+  .cast .portrait:only-child { grid-column: 1/-1; width: 76px }
+  .phrase-library { font-size: 20px; margin: 22px 0 13px }
+  .role-banner span, .role-summary, .player span { font-size: 14px }
+  .role-banner b { margin-top: 12px; padding: 10px 12px; gap: 5px; font-size: 14px }
+  .roleplay .section-heading { gap: 8px }
+  .roleplay .section-heading h1 { font-size: 22px }
+  .player, .their-line, .coach, .my-line, .style-option, .cast-list a { padding: 14px }
+  .player .portrait, .cast-list .portrait { width: 58px }
+  .player { gap: 12px }
+  .player b { font-size: 18px }
+  .cast-list, .style-options { grid-template-columns: 1fr; gap: 10px }
+  .cast-list a { gap: 8px 12px }
+  .cast-list strong { grid-column: 1 / -1; grid-row: 3; font-size: 17px }
+  .cast-list span { grid-column: 1 / -1; grid-row: 3; justify-self: end; font-size: 13px }
+  .cast-list h2 { font-size: 20px }
+  .cast-list p { min-height: 0 }
+  .style-option strong { font-size: 17px }
+  .style-option b { margin-top: 3px }
+  .role-tools { gap: 8px }
+  .role-tools .play-line { padding-inline: 9px; font-size: 14px }
+  .role-tools .primary, .role-tools .secondary { padding-inline: 12px; font-size: 15px }
+  .rehearsal > div { flex-direction: column; gap: 3px }
+  #replies .choice { font-size: 16px }
+}
+@media (max-width:370px) {
+  .role-banner { padding: 14px }
+  .role-banner strong { font-size: 19px }
+  .roleplay .section-heading h1 { font-size: 20px }
+  .cast-list span { grid-row: 4; justify-self: start }
 }
