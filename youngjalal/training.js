@@ -9,6 +9,12 @@ for (const scene of scenes) {
     }
   });
 }
+const spokenIds=new Set([...practiceCards.keys(),...discussionActivity]);
+function validActivity(key) {
+  return typeof key==='string' && (spokenIds.has(key) ||
+    (key.startsWith('word:') && vocabulary.has(key.slice(5))) ||
+    (key.startsWith('write:') && writingIds.has(key.slice(6))));
+}
 const goals = [4,8,12];
 const intervals = [0,1,3,7,14,30];
 function newTraining() {
@@ -16,7 +22,7 @@ function newTraining() {
 }
 function validTraining(t) {
   if (!t || !goals.includes(t.goal) || !validDay(t.day) || !Array.isArray(t.done) ||
-    new Set(t.done).size !== t.done.length || !t.done.every(key => practiceCards.has(key) || discussionActivity.has(key)) ||
+    new Set(t.done).size !== t.done.length || !t.done.every(validActivity) ||
     !t.memory || typeof t.memory !== 'object' || Array.isArray(t.memory) ||
     !Object.entries(t.memory).every(([key,m]) => practiceCards.has(key) && m &&
       Number.isInteger(m.level) && m.level >= 0 && m.level < intervals.length &&
@@ -68,13 +74,13 @@ function practiceBar(compact=false) {
   const due = dueCards().length;
   const task = resume && scenes.find(s => s.id === resume.scene);
   return `<div class="daily">
-    <div><strong>${done.length >= goal ? '🏆 오늘 목표 달성' : '🎯 오늘 연습한 표현'} <em>${done.length} / ${goal}</em></strong>
+    <div><strong>${done.length >= goal ? '🏆 오늘 목표 달성' : '🎯 오늘 마친 연습'} <em>${done.length} / ${goal}</em></strong>
     ${page==='home' ? `<span class="chain">${icon('flame',17)} 연속 학습 ${streak()}일</span>` : ''}
-    <progress aria-label="오늘 연습한 표현" value="${Math.min(goal,done.length)}" max="${goal}"></progress>
+    <progress aria-label="오늘 마친 연습" value="${Math.min(goal,done.length)}" max="${goal}"></progress>
     ${compact ? '' : `<div class="goal-set">하루 목표 ${goals.map(n => `<button data-action="goal" data-id="${n}" aria-pressed="${goal===n}">${n}개</button>`).join('')}</div>`}</div>
     <div class="role-tools">
       ${task ? `<a class="secondary" href="#roleplay/resume">▶ ${task.title} 이어서 하기</a>` : ''}
-      <a href="#recall" class="primary">${due ? '다시 볼 표현 '+due+'개' : '표현 떠올리기'} ${icon('arrow',17)}</a>
+      <a href="#recall" class="primary">${due ? '다시 볼 표현 '+due+'개' : '🎙️ 한 문장 말하기'} ${icon('arrow',17)}</a>
     </div></div>`;
 }
 function written(text) {

@@ -127,7 +127,7 @@ const talkModels = {
 };
 
 function newDiscussion() {
-  return {answers:discussionSteps.map(()=>''),checked:discussionSteps.map(()=>false)};
+  return {oral:discussionSteps.map(()=>false),answers:discussionSteps.map(()=>''),checked:discussionSteps.map(()=>false)};
 }
 function validDiscussionResponse(value) {
   return typeof value === 'string' && value.length<=700 && (value.match(/[a-z]+(?:['’][a-z]+)?/gi)||[]).length>=3;
@@ -139,8 +139,10 @@ function validDiscussions(data) {
     Object.entries(data).every(([id,row])=>discussionIds.has(id) && row &&
       Array.isArray(row.answers) && Array.isArray(row.checked) &&
       row.answers.length===discussionSteps.length && row.checked.length===discussionSteps.length &&
+      (row.oral===undefined || (Array.isArray(row.oral) && row.oral.length===discussionSteps.length &&
+        row.oral.every((flag,i)=>typeof flag==='boolean' && (!flag || row.checked[i])))) &&
       row.answers.every((value,i)=>typeof value==='string' && value.length<=700 &&
-        typeof row.checked[i]==='boolean' && (!row.checked[i] || validDiscussionResponse(value))));
+        typeof row.checked[i]==='boolean' && (!row.checked[i] || row.oral?.[i]===true || validDiscussionResponse(value))));
 }
 function discussionCount(id) {
   return progress.discussions[id]?.checked.filter(Boolean).length || 0;
@@ -161,7 +163,7 @@ function conductDiscussion() {
       <div class="section-heading"><h1>${reading.title}</h1><a href="#club">📚 책 토론 ${icon('right',16)}</a></div>
       <div class="debate-topic"><p lang="en-GB">${discussions[id][0][0]}</p><p>${discussions[id][0][1]}</p></div>
       <h2>누구의 관점으로 답하시겠습니까?</h2>
-      <p class="intro">같은 질문에 네 가지 관점으로 답할 수 있습니다. 역할마다 다섯 단계의 답변이 따로 저장됩니다.</p>
+      <p class="intro">같은 질문에 네 가지 관점으로 답할 수 있습니다. 역할마다 다섯 단계의 진행 상황과 작성한 메모가 따로 저장됩니다.</p>
       <div class="cast-list debate-cast">${actors.map(a=>`
         <a href="#discuss/${id}/${a.id}" style="--tint:${a.color}">
           ${portrait(a)}<div><small>${a.symbol} ${a.sign} · ${a.en}</small><h2>${a.name}</h2><b>${a.trait}</b></div>
@@ -172,15 +174,17 @@ function conductDiscussion() {
   }
   const key=id+':'+actor.id;
   const draft=progress.discussions[key] ??= newDiscussion();
+  draft.oral ??= discussionSteps.map(()=>false);
   const steps=discussions[id];
   const audioButton=(i,line,label)=>`<button type="button" class="play-line" data-role-action="listen"
     data-source="discuss-${id}" data-turn="${i}" data-line="${line}" data-speed="1">${icon('sound',17)} ${label}</button>`;
   const firstOpen=()=>draft.checked.indexOf(false);
   const show=(i,autoplay=true)=>{
+    recorder.dispose();
     stopSpeaking();
     const complete=i===-1;
     const count=discussionCount(key);
-    const previous=draft.answers.filter((_,j)=>draft.checked[j] && j<i).join(' ');
+    const previous=draft.answers.filter((_,j)=>draft.checked[j] && j<i).join(' ').trim();
     const parts=discussionSteps.map(([en,ko],j)=>`
       <button type="button" data-stage="${j}" ${i===j?'aria-current="step"':''} ${!draft.checked[j] && j>firstOpen()?'disabled':''}>
         <span lang="en-GB">${draft.checked[j]?'✓ ':j+1+'. '}${en}</span><span>${ko}</span>
@@ -193,10 +197,12 @@ function conductDiscussion() {
     document.querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>show(Number(b.dataset.stage)));
     const body=$('#discussion-body');
     if (complete) {
-      body.innerHTML=`<h2>🎙️ 내 토론 답변</h2><p class="intro">질문을 듣고 다섯 단계를 떠올리며 한 번에 말합니다. 위에서 단계를 누르면 해당 문장을 고칠 수 있습니다.</p>
+      body.innerHTML=`<h2>🎙️ 내 토론 답변</h2><p class="intro">질문을 듣고 다섯 단계를 떠올리며 한 번에 말합니다. 단계를 누르면 해당 답변을 다시 연습할 수 있습니다.</p>
         <div class="their-line"><p lang="en-GB">${steps[0][0]}</p>${audioButton(0,'q','첫 질문 다시 듣기')}</div>
+        ${recorder.panel('다섯 단계 이어 말하기')}
+        <div ${draft.answers.some(v=>v.trim())?'':'hidden'}><h3>작성한 메모</h3>
         <div class="role-tools"><button class="secondary" id="hide-response" aria-controls="paragraph" aria-expanded="true">답변 가리고 말하기</button></div>
-        <blockquote id="paragraph" lang="en-GB"></blockquote>
+        <blockquote id="paragraph" lang="en-GB"></blockquote></div>
         <h2>다시 연습하기</h2>
         <div class="role-tools"><a class="secondary" href="#discuss/${id}">🎭 다른 역할로 답하기</a>
         <a class="secondary" href="#read/${id}">📖 원문 다시 읽기</a><a class="text" href="#club">다른 책 고르기</a></div>`;
@@ -219,15 +225,19 @@ function conductDiscussion() {
         <div class="their-line"><small>독서 모임 진행자</small>
           <p lang="en-GB">${question}</p><p>${translation}</p>${audioButton(i,'q','질문 다시 듣기')}</div>
         <form id="response-form">
-          <h2><label for="response"><span lang="en-GB">${name}</span> · ${meaning}</label></h2>
-          <p class="help">${actor.persona} 소리 내어 답한 뒤 영어로 세 단어 이상 씁니다. 답은 자동 저장됩니다.</p>
+          <h2><span lang="en-GB">${name}</span> · ${meaning}</h2>
+          <p class="help">${actor.persona} 이번 단계에 맞게 한두 문장으로 말합니다.</p>
           <details class="support"><summary>💡 문장 시작과 원문 확인하기</summary>
             <b lang="en-GB">${i===0?actor.stem:starter}</b>
             <blockquote lang="en-GB">${reading.lines.map(line=>line[0]).join(' ')}</blockquote>
             ${progress.notes[id]?`<p>내가 쓴 해석 · ${escapeText(progress.notes[id])}</p>`:''}
           </details>
+          ${recorder.panel()}
+          <button type="button" class="primary" id="oral-check">말했습니다 · 예시 확인</button>
+          <details class="support" ${draft.answers[i]?'open':''}><summary>✍️ 글로 답하거나 메모하기</summary>
+          <label for="response">영어 세 단어 이상으로 답합니다. 메모는 자동 저장됩니다.</label>
           <textarea id="response" rows="3" maxlength="700" lang="en-GB" placeholder="Your own words" required></textarea>
-          <p role="alert" id="response-error"></p><button class="primary" id="compare-response">${actor.name}의 답변과 비교하기</button>
+          <p role="alert" id="response-error"></p><button class="primary" id="compare-response">${actor.name}의 답변과 비교하기</button></details>
         </form>
         <div id="response-check" hidden tabindex="-1">
           <small>${actor.name}의 예시 · 다른 해석도 가능합니다.</small><blockquote lang="en-GB">${sample}</blockquote>
@@ -237,14 +247,18 @@ function conductDiscussion() {
               <p lang="en-GB">${talkModels[id][a.id][i]}</p>${audioButton(i,a.id,a.name+'의 예시 듣기')}</div>`).join('')}
           </details>
           <label><input type="checkbox" id="self-check">${check}</label>
-          <button class="primary" id="next-stage" disabled>${count-Number(draft.checked[i])===4?'한 문단으로 읽기':'다음 질문 듣기'} ${icon('arrow',16)}</button>
+          <button class="primary" id="next-stage" disabled>${count-Number(draft.checked[i])===4?'다섯 단계 이어 말하기':'다음 질문 듣기'} ${icon('arrow',16)}</button>
         </div>`;
+      let oral=false;
       const input=$('#response');
       const error=$('#response-error');
       input.value=draft.answers[i];
       input.oninput=()=>{
         draft.answers[i]=input.value;
         draft.checked[i]=false;
+        draft.oral[i]=false;
+        oral=false;
+        $('#oral-check').hidden=false;
         $('#response-check').hidden=true;
         $('#compare-response').hidden=false;
         $('#self-check').checked=false;
@@ -262,21 +276,32 @@ function conductDiscussion() {
           input.focus();
           return;
         }
+        compare(false);
+      };
+      $('#oral-check').onclick=()=>compare(true);
+      function compare(byVoice) {
+        oral=byVoice;
+        recorder.pauseForModel();
+        stopSpeaking();
         error.textContent='';
+        $('#oral-check').hidden=true;
         $('#compare-response').hidden=true;
         $('#response-check').hidden=false;
         $('#response-check').focus({preventScroll:true});
         $('#response-check').scrollIntoView({block:'nearest'});
-      };
+      }
       $('#self-check').onchange=e=>$('#next-stage').disabled=!e.target.checked;
       $('#next-stage').onclick=()=>{
-        if (!$('#self-check').checked || !validDiscussionResponse(draft.answers[i])) return;
+        if (!$('#self-check').checked || (!oral && !validDiscussionResponse(draft.answers[i]))) return;
+        draft.oral[i]=oral;
+        if (oral && !progress.spoken.includes(key+':'+i)) progress.spoken.push(key+':'+i);
         draft.checked[i]=true;
         countToday(key+':'+i);
         save(true);
         show(firstOpen());
       };
     }
+    recorder.mount();
     main.focus({preventScroll:true});
     window.scrollTo(0,0);
     if (!complete && autoplay && window.navigator?.userActivation?.hasBeenActive) roleplay.listen($('.their-line .play-line'));

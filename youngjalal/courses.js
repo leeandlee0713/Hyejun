@@ -2,7 +2,7 @@
 
 const tracks = {
   academic: {
-    title:'학술영어', intro:'근거를 찾아 내 문장으로 씁니다.',
+    title:'학술영어', intro:'근거를 찾아 쓰고, 다시 다듬습니다.',
     entries:[
       ['grad','영국 대학원 영어','논문 초록 · 세미나 · 지도교수 이메일'],
       ['bbc','BBC 영문 기사','헤드라인 · 출처 · 숫자 읽기'],
@@ -10,7 +10,7 @@ const tracks = {
     ]
   },
   practical: {
-    title:'실용영어', intro:'영국식 영어로 대화를 이어 갑니다.',
+    title:'실용영어', intro:'영국식 영어를 듣고 직접 답합니다.',
     entries:[
       ['travel','여행','물건 사기 · 길 찾기','🧳'],
       ['school','학교','선생님 역할 · 학생 역할','🏫'],
@@ -20,10 +20,11 @@ const tracks = {
 };
 const readingIds = new Set(readings.map(r=>r.id));
 const validNotes = notes => notes && typeof notes==='object' && !Array.isArray(notes) &&
-  Object.entries(notes).every(([k,v]) => (readingIds.has(k) || k==='article') &&
+  Object.entries(notes).every(([k,v]) => (writingIds.has(k) || k==='article') &&
     typeof v==='string' && v.length<=1600);
 function trackOf(route) {
-  if (['academic','grad','bbc','read','study','edit'].includes(route)) return 'academic';
+  if (['vocab','word','recite'].includes(route)) return 'vocab';
+  if (['academic','write','grad','bbc','read','study','edit'].includes(route)) return 'academic';
   if (['practical','travel','school','club','discuss','phrases','roleplay','recall'].includes(route)) return 'practical';
   return route;
 }
@@ -32,6 +33,7 @@ function chapterNav() {
   if (!Object.hasOwn(tracks,track) || page === track) return '';
   const topic = page==='roleplay' ? actors.find(a=>a.id===section)?.topic : section;
   const category = page==='discuss' || (page==='roleplay' && Object.hasOwn(clubRoles,location.hash.split('/')[2])) ? 'club' :
+    page==='write' ? (writingTasks.find(t=>t.id===section)?.course||section) :
     ['study','edit'].includes(page) ? 'grad' :
     ['roleplay','phrases','recall'].includes(page) ?
       ({shop:'travel',directions:'travel',teacher:'school',student:'school',club:'club'})[topic] : page;
@@ -46,11 +48,13 @@ function directory(id, home=false) {
       <p>${intro}</p>${art}</div>
     <div class="track-entries">${entries.map(([route,label,desc,emoji],index) =>
       `<a href="#${route}"><span aria-hidden="true">${emoji||'0'+(index+1)}</span><div><strong>${label}</strong>
-        <p>${desc}</p></div>${icon('right',18)}</a>`).join('')}</div></section>`;
+        <p>${desc}</p></div>${icon('right',18)}</a>`).join('')}</div>
+    <a class="track-start" href="${id==='academic'?'#write':'#roleplay'}">
+      ${id==='academic'?'✎ &nbsp; 쓰기 연습 시작':'🎙️ &nbsp; 말하기 연습 시작'} ${icon('arrow',18)}</a></section>`;
 }
 function studyLinks() {
   return `<div class="tool-links"><a href="#study">심화 학습 <b>30</b></a><a href="#edit">영문 교정 <b>14</b></a>
-    <a href="#quiz/all">심화 종합 퀴즈 ${icon('right',17)}</a></div>`;
+    <a href="#write">학술영어 쓰기 <b>18</b></a></div>`;
 }
 function hub() {
   const study = page==='academic';
@@ -58,7 +62,7 @@ function hub() {
     ${study ? `<h2>읽기와 쓰기 연습</h2>${studyLinks()}
       <h2>분야별 심화 학습</h2>${studyCards()}` :
       `${practiceBar()}${roleBanner()}<div class="tool-links">
-        <a href="#phrases">🗂️ 여행·학교 표현 80개</a><a href="#quiz/phrases">⚡ 회화 퀴즈</a></div>`}
+        <a href="#phrases">🗂️ 여행·학교 표현 80개</a><a href="#recall">🎙️ 보고 말하기</a></div>`}
     </section>`;
 }
 const topicTitles = {shop:'🛍️ 물건 사기',directions:'🗺️ 길 찾기',teacher:'👩‍🏫 선생님 역할',student:'🎒 학생 역할'};
@@ -73,7 +77,7 @@ function locationCourse() {
       <div class="mini-scenes">${scenes.filter(s=>!s.club && s.actor===actor.id).map((s,i)=>
         `<a href="#roleplay/${actor.id}/${s.id}"><b>${progress.roles[s.id]?'✅':i+1}</b>${s.title}${icon('right',16)}</a>`).join('')}</div>
       <div class="role-tools"><a class="primary" href="#roleplay/${actor.id}">🎭 역할 맡기</a>
-        <a class="secondary" href="#recall/${t.id}">🧩 표현 연습</a>
+        <a class="secondary" href="#recall/${t.id}">🎙️ 말하기 연습</a>
         <a class="text" href="#phrases/${t.id}">표현 20개 ${icon('right',14)}</a></div>
       </section>`;
   }).join('');
@@ -106,6 +110,7 @@ function readingMenu() {
     read:'저작권 보호 기간이 끝난 영국 고전 세 편을 발췌했습니다. 문장을 분석한 다음 독서 모임에서 해석을 말해 봅니다.'
   };
   main.innerHTML = `<section class="sub narrow"><h1>${label}</h1><p class="intro">${intro[page]}</p>
+    <a class="primary" href="#write/${page}">이 분야 쓰기 과제 6개 ${icon('arrow',16)}</a>
     <div class="reading-list">${readings.filter(r=>r.course===page).map((r,i)=>
       `<a href="#${page}/${r.id}"><b class="folio">${progress.analysed.includes(r.id)?icon('check'):'0'+(i+1)}</b><div>
        <small>${r.source}</small><h2>${r.title}</h2>
@@ -130,6 +135,7 @@ function bindNote(id) {
   el.oninput = () => {
     if (el.value) progress.notes[id] = el.value;
     else delete progress.notes[id];
+    if (progress.writing[id]) Object.assign(progress.writing[id],{done:false,reviewed:false,checks:[false,false]});
     const compare = $('#show-sample');
     if (compare) {
       compare.disabled = !el.value.trim();
@@ -153,7 +159,8 @@ function analyse(r) {
     <div id="insights" ${progress.analysed.includes(r.id)?'':'hidden'}><h2>문장별 해석과 분석</h2>
       ${r.lines.map(([,ko,detail],i)=>`<div class="insight"><b>${i+1}. ${ko}</b><p>${detail}</p></div>`).join('')}
       <h2>내 문장으로 쓰기</h2>${noteField(r.note)}
-      <button class="primary" id="show-sample" ${progress.notes[r.id]?.trim()?'':'disabled'}>예시와 비교하기</button>
+      <a class="primary" href="#write/${r.id}">초안 점검하고 고쳐 쓰기 ${icon('arrow',16)}</a>
+      <button class="secondary" id="show-sample" ${progress.notes[r.id]?.trim()?'':'disabled'}>예시와 비교하기</button>
       <div id="sample" hidden tabindex="-1"><small>가능한 답변의 한 예입니다.</small><blockquote lang="en-GB">${r.sample}</blockquote></div>
       <div class="role-tools">${r.original?discussionLink(r.id):
         r.next?`<a class="secondary" href="#${r.next[0]}">${r.next[1]}</a>`:'<a class="secondary" href="#bbc">다른 기사 분석하기</a>'}
@@ -225,7 +232,7 @@ function analyseArticle() {
   }).join('');
 }
 
-// 기존 124개 수업·표현의 집계와 별도로 새 과정의 관련 지문과 대화도 찾습니다.
+// 기존 124개 수업·표현의 집계와 별도로 새 과정의 관련 지문·대화·쓰기·어휘도 찾습니다.
 function relatedCourses(matches) {
   const links = [];
   for (const r of readings) {
@@ -244,6 +251,12 @@ function relatedCourses(matches) {
       links.push([sceneRoute(s.id).slice(1),'대화 · '+s.title]);
     }
   }
+  for (const t of writingTasks) {
+    if ([t.title,t.brief,t.source,t.model].some(matches)) links.push(['write/'+t.id,'쓰기 · '+t.title]);
+  }
+  for (const v of lexicon) {
+    if ([v.en,v.ko,v.group,v.root,v.tip,v.example,v.translation].some(matches)) links.push(['word/'+v.id,'어휘 · '+v.en]);
+  }
   if (!links.length) return '';
-  return `<div class="related-links"><h2>관련 지문과 대화</h2>${links.map(([route,label])=>`<a href="#${route}">${label}</a>`).join('')}</div>`;
+  return `<div class="related-links"><h2>관련 지문·대화·쓰기·어휘</h2>${links.map(([route,label])=>`<a href="#${route}">${label}</a>`).join('')}</div>`;
 }

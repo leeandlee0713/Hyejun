@@ -64,6 +64,9 @@ function normalizeProgress(data = {}) {
     saved: ids('saved'), learned: ids('learned'), mistakes: ids('mistakes'),
     days: Array.isArray(data.days) ? [...new Set(data.days.filter(validDay))] : [],
     discussions: validDiscussions(data.discussions) ? data.discussions : {},
+    words: validWords(data.words) ? data.words : {},
+    writing: validWriting(data.writing,data.notes) ? data.writing : {},
+    spoken: ids('spoken',spokenIds),
     analysed: ids('analysed', readingIds),
     training: validTraining(data.training) ? data.training : newTraining(),
     notes: validNotes(data.notes) ? data.notes : {},
@@ -88,6 +91,9 @@ function parseBackup(text) {
       !data.drafts || typeof data.drafts !== 'object' || Array.isArray(data.drafts) ||
       !Object.entries(data.drafts).every(validDraft) ||
       ('discussions' in data && !validDiscussions(data.discussions)) ||
+      ('words' in data && !validWords(data.words)) ||
+      ('writing' in data && !validWriting(data.writing,data.notes)) ||
+      ('spoken' in data && !ids('spoken',spokenIds)) ||
       ('analysed' in data && !ids('analysed', readingIds)) ||
       ('notes' in data && !validNotes(data.notes)) ||
       ('training' in data && !validTraining(data.training)) ||
@@ -116,7 +122,6 @@ async function restoreProgress(file) {
   try { localStorage.setItem(storageKey,JSON.stringify(next)); }
   catch { return notify('저장 공간이 부족하거나 저장이 차단되어 복원하지 못했습니다.'); }
   progress = next;
-  quick = undefined;
   render();
   notify('학습 기록과 초안을 복원했습니다.');
 }
@@ -276,6 +281,9 @@ function home() {
   const suggestions = [0,1,2].map(i => book.get(picks[(dayOffset() + i) % picks.length]));
   main.innerHTML = `<div class="welcome"><h1>오늘의 영어 수업</h1></div>
     <div class="directories">${directory('academic',true)}${directory('practical',true)}</div>
+    <a href="#vocab" class="word-strip">
+      <strong>어휘향상</strong><span>수능 · 대학원 고급어휘 120개 <b>✦</b> 심리표현 60개</span>
+      <i lang="en-GB">in · vis · ible</i>${icon('right',19)}</a>
     ${practiceBar(true)}
     <section class="hero block" aria-label="오늘의 뉘앙스">${hero()}</section>
     ${studyLinks()}
@@ -283,8 +291,9 @@ function home() {
       <section>${heading('추천 심화 학습','study/all','전체 보기')}
         <div class="panel picks">${list(suggestions)}</div>
       </section>
-      <section>${heading('오늘의 퀴즈','quiz','더 풀기')}
-        <div class="panel" id="quick">${quickQuiz()}</div>
+      <section>${heading('오늘의 심리표현','vocab/mind','전체 보기')}
+        <div class="panel feeling-pick">${wordTile(wordList('mind')[dayOffset()%feelings.length])}
+        ${wordExample(wordList('mind')[dayOffset()%feelings.length])}</div>
       </section>
     </div>`;
 }
@@ -307,9 +316,10 @@ function library() {
   const selected = groups.find(([key]) => section === key) || groups[0];
   main.innerHTML = `<section class="sub">
     <h1>${search ? '통합 검색' : saved ? '내 보관함' : pro ? '심화 학습' : '일상 회화'}</h1>
-    ${page === 'phrases' ? roleBanner(section) + `<div class="role-tools"><a class="secondary" href="#recall${topics.some(t=>t.id===section)?'/'+section:''}">🧩 표현 떠올리기</a><a class="text" href="#practical">실용영어 전체 ${icon('right',15)}</a></div>` + (!section ? `<h2 class="phrase-library">여행과 학교에서 쓰는 ${expressions.length}문장</h2>` : '') : ''}
+    ${saved?'<a class="shelf" href="#vocab/saved">★ 보관한 어휘 '+wordList('saved').length+'개 보기</a>':''}
+    ${page === 'phrases' ? roleBanner(section) + `<div class="role-tools"><a class="secondary" href="#recall${topics.some(t=>t.id===section)?'/'+section:''}">🎙️ 표현 말하기</a><a class="text" href="#practical">실용영어 전체 ${icon('right',15)}</a></div>` + (!section ? `<h2 class="phrase-library">여행과 학교에서 쓰는 ${expressions.length}문장</h2>` : '') : ''}
     <label class="searchbox">${icon('search')}
-    <input type="search" aria-label="영어나 한국어로 검색" placeholder="${search ? '수업, 교정 과제, 회화에서 검색' : '영어나 한국어로 검색'}" autocomplete="off"></label>
+    <input type="search" aria-label="영어나 한국어로 검색" placeholder="${search ? '수업, 표현, 어휘, 쓰기 과제 검색' : '영어나 한국어로 검색'}" autocomplete="off"></label>
     ${search ? '<div class="tabs filters" role="group" aria-label="검색 범위"></div>' : !saved && !section ? (pro ? studyCards() : phraseCards()) : tabs(groups, selected[0], page)}
     ${search ? '<div id="related-courses"></div>' : ''}
     <div class="result-heading" aria-live="polite"></div><div class="panel" id="results"></div>
@@ -357,7 +367,7 @@ function listResults() {
   if (tiles) tiles.hidden = !!query;
   const group = saved ? key : topicName(section) ? section : page === 'phrases' ? 'phrases' : 'all';
   $('.result-heading').innerHTML = `<h2>${query ? '검색 결과' : topicName(section) || '전체'} <em>${items.length + results.length}</em></h2>
-    ${!query && items.some(quizEligible) && page !== 'search' ? `<a href="#quiz/${group}">퀴즈로 연습하기 ${icon('right',16)}</a>` : ''}`;
+    ${!query && items.some(quizEligible) && page !== 'search' ? `<a href="#quiz/${group}">확인 문제 풀기 ${icon('right',16)}</a>` : ''}`;
   const empty = query ? '검색 결과가 없습니다. 다른 말로 검색하십시오.' :
     {saved:'다시 볼 수업이나 표현 옆의 북마크를 누르십시오.',learned:'수업에서 학습 완료를 누르면 여기에 모입니다.',mistakes:'다시 풀어야 할 문제가 없습니다.'}[key];
   if (page==='search' && !items.length && !results.length && $('#related-courses').innerHTML) {
@@ -365,7 +375,7 @@ function listResults() {
     $('#results').innerHTML='';
     return;
   }
-  $('#results').innerHTML = tasks + list(items, excerpts) || `<div class="empty">${empty}<a href="#${key === 'mistakes' ? 'quiz' : 'study'}">${key === 'mistakes' ? '퀴즈 풀기' : '수업 둘러보기'} ${icon('arrow',18)}</a></div>`;
+  $('#results').innerHTML = tasks + list(items, excerpts) || `<div class="empty">${empty}<a href="#${key === 'mistakes' ? 'vocab' : 'study'}">${key === 'mistakes' ? '어휘 연습하기' : '수업 둘러보기'} ${icon('arrow',18)}</a></div>`;
 }
 
 const refs = {
@@ -379,6 +389,7 @@ function reference(ref) {
   return `<a target="_blank" rel="noopener noreferrer" class="ref" href="${base + slug}${type === 'p' ? '/' : ''}">더 읽기 · ${title} ↗</a>`;
 }
 function showDialog(title, tag, contents) {
+  recorder.pauseForModel();
   stopSpeaking();
   if (sheet.contains($('#notice'))) document.body.append($('#notice'));
   sheet.innerHTML = `<div class="modal-head"><span>${tag}</span>
@@ -405,15 +416,15 @@ function lesson(p) {
 function stats() {
   const n = units.filter(p => progress.learned.includes(p.id)).length;
   showDialog('내 학습','학습 기록',`<p class="streak">${icon('flame',24)} 연속 학습 ${streak()}일 · 총 ${progress.days.length}일</p>
-    <p class="totals">누적 퀴즈 풀이 <b>${progress.attempts}문제</b> · 정답률 <b>${progress.attempts ? Math.round(progress.correct * 100 / progress.attempts) + '%' : '—'}</b></p>
+    ${progress.attempts?`<p class="totals">누적 확인 문제 풀이 <b>${progress.attempts}문제</b> · 정답률 <b>${Math.round(progress.correct * 100 / progress.attempts)}%</b></p>`:''}
     ${practiceBar(true)}
-    ${[['academic','지문 근거 찾기',progress.analysed.length,readings.length],['club','책 토론 5단계 답변',Object.keys(progress.discussions).filter(k=>discussionCount(k)===5).length,Object.keys(discussions).length*actors.length],['study','심화 학습',n,units.length],['edit','영문 교정',progress.edited.length,assignments.length],['roleplay','캐릭터 대화 과제',Object.keys(progress.roles).length,scenes.length],['phrases','일상 회화',expressions.filter(p => progress.learned.includes(p.id)).length,expressions.length]]
+    ${[['write','학술영어 쓰기',writingCount(),writingTasks.length],['practical','직접 말한 답변',progress.spoken.length,spokenIds.size],['vocab','연습한 어휘',wordCount(),lexicon.length],['academic','지문 근거 찾기',progress.analysed.length,readings.length],['club','책 토론 5단계 답변',Object.keys(progress.discussions).filter(k=>discussionCount(k)===5).length,Object.keys(discussions).length*actors.length],['study','심화 학습',n,units.length],['edit','영문 교정',progress.edited.length,assignments.length],['roleplay','캐릭터 대화 과제',Object.keys(progress.roles).length,scenes.length],['phrases','일상 회화',expressions.filter(p => progress.learned.includes(p.id)).length,expressions.length]]
       .map(([url,title,count,max]) => `<a class="progress" href="#${url}">${title} <span>${count} / ${max}</span><progress aria-label="${title} 진도" max="${max}" value="${count}"></progress></a>`).join('')}
-    <p>캐릭터 대화는 네 번의 문답을 마치면 과제 하나가 완료됩니다. 하루 목표에는 대화·표현 연습과 책 토론에서 완성한 답변을 각각 한 번씩 반영합니다. 퀴즈 통계에는 오늘의 퀴즈와 실전 퀴즈 풀이만 포함합니다.</p>
+    <p>하루 목표에는 완성한 글, 대화와 토론 답변, 떠올리기 연습을 마친 어휘를 항목별로 한 번씩 반영합니다. 말하기 기록은 직접 점검한 답변 수입니다. 확인 문제 통계에는 이전 퀴즈 기록이 포함됩니다.</p>
     <div class="controls"><a class="secondary" href="#saved">보관함 ${collection('saved').length}</a>
       <a class="primary" href="#saved/mistakes">오답 노트 ${collection('mistakes').length}</a></div>
     <h3>기록과 초안 백업</h3>
-    <p>불러오면 현재 기록과 초안이 교체됩니다.</p>
+    <p>녹음은 백업에 포함되지 않습니다. 불러오면 현재 기록과 초안이 교체됩니다.</p>
     <div class="controls backup">
       <button class="secondary" data-action="export">JSON 내보내기</button>
       <button class="secondary" data-action="import">JSON 불러오기</button>
@@ -439,13 +450,13 @@ function question(p) {
   const choices = p.options || [p.ko, ...shuffle(expressions.filter(o => o.topic === p.topic && o.id !== p.id)).slice(0,2).map(o => o.ko)];
   return {p, options:shuffle(choices), correct:choices[0], prompt:p.prompt || `A(${p.speaker})의 말은 무슨 뜻입니까?\nA. ${p.en}\nB. ${p.cue}`};
 }
-function renderQuestion(q, quick = false) {
+function renderQuestion(q) {
   const {p,options,correct,prompt,answer} = q;
   const [brief,...text] = prompt.split('\n');
   const choices = options.map((s,i) => {
     const picked = answer === s;
     const right = answer && correct === s;
-    return `<button data-action="${quick ? 'quick' : 'answer'}" data-index="${i}" class="choice ${right ? 'right' : picked ? 'wrong' : ''}" ${answer ? 'disabled' : ''}>
+    return `<button data-action="answer" data-index="${i}" class="choice ${right ? 'right' : picked ? 'wrong' : ''}" ${answer ? 'disabled' : ''}>
       <b>${'ABC'[i]}</b><span lang="${p.a ? 'en-GB' : 'ko'}">${s}</span>${picked || right ? icon(right ? 'check' : 'close',18) : ''}</button>`;
   }).join('');
   const feedback = answer ? `<div class="feedback" tabindex="-1" role="status">
@@ -453,22 +464,8 @@ function renderQuestion(q, quick = false) {
     <p>${p.why || p.tip}</p>
     <button class="text" data-action="open" data-id="${p.id}">관련 수업 보기 ${icon('right',15)}</button></div>` : '';
   return `<div class="question"><small>${topicName(p.topic)}</small>
-    ${quick ? `<h3>${brief}</h3>` : `<h2>${brief}</h2>`}${text.length ? '<p lang="en-GB">'+text.join('<br>')+'</p>' : ''}
+    <h2>${brief}</h2>${text.length ? '<p lang="en-GB">'+text.join('<br>')+'</p>' : ''}
     <div class="choices">${choices}</div>${feedback}</div>`;
-}
-let quick;
-function quickQuiz() {
-  const p = quizUnits[(dayOffset() + 2) % quizUnits.length];
-  if (quick?.p !== p) {
-    quick = question(p);
-    const record = progress.quick;
-    if (record?.day === dayNumber() && record.id === p.id && p.options.includes(record.answer)) {
-      if (Array.isArray(record.options) && record.options.length === 3 &&
-          p.options.every(s => record.options.includes(s))) quick.options = record.options;
-      quick.answer = record.answer;
-    }
-  }
-  return renderQuestion(quick,true);
 }
 function submit(q, i) {
   if (q.answer || !q.options[i]) return;
@@ -478,12 +475,7 @@ function submit(q, i) {
   const id = q.p.id;
   progress.mistakes = progress.mistakes.filter(x => x !== id);
   if (q.answer !== q.correct) progress.mistakes.unshift(id);
-  if (q === quick) {
-    progress.quick = {day:dayNumber(),id,options:q.options,answer:q.answer};
-    $('#quick').innerHTML = quickQuiz();
-    $('#quick .feedback')?.focus({preventScroll:true});
-  } else quizStep();
-  save(true);
+  quizStep();  save(true);
 }
 let round, position, pool;
 function start(items) {
@@ -493,7 +485,7 @@ function start(items) {
     shuffle(quizUnits.filter(p => p.topic === t.id))[0]) : items.filter(quizEligible);
   round = shuffle(picks).slice(0,5).map(question);
   if (!round.length) {
-    main.innerHTML = '<div class="sub empty">풀 수 있는 문제가 없습니다.<a href="#quiz">다른 퀴즈 선택</a></div>';
+    main.innerHTML = '<div class="sub empty">풀 수 있는 문제가 없습니다.<a href="#study">심화 학습으로</a></div>';
     return;
   }
   quizStep();
@@ -502,14 +494,14 @@ function quizStep() {
   const q = round[position];
   const wrong = round.filter(q => q.answer !== q.correct);
   const panel = q ? `<div class="meter"><span>${position + 1} / ${round.length}</span>
-      <progress aria-label="퀴즈 진행률" value="${position + Number(!!q.answer)}" max="${round.length}"></progress>${bookmark(q.p.id, !q.answer)}</div>
+      <progress aria-label="확인 문제 진행률" value="${position + Number(!!q.answer)}" max="${round.length}"></progress>${bookmark(q.p.id, !q.answer)}</div>
     ${renderQuestion(q)}
     ${q.answer ? `<button data-action="more" class="primary wide">${position === round.length - 1 ? '결과 보기' : '다음 문제'} ${icon('arrow',20)}</button>` : ''}`
   : `<h2>${round.length}문제 중 ${round.length-wrong.length}문제 정답</h2><p>수업을 열어 예문과 해설을 다시 볼 수 있습니다.</p>
     ${list(round.map(q => q.p))}
     <div class="controls"><button class="secondary" data-action="restart">다시 풀기</button>
-    ${wrong.length ? '<button class="primary" data-action="retry">틀린 문제만 풀기</button>' : '<a class="primary" href="#quiz">다른 퀴즈</a>'}</div>`;
-  main.innerHTML = `<section class="sub narrow"><div class="section-heading"><h1>실전 퀴즈</h1><a href="#quiz">퀴즈 목록 ${icon('right',16)}</a></div>
+    ${wrong.length ? '<button class="primary" data-action="retry">틀린 문제만 풀기</button>' : '<a class="primary" href="#vocab">어휘 연습하기</a>'}</div>`;
+  main.innerHTML = `<section class="sub narrow"><div class="section-heading"><h1>확인 문제</h1><a href="#saved/mistakes">오답 노트 ${icon('right',16)}</a></div>
     <div class="panel session">${panel}</div></section>`;
   if (q?.answer) $('[data-action="more"]').focus({preventScroll:true});
   else { main.focus({preventScroll:true}); window.scrollTo(0,0); }
@@ -521,29 +513,11 @@ function quizPool(id) {
   if (id === 'item') return [book.get(canonical(location.hash.split('/')[2]))].filter(quizEligible);
   return [...quizUnits,...expressions].filter(p => p.topic === id);
 }
-function quizLinks(groups) {
-  return `<div class="panel links quiz-links">${groups.map(({id,name}) => {
-    const n = quizPool(id).length;
-    return n ? `<a href="#quiz/${id}">${name}<span>${n}문제 중 ${Math.min(n,5)}문제 ${icon('right',17)}</span></a>` :
-      `<div>${name}<span>풀 수 있는 문제 없음</span></div>`;
-  }).join('')}</div>`;
-}
+// Keep links to individual lesson checks and previous review sessions working.
 function quiz() {
-  if (section) {
-    const items = quizPool(section);
-    if (items.length) return start(items);
-    location.replace('#quiz');
-    return;
-  }
-  main.innerHTML = `<section class="sub narrow"><h1>실전 퀴즈</h1>
-    <p class="intro">한 번에 최대 5문제입니다. 문맥에 가장 잘 맞는 답을 고르십시오.</p>
-    <a class="quiz-hero" href="#quiz/all"><div><strong>심화 종합 퀴즈</strong><span>네 분야에서 한 문제씩 출제합니다.</span></div>${art(5,true)}</a>
-    ${quizLinks(quizSubjects)}
-    <div class="section-heading edit-group"><h2>일상 회화</h2><a href="#roleplay">캐릭터 대화 연습 ${icon('right',16)}</a></div>
-    ${quizLinks([{id:'phrases',name:'일상 회화 전체'}, ...topics])}
-    <h2 class="edit-group">나의 복습</h2>
-    ${quizLinks([{id:'saved',name:'저장한 항목'},{id:'mistakes',name:'오답 노트'},{id:'learned',name:'학습한 항목'}])}
-  </section>`;
+  const items=quizPool(section);
+  if (section && items.length) return start(items);
+  location.replace('#vocab');
 }
 
 // 원문 길이가 짧고 초안은 2,400자 이하입니다. 공백과 구두점도 그대로 보존합니다.
@@ -628,6 +602,7 @@ function editor() {
 }
 function render() {
   if (sheet.open) sheet.close();
+  recorder.dispose();
   stopSpeaking();
   [page,section] = location.hash.slice(1).split('/');
   if (page === 'phrases' && section && section !== 'all' && !topics.some(t => t.id === section)) {
@@ -643,6 +618,7 @@ function render() {
     return;
   }
   const routes = {
+    write:writeLesson, vocab:wordHome, word:wordDetail, recite,
     discuss:conductDiscussion, academic:hub, practical:hub, travel:locationCourse, school:locationCourse, club:bookClub,
     grad:readingMenu, read:readingMenu, bbc:readingMenu, recall:roleplay.review, roleplay:roleplay.setup,
     search:library, home, study:library, edit:editor, quiz, saved:library, phrases:library
@@ -701,7 +677,6 @@ document.addEventListener('click', event => {
       }
       notify('학습을 기록했습니다.');
       break;
-    case 'quick': submit(quick, Number(index)); break;
     case 'answer': submit(round[position], Number(index)); break;
     case 'more': position++; quizStep(); break;
     case 'retry': start(round.filter(q => q.answer !== q.correct).map(q => q.p)); break;
@@ -744,12 +719,17 @@ window.addEventListener('hashchange', render);
 window.addEventListener('pagehide', stopSpeaking);
 window.addEventListener('storage', event => {
   if (event.key !== storageKey) return;
-  const previous = progress.quick;
-  progress = readProgress();
-  if (JSON.stringify(previous) !== JSON.stringify(progress.quick)) {
-    quick = undefined;
-    if (page === 'home') $('#quick').innerHTML = quickQuiz();
+  const latest=readProgress();
+  // Preserve the object currently bound to a form or a recording when another tab saves.
+  if (page==='write' && progress.writing[section]) {
+    latest.writing[section]=progress.writing[section];
+    if (progress.notes[section]!==undefined) latest.notes[section]=progress.notes[section];
   }
+  if (page==='word' && progress.words[section]) latest.words[section]=progress.words[section];
+  const role=section+':'+location.hash.split('/')[2];
+  if (page==='discuss' && progress.discussions[role]) latest.discussions[role]=progress.discussions[role];
+  progress=latest;
+  if (page==='vocab') $('.lex-find input').oninput();
   if (page === 'saved') listResults();
   document.querySelectorAll('.mark').forEach(el => el.setAttribute('aria-pressed', progress.saved.includes(el.dataset.id)));
 });

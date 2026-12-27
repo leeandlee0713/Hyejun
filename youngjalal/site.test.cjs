@@ -24,7 +24,7 @@ function load() {
     localStorage:{getItem:k => store.get(k), setItem:(k,v) => store.set(k,v)}
   });
   const run = code => vm.runInContext(code,context);
-  for (const file of ['phrases.js','advanced.js','dialogues.js','readings.js','discussion.js','training.js','courses.js','roleplay.js','app.js']) run(read(file));
+  for (const [,file] of read('index.html').matchAll(/<script defer src="\.\/([^"?]+)/g)) run(read(file));
   return run;
 }
 test('수업 키가 고유하고 각 분야의 예문, 보기, 풀이, 참고 링크가 있다', () => {
@@ -176,7 +176,7 @@ test('퀴즈 제목은 제출 후에만 표시하며 중복 제출을 집계하�
   assert.match(run('main.innerHTML'),/aria-label="현재 문제 보관함에 저장"/);
   run('submit(round[0],round[0].options.indexOf("Even if")); submit(round[0],0)');
   assert.match(run('main.innerHTML'),/aria-label="Even if vs\. Even though 보관함에 저장"/);
-  run('submit(quick,quick.options.findIndex(v => v !== quick.correct))');
+  run('start([book.get("even")]); submit(round[0],round[0].options.findIndex(v => v !== round[0].correct))');
   assert.equal(run('readProgress().attempts'),2);
   assert.equal(run('readProgress().correct'),1);
 });
@@ -223,7 +223,7 @@ test('남아 있는 예전 링크와 보관함, 오답, 홈에서도 어휘 문�
   const run = load();
   for (const route of ['#quiz','#quiz/lexis','#quiz/item/imply','#quiz/item/seat']) {
     run(`location.hash="${route}"; render()`);
-    assert.equal(run('location.hash'),'#quiz');
+    assert.equal(run('location.hash'),'#vocab');
     assert.doesNotMatch(run('main.innerHTML'),/어휘와 뉘앙스|#quiz\/lexis/);
   }
   run('location.hash="#study/lexis"; render(); lesson(book.get("imply"))');
@@ -235,10 +235,9 @@ test('남아 있는 예전 링크와 보관함, 오답, 홈에서도 어휘 문�
     run('start(pool)');
     assert.equal(run('round.length'),2);
   }
-  for (let i=0; i<30; i++) {
-    run(`progress.start=dayNumber()-${i}; quickQuiz()`);
-    assert.notEqual(run('quick.p.topic'),'lexis');
-  }
+  run('location.hash="#home";render()');
+  assert.doesNotMatch(run('main.innerHTML')+read('index.html'),/실전 퀴즈|오늘의 퀴즈/);
+  assert.match(run('main.innerHTML'),/href="#vocab"/);
 });
 
 test('이전 회화의 ID는 백업에 보존하되 목록이나 새 진도에는 표시하지 않습니다', () => {
@@ -461,4 +460,106 @@ test('독서 토론의 하루 목표는 답변 단계별로 한 번만 오르고
     run(`$('.searchbox input').value='${query}';listResults()`);
     assert.ok(run("$('#related-courses').innerHTML").includes('#'+route));
   }
+});
+
+test('어휘 180개 모두 예문과 영국식 음성이 있고 어근별 짝과 접사를 복원할 수 있습니다', () => {
+  const run=load();
+  const words=run('lexicon');
+  assert.equal(words.length,180);
+  assert.equal(new Set(words.map(v=>v.id)).size,180);
+  assert.equal(new Set(words.map(v=>v.en)).size,180);
+  assert.equal(new Set(words.map(v=>v.example)).size,180);
+  const voiceDir=path.join(__dirname,'voices','vocabulary');
+  assert.deepEqual(new Set(fs.readdirSync(voiceDir)), new Set(words.map(v=>v.id+'.mp3')));
+  for (const level of ['exam','grad','mind']) assert.equal(run(`wordList('${level}').length`),60);
+  assert.equal(run('new Set(feelings.map(row=>row[1])).size'),10);
+  for (const v of words) {
+    assert.ok(v.en && v.ko && v.translation && v.answer && v.example,v.id);
+    assert.match(v.id,/^[a-z-]+$/);
+    assert.equal(v.before+v.answer+v.after,v.example);
+    assert.doesNotMatch(v.example,/[[\]]|undefined/);
+    assert.ok(fs.statSync(path.join(voiceDir,v.id+'.mp3')).size>5000,v.id);
+    if (v.level==='mind') {
+      assert.ok(v.group && v.tip && v.answer.trim(),v.id);
+      assert.match(v.tip,/(다|오)\.$/,v.id);
+      continue;
+    }
+    const [prefix,stem,suffix]=v.parts;
+    assert.ok(stem && v.root && v.extra && (prefix || suffix),v.id);
+    assert.equal(v.parts.join(''),v.en);
+    assert.equal(v.answer.toLowerCase(),v.en);
+    assert.ok(!prefix || run(`prefixes['${prefix}']`),v.id);
+    assert.ok(!suffix || run(`suffixes['${suffix}']`),v.id);
+    assert.equal(run(`vocabulary.get('${v.partner}').partner`),v.id);
+    assert.notEqual(run(`vocabulary.get('${v.partner}').level`),v.level);
+    assert.equal(run(`wordQueue('pair',['${v.id}'])[1].id`),v.partner);
+    assert.doesNotMatch(run(`wordAnalysis(vocabulary.get('${v.id}'))`),/undefined/);
+    assert.match(v.translation,/(다|오)\.$/);
+  }
+  assert.deepEqual(Array.from(run("vocabulary.get('invisible').parts")),['in','vis','ible']);
+  assert.equal(run("vocabulary.get('unpredictable').parts[2]"),'able');
+  assert.equal(run("wordQueue('mind',['group-0','q-weigh'])[0].id"),'weigh-mind');
+  assert.equal(run("wordQueue('pair',['missing']).length"),0);
+});
+
+test('어휘 복습은 같은 날 중복으로 집계하지 않고 어려운 표현부터 제시합니다',()=>{
+  const run=load();
+  run(`const term=vocabulary.get('invisible');gradeWord(term,false);wordState(term.id).saved=true;save()`);
+  assert.equal(run("wordQueue('all',[])[0].id"),'invisible');
+  assert.equal(run("wordList('due').length"),1);
+  run('gradeWord(term,true);gradeWord(term,true)');
+  assert.equal(run('training().done.length'),1);
+  assert.equal(run("wordList('due').length"),0);
+  assert.equal(run('readProgress().words.invisible.due'),run('dayNumber()+1'));
+  assert.equal(run("wordList('saved').length"),1);
+  assert.equal(run('wordCount()'),1);
+  assert.equal(run("trackOf('recite')"),'vocab');
+  assert.equal(run("trackOf('word')"),'vocab');
+});
+
+test('18개 쓰기 과제는 초안과 수정본을 구별하며 지문별 기록과 연결됩니다',()=>{
+  const run=load();
+  assert.equal(run('writingIds.size'),18);
+  for (const course of ['grad','bbc','read']) assert.equal(run(`writingTasks.filter(t=>t.course==='${course}').length`),6);
+  for (const t of run('writingTasks')) {
+    assert.ok(t.title && t.source && t.brief && t.hint && t.model);
+    assert.equal(t.checks.length,2);
+    assert.ok(t.checks.every(c=>c.endsWith('니다.')),t.id);
+    assert.ok(run(`readyDraft(writingTasks.find(t=>t.id==='${t.id}').model)`));
+    run(`location.hash='#write/${t.id}';render()`);
+    assert.ok(run('main.innerHTML').includes(t.brief));
+    assert.equal(run("$('#read-model').disabled"),true);
+  }
+  assert.equal(run('readings.every(r=>writingIds.has(r.id))'),true);
+  assert.equal(run("trackOf('write')"),'academic');
+  assert.equal(run("changedDraft('This is a short sentence.', '  This is  a short sentence.  ')"),false);
+  assert.equal(run("changedDraft('This is a short sentence.', 'This is a more precise sentence.')"),true);
+  assert.equal(run("readyDraft('가나다라마')"),false);
+});
+
+test('새 백업은 구두 점검과 수정본을 복원하고 잘못된 완료 기록을 거부합니다',()=>{
+  const run=load();
+  run(`const backupOutput=patch=>parseBackup(JSON.stringify({format:'youngjalal.backup.v1',data:{...progress,...patch}}));
+    const sampleWriting={reviewed:true,revision:'This small sample may limit the findings.',checks:[true,true],done:true};
+    const spokenBook=newDiscussion();
+    spokenBook.checked[0]=spokenBook.oral[0]=true;
+    const spokenAnswer='pride:leo:0';
+    const good=backupOutput({spoken:[spokenAnswer],discussions:{'pride:leo':spokenBook},
+       notes:{finding:'This small sample limits the findings.'},writing:{finding:sampleWriting}});
+    const legacy=backupOutput({words:undefined,writing:undefined,spoken:undefined,attempts:1,correct:1,
+       quick:{id:'even',day:dayNumber(),options:book.get('even').options,answer:book.get('even').options[0]}})`);
+  assert.equal(run('legacy.quick.id'),'even');
+  assert.equal(run('legacy.spoken.length'),0);
+  assert.equal(run('good.writing.finding.done'),true);
+  assert.equal(run('good.discussions["pride:leo"].oral[0]'),true);
+  assert.equal(run("validActivity('write:finding') && validActivity('word:invisible') && validActivity(spokenAnswer)"),true);
+  for (const patch of [
+    '{spoken:["not-real"]}','{spoken:[spokenAnswer,spokenAnswer]}','{writing:{finding:sampleWriting}}',
+    '{notes:good.notes,writing:{finding:{...sampleWriting,revision:good.notes.finding}}}',
+    '{notes:good.notes,writing:{finding:{...sampleWriting,checks:[true,false]}}}',
+    '{words:{invisible:{saved:false,note:"",level:1,due:null}}}',
+    '{words:{invisible:{saved:true,note:"x".repeat(501),level:1,due:0}}}',
+    '{training:{...training(),done:["word:unknown"]}}','{training:{...training(),done:["write:unknown"]}}',
+    '{discussions:{"pride:leo":{...spokenBook,oral:[true]}}}'
+  ]) assert.throws(()=>run('backupOutput('+patch+')'),/Invalid backup/);
 });

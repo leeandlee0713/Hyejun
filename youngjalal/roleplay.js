@@ -24,8 +24,8 @@ function roleBanner(topic) {
   return `<a class="role-banner" href="#roleplay${actor ? '/' + actor.id : ''}">
     <div><small>캐릭터 대화 연습 · ${actor ? roleTopic(topic) : Object.keys(progress.roles).length + ' / ' + scenes.length + ' 완료'}</small>
     <strong>${actor ? actor.name + ' 역할로 대화하기' : '오늘은 어떤 역할에 도전하시겠습니까?'}</strong>
-    <span>영국식 발음으로 듣고, 네 번의 문답을 이어 갑니다.</span>
-    <b>🎭 대화 시작하기 ${icon('arrow',17)}</b></div>
+    <span>질문을 듣고 직접 답한 뒤 내 목소리와 영국식 예시를 비교합니다.</span>
+    <b>🎙️ 말하기 시작 ${icon('arrow',17)}</b></div>
     <div class="cast">${actor ? portrait(actor) : actors.map(portrait).join('')}</div></a>`;
 }
 
@@ -50,13 +50,14 @@ const roleplay = (() => {
     $('.speaking')?.classList.remove('speaking');
   }
   function listen(button) {
+    recorder.pauseForModel();
     const same = button.classList.contains('speaking');
     stop();
     if (same) return;
     const {turn, line, speed, source} = button.dataset;
-    const file = source.startsWith('phrases/') || line === 'end' ? source + '-' + line :
+    const file = source.startsWith('vocabulary/') ? source : source.startsWith('phrases/') || line === 'end' ? source + '-' + line :
       `${source}-${Number(turn)+1}-${line}`;
-    const audio = new Audio(`./voices/${file}.mp3?v=4`);
+    const audio = new Audio(`./voices/${file}.mp3?v=5`);
     clip = audio;
     audio.playbackRate = Number(speed || 1);
     button.classList.add('speaking');
@@ -77,6 +78,7 @@ const roleplay = (() => {
       `data-source="${source}" data-turn="${index}" data-line="${line}" data-speed="${speed}"`);
   }
   function display(title, html) {
+    recorder.dispose();
     stop();
     main.innerHTML = `<section class="sub narrow roleplay">
       <div class="section-heading"><h1>${title}</h1><a href="#practical">실용영어 ${icon('right',16)}</a></div>
@@ -138,7 +140,7 @@ const roleplay = (() => {
   function chooseScene() {
     display('대화 과제 고르기', `
       ${person()}<div class="my-line">${replyStyles[style].name}</div>
-      ${coach('어느 장면에서 시작하시겠습니까? 대사를 고르고, 어순을 맞추고, 빈칸을 채운 뒤 마지막에는 한 문장을 직접 씁니다.')}
+      ${coach('질문을 듣고 네 번 답합니다. 먼저 직접 말하고 예시와 비교합니다. 말하기 어려운 곳에서는 글로도 답할 수 있습니다.')}
       <div class="scene-list">${group().map(s => {
         const best = progress.roles[s.id]?.[style];
         return action('begin', `<small>과제 ${number(s)}${best === undefined ? '' : ' · 완료 · 최고 기록 ' + best + '/' + s.turns.length}</small>
@@ -191,7 +193,7 @@ const roleplay = (() => {
         ${reviewKeys ? '<a class="text" href="#practical">연습 종료</a>' : action('tasks',scene.club?'책 토론 목록':'과제 목록','text')}</div>
       <progress class="step-progress" max="${count}" value="${position}" aria-label="완료한 문답"></progress>
       ${phrase ? `<div class="their-line"><small>${roleTopic(phrase.topic)} · ${phrase.speaker} 역할</small>
-        <h2>${phrase.ko}</h2><p>이 말을 영어로 표현하십시오.</p></div>` :
+        <h2>${phrase.ko}</h2><p>영어로 어떻게 말하겠습니까?</p></div>` :
         `${history || (!reviewKeys ? person() : '')}
         <div class="their-line"><small>${who.partner} → ${who.name}</small>
           <div class="role-tools">${player(i,'q','질문 다시 듣기',1,task.id)}${player(i,'q','천천히 듣기',0.75,task.id)}</div>
@@ -200,11 +202,17 @@ const roleplay = (() => {
         </div>
         <div class="role-guide"><b>${replyStyles[mode].name}</b>
           <p>${clues.join(' → ')}</p></div>`}
-      <div id="replies"><h2 tabindex="-1">${steps[kind]}</h2>
+      <h2>🎙️ 내 차례입니다</h2>
+      <p class="help">${phrase?'우리말을 보고 영어로 말합니다.':'위의 두 단서를 순서대로 넣어 영어로 답합니다.'} 녹음한 뒤 예시와 직접 비교할 수 있습니다.</p>
+      ${recorder.panel()}
+      <div class="role-tools" id="oral-actions">${action('spoken','말했습니다 · 예시 확인','primary')}
+      ${action('text-mode','글로 연습하기','text')}</div>
+      <div id="oral-model" class="oral-model" tabindex="-1" hidden></div>
+      <div id="replies" hidden><h2 tabindex="-1">${steps[kind]}</h2>
         <div id="exercise"></div>
         <div id="role-feedback" role="status" tabindex="-1"></div>
       </div>`);
-    exercise();
+    recorder.mount();
     if (turn) listen($('#question-text').closest('.their-line').querySelector('button'));
   }
   function exercise() {
@@ -250,10 +258,24 @@ const roleplay = (() => {
     const next = kind === 1 ? target.split(' ').slice(0,order.length+1).join(' ') : target;
     $('#hint').innerHTML = `<span lang="en-GB">${next}</span>${model('대사 듣기',0.8)}`;
   }
-  function verify(button) {
+  function hearModel() {
+    if (solved) return;
+    $('#oral-actions').hidden=true;
+    const {phrase,line}=practiceCards.get(currentKey);
+    const region=$('#oral-model');
+    region.hidden=false;
+    region.innerHTML=`<small>영국식 답변 예시</small><blockquote lang="en-GB">${line}</blockquote>
+      ${model('예시 듣기')}${model('천천히 듣기',0.78)}
+      <p>${phrase?'상황에 맞게 뜻을 전달했습니까?':'두 내용을 정한 순서와 길이에 맞게 말했습니까?'} 다른 표현으로 답해도 됩니다. 예시를 듣고 강세와 호흡을 맞춰 한 번 더 말합니다.</p>
+      <div class="role-tools">${action('oral-ok','스스로 말했습니다','primary')}${action('oral-weak','복습에 추가하고 계속')}
+        ${action('oral-retry','가리고 다시 말하기','text')}</div>`;
+    region.focus();
+    listen($('#oral-model button'));
+  }
+  function verify(button, oral=false) {
     if (solved) return;
     const typed = kind > 1;
-    const value = typed ? $('#written').value :
+    const value = oral ? target : typed ? $('#written').value :
       kind === 1 ? order.map(i => pieces[i]).join(' ') : choices[button.dataset.index];
     if (!written(value)) { $('#written')?.focus(); return; }
     stop();
@@ -280,6 +302,12 @@ const roleplay = (() => {
       return;
     }
     solved = true;
+    if (oral) {
+      if (!progress.spoken.includes(currentKey)) progress.spoken.push(currentKey);
+      $('#oral-model').hidden=true;
+      $('#replies').hidden=false;
+      $('#replies h2').hidden=true;
+    }
     marks.push(!mistakes);
     const last = marks.length === (reviewKeys || scene.turns).length;
     if (!reviewKeys) {
@@ -293,15 +321,15 @@ const roleplay = (() => {
     const t = training();
     $('#exercise').hidden = true;
     $('.step-progress').value = marks.length;
-    feedback.innerHTML = `<b>${mistakes ? '🌱 해냈습니다. 잠시 뒤 다시 연습합니다.' : '✨ 한 번에 맞혔습니다!'}</b>
-      <div class="my-line"><p lang="en-GB">${line}</p>${model('내 대사 듣기')}</div>
+    feedback.innerHTML = `<b>${mistakes ? '🌱 해냈습니다. 잠시 뒤 다시 연습합니다.' : oral ? '🎙️ 직접 말하고 점검했습니다.' : '✨ 한 번에 맞혔습니다!'}</b>
+      <div class="my-line"><p lang="en-GB">${line}</p>${model('예시 대사 듣기')}</div>
       ${phrase ? `<div class="their-line"><small>${phrase.listener}</small><p lang="en-GB">${phrase.cue}</p>
         <p>${phrase.translation}</p>${player(0,'cue','답변 듣기',1,'phrases/'+phrase.id)}</div><p>${phrase.tip}</p>` : ''}
       <div class="role-tools"><b>🎯 오늘 ${t.done.length} / ${t.goal}</b>
         ${action('next', last ? (reviewKeys ? '연습 결과 보기' : '마지막 대사 듣기') : (reviewKeys ? '다음 표현' : '대화 이어가기') + icon('arrow',17),'primary')}</div>`;
     feedback.focus({preventScroll:true});
     feedback.scrollIntoView({block:'nearest'});
-    listen($('#role-feedback .play-line'));
+    if (!oral) listen($('#role-feedback .play-line'));
   }
   function result() {
     const next = scenes[scenes.indexOf(scene)+1];
@@ -310,8 +338,8 @@ const roleplay = (() => {
     display(reviewKeys ? '기억 연습 완료' : '대화 연습 완료', `
       ${reviewKeys ? '' : `<div class="their-line"><small>${actor.partner}</small><p lang="en-GB">${scene.ending[0]}</p>
         <p>${scene.ending[1]}</p>${player(0,'end','마지막 대사 듣기')}</div>`}
-      <h2>🎉 ${marks.length}개 완료 · 한 번에 맞힌 표현 ${marks.filter(Boolean).length}개</h2>
-      <p class="role-summary">혼자 힘으로 맞힌 표현은 복습 간격이 점차 길어집니다.</p>
+      <h2>🎉 ${marks.length}개 완료 · 한 번에 해낸 표현 ${marks.filter(Boolean).length}개</h2>
+      <p class="role-summary">도움 없이 떠올린 표현은 복습 간격이 점차 길어집니다.</p>
       ${weak.length ? action('weak',`🔁 어려웠던 표현 ${weak.length}개 다시 연습`,'primary wide') : ''}
       ${!extra ? `<div class="role-tools">
         ${!next?.club && next?.actor === actor.id ? action('next-scene','다음 장면으로','primary') : '<a class="primary" href="#roleplay">캐릭터 고르기</a>'}
@@ -334,6 +362,25 @@ const roleplay = (() => {
       case 'tasks': if (scene?.club) location.hash='club'; else chooseScene(); break;
       case 'begin': begin(group().find(s => s.id === button.dataset.scene)); break;
       case 'listen': listen(button); break;
+      case 'spoken': hearModel(); break;
+      case 'oral-ok': verify(button,true); break;
+      case 'oral-weak': mistakes++; verify(button,true); break;
+      case 'oral-retry':
+        mistakes++;
+        stop();
+        $('#oral-model').hidden=true;
+        $('#oral-actions').hidden=false;
+        $('[data-role-action="spoken"]').focus();
+        break;
+      case 'text-mode':
+        stop();
+        recorder.pauseForModel();
+        $('#oral-actions').hidden=true;
+        $('#replies').hidden=false;
+        exercise();
+        $('#replies h2').focus();
+        if (kind===0) handle($('[data-role-action="reveal"]'));
+        break;
       case 'reveal':
         $('#think').hidden = true;
         $('#replies .choices').hidden = false;

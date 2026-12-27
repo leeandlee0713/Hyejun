@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Gowun Batang";
-  src: url("./gowun-batang.woff2") format("woff2");
+  src: url("./gowun-batang.woff2?v=5") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
@@ -107,7 +107,6 @@ h2 { font-size: 25px; letter-spacing: -.045em; font-weight: 780; line-height: 1.
 .topics.basic { grid-template-columns: repeat(2,minmax(0,1fr)) }
 .topics.basic a { min-height: 166px }
 .topics.basic .art { width: min(40%,76px); bottom: 4px }
-.quiz-links span { flex-shrink: 0 }
 .topics a { display: flex; flex-direction: column; position: relative; min-height: 148px; border-radius: 9px; padding: 21px 22px; overflow: hidden }
 .topics strong { font-size: 19px; line-height: 1.35; letter-spacing: -.04em; font-weight: 740 }
 .topics span { font-size: 14px; font-weight: 520; margin-top: 4px; color: var(--slate) }
@@ -125,7 +124,6 @@ h2 { font-size: 25px; letter-spacing: -.045em; font-weight: 780; line-height: 1.
 small { display: block; width: fit-content; color: var(--accent); font-size: 13px; font-weight: 680; margin-bottom: 5px }
 .picks .row:first-child { padding-top: 21px }
 .picks .row:last-child { padding-bottom: 21px }
-#quick { padding: 24px 26px; background: var(--surface); border-color: var(--edge) }
 .question small, .writing small { display: inline-block; background: var(--blush); padding: 3px 10px; border-radius: 7px; margin-bottom: 12px }
 h3, .writing label[for] { font-size: 18px; line-height: 1.5; font-weight: 690; letter-spacing: -.032em }
 .question p[lang|=en], blockquote { font: 500 21px/1.46 var(--serif); color: var(--ink); margin-top: 9px; letter-spacing: -.01em }
@@ -158,9 +156,6 @@ footer span { color: var(--muted); font-size: 14px; font-weight: 460 }
 .result-heading em { font-style: normal; color: var(--accent) }
 .empty { text-align: center; padding: 55px 8px; color: var(--slate) }
 .empty a { display: flex; justify-content: center; margin: 10px auto }
-.quiz-hero { display: flex; align-items: center; justify-content: space-between; padding: 23px 32px; border-radius: 9px; background: var(--blush); margin: 20px 0 }
-.quiz-hero strong { display: block; font-size: 23px; margin-bottom: 6px }
-.quiz-hero span { color: var(--slate) }
 .links a, .links div { display: flex; gap: 14px; align-items: center; padding: 19px 0; font-weight: 650; border-bottom: 1px solid var(--edge) }
 .links > :last-child { border-bottom: none }
 .links span { display: flex; align-items: center; gap: 6px; color: var(--muted); margin-left: auto; font-size: 14px; font-weight: 480 }
@@ -203,7 +198,7 @@ dialog h2 { font-size: 30px; margin-bottom: 12px }
 @media (hover:hover) {
   nav a:hover, .row-text:hover strong, .links a:hover, .section-heading a:hover, .progress:hover { color: var(--accent) }
   .primary:enabled:hover, a.primary:hover { background: #64112f }
-  .icon:not(.speaking):hover, .slider button:hover, .secondary:hover, .profile:hover, .quiz-hero:hover { color: var(--accent); background-color: #ffdbc9 }
+  .icon:not(.speaking):hover, .slider button:hover, .secondary:hover, .profile:hover { color: var(--accent); background-color: #ffdbc9 }
   .topics a:hover .art { transform: translateY(-3px) rotate(-4deg) }
   .choice:enabled:hover { background: var(--blush); border-color: var(--accent) }
 }
@@ -295,7 +290,7 @@ dialog h2 { font-size: 30px; margin-bottom: 12px }
   .phrase-groups h2 { font-size: 18px; margin-bottom: 8px }
   .topics.basic a { grid-column: auto; min-height: 132px }
   .topics.basic .art { width: 56px }
-  .panel, #quick { border-radius: 9px; padding-inline: 16px }
+  .panel { border-radius: 9px; padding-inline: 16px }
   .row { gap: 0 }
   .row-text strong { font-size: 17px }
   .row-text span:last-child { font-size: 14px }
@@ -306,10 +301,6 @@ dialog h2 { font-size: 30px; margin-bottom: 12px }
   .tabs a { font-size: 14px; padding: 7px 12px }
   .links a, .links div { font-size: 15px; gap: 9px }
   .links span { font-size: 13px }
-  .quiz-hero { padding: 16px 20px }
-  .quiz-hero strong { font-size: 19px }
-  .quiz-hero span { font-size: 14px }
-  .quiz-hero .art { width: 65px; flex: none }
   .session { padding-block: 18px }
   .session .question h2 { font-size: 18px }
   .choice { padding-inline: 12px }
@@ -791,3 +782,128 @@ dialog::backdrop { background: #43203173 }
 .related-links h2 { font-size: 18px; margin-bottom: 6px }
 .related-links a { display: inline-block; color: var(--accent); padding: 9px 14px; margin: 3px; border-radius: 7px; background: var(--blush); font-weight: 580 }
 #results:empty { border: none }
+
+/* 쓰기·말하기 바로가기와 어휘 수첩 */
+.track-start, .word-strip, .lex-entry, .voice-line { display:flex; align-items:center; gap:12px }
+.track-start { background:var(--accent); color:var(--surface); font-weight:700; min-height:50px; justify-content:center }
+.practical .track-start { background:#205049 }
+.track-start:hover { background:#56132e }
+.practical .track-start:hover { background:#123f38 }
+.word-strip { margin:22px 0; padding:15px 3%; border:1px solid #c29370; border-radius:6px; background:#f8e1af }
+.word-strip strong { font:700 23px var(--display); margin-right:12px }
+.word-strip span { color:var(--slate); font-weight:550 }
+.word-strip b { color:#835026; margin-inline:.35em }
+.word-strip i { margin-left:auto; font:italic 700 24px var(--serif) }
+.word-strip:hover { background:#fad698 }
+.shelf { display:inline-block; color:var(--accent); font-weight:650; margin:8px 0 18px }
+.lex-cover { display:grid; grid-template-columns:1.35fr 1fr; align-items:center; gap:6%; padding:4%; margin-bottom:28px; background:#f9c8cb; border:1px solid #b58054; outline:1px solid #ac6d52; outline-offset:-8px; border-radius:5px }
+.lex-cover h2,.word-page h2,.workshop h2 { font:700 clamp(22px,2.6vw,31px)/1.42 var(--display); letter-spacing:-.04em; text-wrap:balance }
+.lex-cover h2 { margin:7px 0 }
+.lex-cover p { color:#582338; max-width:28em }
+.lex-cover .role-tools { margin-bottom:0 }
+.word-sign { text-align:center; padding:22px 10px; border-block:3px double #99553e; display:grid; gap:10px; color:var(--ink) }
+.word-sign b { font:700 clamp(48px,6.5vw,84px)/1 var(--serif); letter-spacing:-.05em }
+.word-sign i { color:var(--accent); font-weight:400 }
+.word-sign span { letter-spacing:.1em; color:#65273e }
+.word-sign strong { display:flex; align-items:center; gap:3px; justify-content:center; font-size:15px }
+.word-sign:hover strong,.shelf:hover,.usage a { text-decoration:underline; text-underline-offset:4px }
+.lex-find { display:flex; align-items:stretch; gap:10px; margin:18px 0 30px }
+.lex-find .searchbox { margin:0; flex:auto; min-width:0 }
+.lex-find input { min-width:0 }
+.lex-find select { padding:0 12px; border-radius:7px; background:var(--surface); color:var(--ink); border:1px solid #ac8066; font:inherit }
+.lex-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:3% }
+.lex-list .empty { grid-column:1/-1 }
+.lex-entry { justify-content:space-between; padding:19px 4px; border-block-start:1px solid #d8b5a2 }
+.lex-entry div { flex:auto }
+.lex-entry strong { display:block; font:700 24px/1.22 var(--serif); color:var(--ink); margin:4px 0 }
+.lex-entry p { color:var(--slate); font-size:15px }
+.lex-entry span { color:var(--accent); font-size:14px; flex:none }
+.lex-entry small,.word-page small,.workshop small,.oral-model small { color:var(--accent); font-weight:660; font-size:14px }
+.lex-entry:hover strong { color:var(--accent); text-decoration:underline; text-underline-offset:5px }
+.feeling-pick { padding:5px 5% 6px }
+.feeling-pick .lex-entry { border:none }
+.word-page h1[lang] { font:700 clamp(32px,5vw,54px)/1.15 var(--serif); margin:6px 0 }
+.meaning { color:var(--slate); font-size:21px; margin:7px 0 22px }
+.word-page h2,.workshop h2 { font-size:24px; margin:25px 0 12px }
+.word-page .section-heading,.workshop .section-heading { flex-wrap:wrap }
+.word-page details,.workshop details { margin:14px 0; color:var(--slate) }
+.word-page summary,.workshop summary { cursor:pointer; font-weight:650; padding:7px 0 }
+.morph-row { display:flex; gap:12px; align-items:center; margin-bottom:10px }
+.morph { align-self:stretch; flex:1; min-width:0; padding:20px 10px; text-align:center; border-radius:6px; border:1px solid #c98b85; background:var(--blush) }
+.morph.root { background:var(--mint); border-color:#9ab0a1 }
+.morph.suffix { background:#f8e1af; border-color:#c69c56 }
+.morph strong { display:block; font:700 33px/1.5 var(--serif) }
+.morph p { font-size:15px }
+.kin { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:10px 0 }
+.kin a { padding:8px 13px; background:var(--surface); border:1px solid #d8b5a2; border-radius:6px; color:var(--accent); font-weight:600 }
+.kin a:hover { background:var(--blush) }
+.word-example { background:var(--surface); padding:20px 22px; margin:20px 0; border-left:3px solid var(--brass) }
+.feeling-pick .word-example { margin-top:0; padding-block:4px }
+.word-example p[lang], .oral-model blockquote, .workshop blockquote, .word-page blockquote { font:21px/1.55 var(--serif); letter-spacing:0; color:var(--ink) }
+.word-example p+p,.usage { margin:10px 0; color:var(--slate) }
+.word-example mark { color:var(--ink); background:#f9d892 }
+#recall-word { width:100%; border:1px solid #ab7e64; border-radius:6px; min-height:48px; padding:10px 16px; margin-top:8px; font-size:18px }
+.word-page .meter progress { min-width:0 }
+.workshop .mini-scenes { background:var(--surface); border-block:1px solid #c29370; padding-inline:20px }
+.workshop .mini-scenes a span { margin-left:auto; flex:none; font-size:14px; color:var(--accent) }
+.workshop .mini-scenes a svg { margin-left:0 }
+.workshop .source-text { padding:10px 18px; background:var(--surface); border-block:3px double #be906d }
+.workshop .source-text blockquote { margin:0; padding:6px 0 12px; border:none; font-size:19px }
+.workshop .help,.word-page .help { font-size:15px; margin:8px 0; color:var(--slate) }
+.workshop fieldset { margin:22px 0; min-width:0; padding:12px 18px 18px; border:1px solid #be906d; border-radius:6px }
+.workshop legend { font-weight:700 }
+.workshop #revision-step > blockquote { background:var(--mint); border-color:#3a6654 }
+.workshop textarea { line-height:1.65 }
+#read-model,#written-status { margin-top:12px }
+#voice-panel,.oral-model { margin:14px 0; border:1px solid #c29370; border-radius:7px; padding:16px 20px; background:var(--surface) }
+.voice-line { flex-wrap:wrap; gap:10px; color:var(--slate); font-size:15px }
+#record { min-height:44px; background:var(--mint); color:#143e37 }
+#record[aria-pressed=true] { background:var(--accent); color:white }
+#voice-panel p { margin:9px 0 0; font-size:14px; color:var(--slate) }
+#playback { display:block; max-width:100%; margin-top:12px; width:100% }
+#voice-panel+#oral-check { margin:4px 0 10px }
+.oral-model blockquote { background:var(--blush) }
+.oral-model p { margin:12px 0 }
+#discussion-body .support label { display:block; margin:10px 0 }
+#discussion-body .support { margin-block:10px }
+#revision-step,#word-result,#oral-model,.workshop details,#voice-panel { scroll-margin-block-start:165px }
+@media (max-width:940px) {
+  .lex-list { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .word-strip i { display:none }
+  .word-strip svg { margin-left:auto }
+}
+@media (max-width:700px) {
+  .lex-cover { grid-template-columns:1fr; gap:22px; padding:25px 7% }
+  .lex-cover h2 { text-wrap:pretty }
+  .word-sign { border-bottom:0; padding:16px 0 0; gap:5px }
+  .word-sign b { font-size:50px }
+  .lex-list { grid-template-columns:1fr }
+  .word-strip { margin:16px 0; padding:14px; gap:8px }
+  .word-strip strong { margin-right:0; font-size:19px; flex:none }
+  .word-strip span { font-size:14px; width:12em }
+  .word-strip b { display:none }
+  .lex-entry { padding:13px 3px }
+  .lex-entry strong { font-size:22px }
+  .lex-find { flex-wrap:wrap; margin:14px 0 20px }
+  .lex-find .searchbox { flex:1 0 100%; height:48px }
+  .lex-find select { min-height:44px; width:100% }
+  .lex-tabs,.workshop .tabs { gap:6px }
+  .lex-tabs a,.workshop .tabs a { padding:8px 10px; font-size:14px }
+  .morph-row { gap:4px }
+  .morph { padding:12px 4px }
+  .morph strong { font-size:clamp(17px,5.5vw,26px) }
+  .morph p,.morph small { font-size:13px }
+  .morph-row>b { font-size:13px }
+  .word-example,#voice-panel,.oral-model { padding:13px }
+  .workshop .mini-scenes { padding-inline:10px }
+  .workshop .mini-scenes a { gap:5px }
+  .workshop .mini-scenes a span { font-size:13px }
+  .word-page h2,.workshop h2 { font-size:21px }
+  .workshop fieldset { padding:10px }
+}
+.word-base { padding:9px 14px; margin-bottom:14px; background:var(--mint); border-radius:5px; font-size:15px }
+.word-base strong { font:700 20px var(--serif) }
+.lex-tabs + .help { margin-top:12px }
+.pair-link { font-weight:700; color:var(--accent) }
+.word-page .morph small { display:block; text-align:center }
+.usage a { font-weight:600; color:var(--accent) }
