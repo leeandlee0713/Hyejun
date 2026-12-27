@@ -63,6 +63,10 @@ function normalizeProgress(data = {}) {
     start: validDay(data.start) ? data.start : dayNumber(),
     saved: ids('saved'), learned: ids('learned'), mistakes: ids('mistakes'),
     days: Array.isArray(data.days) ? [...new Set(data.days.filter(validDay))] : [],
+    discussions: validDiscussions(data.discussions) ? data.discussions : {},
+    analysed: ids('analysed', readingIds),
+    training: validTraining(data.training) ? data.training : newTraining(),
+    notes: validNotes(data.notes) ? data.notes : {},
     roles: validRoleScores(data.roles) ? data.roles : {},
     quick, attempts, correct, edited: ids('edited',editIds),
     drafts: Object.fromEntries(Object.entries(data.drafts || {}).filter(validDraft))
@@ -83,6 +87,10 @@ function parseBackup(text) {
       !validCount(data.attempts) || !validCount(data.correct) || data.correct > data.attempts ||
       !data.drafts || typeof data.drafts !== 'object' || Array.isArray(data.drafts) ||
       !Object.entries(data.drafts).every(validDraft) ||
+      ('discussions' in data && !validDiscussions(data.discussions)) ||
+      ('analysed' in data && !ids('analysed', readingIds)) ||
+      ('notes' in data && !validNotes(data.notes)) ||
+      ('training' in data && !validTraining(data.training)) ||
       ('roles' in data && !validRoleScores(data.roles)) ||
       ('quick' in data && (!validQuick(data.quick) || !data.attempts))) {
     throw new Error('Invalid backup');
@@ -134,7 +142,21 @@ function streak() {
   while (active.has(d--)) total++;
   return total;
 }
+function placeNavRule() {
+  const active = $('nav [aria-current]');
+  const rule = $('#nav-rule');
+  if (!rule.style) return;
+  rule.hidden = !active;
+  if (active) {
+    rule.style.width = active.offsetWidth + 'px';
+    rule.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+  }
+}
+window.addEventListener('resize',placeNavRule);
+document.fonts?.ready.then(placeNavRule);
 function renderHeader() {
+  placeNavRule();
+  $('#chapters').innerHTML = chapterNav();
   $('#actions').innerHTML = `<a class="icon search" href="#search" ${page === 'search' ? 'aria-current="page"' : ''} aria-label="통합 검색">${icon('search',24)}</a>
     <a class="icon" href="#saved" aria-label="내 보관함" ${page === 'saved' ? 'aria-current="page"' : ''}>${icon('mark',23)}</a>
     <button class="profile" data-action="stats">${icon('chart',19)}내 학습</button>`;
@@ -167,17 +189,23 @@ function stopSpeaking() {
   $('.speaking')?.classList.remove('speaking');
 }
 function speak(button) {
+  const p = book.get(button.dataset.id);
+  if (!p.a) {
+    button.dataset.source = 'phrases/'+p.id;
+    button.dataset.line = button.dataset.cue;
+    if (voice) stopSpeaking();
+    return roleplay.listen(button);
+  }
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return notify('이 브라우저에서는 음성 재생을 지원하지 않습니다.');
   const wasPlaying = button.classList.contains('speaking');
   stopSpeaking();
   if (wasPlaying) return;
-  const p = book.get(button.dataset.id);
   const text = p[button.dataset.cue];
   const line = new SpeechSynthesisUtterance(Array.isArray(text) ? text[0] : text.replace(' vs. ', ' versus '));
-  line.lang = 'en-US';
+  line.lang = 'en-GB';
   line.rate = 0.88;
   const voices = speechSynthesis.getVoices();
-  const english = voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en'));
+  const english = voices.find(v => v.lang === 'en-GB');
   if (english) line.voice = english;
   voice = line;
   button.classList.add('speaking');
@@ -199,7 +227,7 @@ function hero() {
   return `<div class="hero-copy">
     <div class="label">${icon('spark',18)}오늘의 뉘앙스</div>
     <div class="line" aria-live="polite">
-      <h1 lang="en" class="${p.en.length > 18 ? 'long' : ''}">${p.en.replace(' vs. ', ' <i>vs.</i> ')}</h1>
+      <h2 lang="en-GB" class="${p.en.length > 18 ? 'long' : ''}">${p.en.replace(' vs. ', ' <i>vs.</i> ')}</h2>
       ${speakButton(p.id)}
     </div>
     <p>${p.ko}</p>
@@ -233,7 +261,7 @@ function list(items, excerpts = new Map()) {
   return items.map(p => `<div class="row">
     <button class="row-text" data-action="open" data-id="${p.id}">
       <small>${topicName(p.topic)}</small>
-      <strong lang="en">${p.en}</strong>${progress.learned.includes(p.id) ? '<span class="done" aria-label="학습 완료">' + icon('check',15) + '</span>' : ''}
+      <strong lang="en-GB">${p.en}</strong>${progress.learned.includes(p.id) ? '<span class="done" aria-label="학습 완료">' + icon('check',15) + '</span>' : ''}
       <span>${excerpts.get(p.id) || p.ko}</span>
     </button>
     ${speakButton(p.id)}${bookmark(p.id)}
@@ -246,8 +274,11 @@ function heading(title, url, link) {
 function home() {
   const picks = ['anything','neednt','absence','request','cause','aspect','restate','move','pending','consistent'];
   const suggestions = [0,1,2].map(i => book.get(picks[(dayOffset() + i) % picks.length]));
-  main.innerHTML = `<section class="hero" aria-label="오늘의 뉘앙스">${hero()}</section>
-    <section class="block">${heading('분야별 학습','study','전체 보기')}${studyCards()}</section>
+  main.innerHTML = `<div class="welcome"><h1>오늘의 영어 수업</h1></div>
+    <div class="directories">${directory('academic',true)}${directory('practical',true)}</div>
+    ${practiceBar(true)}
+    <section class="hero block" aria-label="오늘의 뉘앙스">${hero()}</section>
+    ${studyLinks()}
     <div class="columns block">
       <section>${heading('추천 심화 학습','study/all','전체 보기')}
         <div class="panel picks">${list(suggestions)}</div>
@@ -255,8 +286,7 @@ function home() {
       <section>${heading('오늘의 퀴즈','quiz','더 풀기')}
         <div class="panel" id="quick">${quickQuiz()}</div>
       </section>
-    </div>
-    <a class="extra" href="#phrases"><span><small>생활 표현 확장</small>일상 회화 · 캐릭터 대화 ${scenes.length}개와 생활 영어 ${expressions.length}문장</span>${icon('right')}</a>`;
+    </div>`;
 }
 function shiftSlide(direction) {
   stopSpeaking();
@@ -277,10 +307,11 @@ function library() {
   const selected = groups.find(([key]) => section === key) || groups[0];
   main.innerHTML = `<section class="sub">
     <h1>${search ? '통합 검색' : saved ? '내 보관함' : pro ? '심화 학습' : '일상 회화'}</h1>
-    ${page === 'phrases' ? roleBanner(section) + (!section ? `<h2 class="phrase-library">여행과 학교에서 쓰는 ${expressions.length}문장</h2>` : '') : ''}
+    ${page === 'phrases' ? roleBanner(section) + `<div class="role-tools"><a class="secondary" href="#recall${topics.some(t=>t.id===section)?'/'+section:''}">🧩 표현 떠올리기</a><a class="text" href="#practical">실용영어 전체 ${icon('right',15)}</a></div>` + (!section ? `<h2 class="phrase-library">여행과 학교에서 쓰는 ${expressions.length}문장</h2>` : '') : ''}
     <label class="searchbox">${icon('search')}
     <input type="search" aria-label="영어나 한국어로 검색" placeholder="${search ? '수업, 교정 과제, 회화에서 검색' : '영어나 한국어로 검색'}" autocomplete="off"></label>
     ${search ? '<div class="tabs filters" role="group" aria-label="검색 범위"></div>' : !saved && !section ? (pro ? studyCards() : phraseCards()) : tabs(groups, selected[0], page)}
+    ${search ? '<div id="related-courses"></div>' : ''}
     <div class="result-heading" aria-live="polite"></div><div class="panel" id="results"></div>
   </section>`;
   $('.searchbox input').addEventListener('input', listResults);
@@ -307,6 +338,8 @@ function listResults() {
   let results = page === 'search' ? assignments.filter(e =>
     [e.title,e.source,e.brief,e.audience,e.model,e.alternative,e.rationale,e.audience2,...e.checks].some(matches)) : [];
   if (page === 'search') {
+    const related = query && searchFilter==='all' ? relatedCourses(matches) : '';
+    $('#related-courses').innerHTML=related;
     const count = items.filter(p => p.a).length;
     const filters = [['all','전체',items.length+results.length],['study','심화 학습',count],
       ['edit','영문 교정',results.length],['phrases','일상 회화',items.length-count]];
@@ -327,6 +360,11 @@ function listResults() {
     ${!query && items.some(quizEligible) && page !== 'search' ? `<a href="#quiz/${group}">퀴즈로 연습하기 ${icon('right',16)}</a>` : ''}`;
   const empty = query ? '검색 결과가 없습니다. 다른 말로 검색하십시오.' :
     {saved:'다시 볼 수업이나 표현 옆의 북마크를 누르십시오.',learned:'수업에서 학습 완료를 누르면 여기에 모입니다.',mistakes:'다시 풀어야 할 문제가 없습니다.'}[key];
+  if (page==='search' && !items.length && !results.length && $('#related-courses').innerHTML) {
+    $('.result-heading').innerHTML='';
+    $('#results').innerHTML='';
+    return;
+  }
   $('#results').innerHTML = tasks + list(items, excerpts) || `<div class="empty">${empty}<a href="#${key === 'mistakes' ? 'quiz' : 'study'}">${key === 'mistakes' ? '퀴즈 풀기' : '수업 둘러보기'} ${icon('arrow',18)}</a></div>`;
 }
 
@@ -345,13 +383,13 @@ function showDialog(title, tag, contents) {
   if (sheet.contains($('#notice'))) document.body.append($('#notice'));
   sheet.innerHTML = `<div class="modal-head"><span>${tag}</span>
     <button class="icon" data-action="close" aria-label="닫기" autofocus>${icon('close',24)}</button></div>
-    <h2 id="dialog-title" lang="${tag === '학습 기록' ? 'ko' : 'en'}">${title}</h2>${contents}`;
+    <h2 id="dialog-title" lang="${tag === '학습 기록' ? 'ko' : 'en-GB'}">${title}</h2>${contents}`;
   sheet.showModal();
   sheet.scrollTop = 0;
 }
 function lesson(p) {
   const example = (line, cue, speaker) => `<div class="example"><div>
-    ${speaker ? `<small>${speaker}</small>` : ''}<strong lang="en">${line[0]}</strong>
+    ${speaker ? `<small>${speaker}</small>` : ''}<strong lang="en-GB">${line[0]}</strong>
     <p>${line[1]}</p></div>${speakButton(p.id,cue)}</div>`;
   const content = p.a ? `<p class="intro">${p.distinction}</p>${example(p.a,'a')}${example(p.b,'b')}
     <h3>해석할 때 주의할 점</h3><p>${p.boundary}</p>${reference(p.ref)}`
@@ -368,9 +406,10 @@ function stats() {
   const n = units.filter(p => progress.learned.includes(p.id)).length;
   showDialog('내 학습','학습 기록',`<p class="streak">${icon('flame',24)} 연속 학습 ${streak()}일 · 총 ${progress.days.length}일</p>
     <p class="totals">누적 퀴즈 풀이 <b>${progress.attempts}문제</b> · 정답률 <b>${progress.attempts ? Math.round(progress.correct * 100 / progress.attempts) + '%' : '—'}</b></p>
-    ${[['study','심화 학습',n,units.length],['edit','영문 교정',progress.edited.length,assignments.length],['roleplay','캐릭터 대화 과제',Object.keys(progress.roles).length,scenes.length],['phrases','일상 회화',expressions.filter(p => progress.learned.includes(p.id)).length,expressions.length]]
+    ${practiceBar(true)}
+    ${[['academic','지문 근거 찾기',progress.analysed.length,readings.length],['club','책 토론 5단계 답변',Object.keys(progress.discussions).filter(k=>discussionCount(k)===5).length,Object.keys(discussions).length*actors.length],['study','심화 학습',n,units.length],['edit','영문 교정',progress.edited.length,assignments.length],['roleplay','캐릭터 대화 과제',Object.keys(progress.roles).length,scenes.length],['phrases','일상 회화',expressions.filter(p => progress.learned.includes(p.id)).length,expressions.length]]
       .map(([url,title,count,max]) => `<a class="progress" href="#${url}">${title} <span>${count} / ${max}</span><progress aria-label="${title} 진도" max="${max}" value="${count}"></progress></a>`).join('')}
-    <p>캐릭터 대화는 두 문답을 마치면 과제 하나가 완료됩니다. 퀴즈 통계에는 오늘의 퀴즈와 실전 퀴즈 풀이만 포함합니다.</p>
+    <p>캐릭터 대화는 네 번의 문답을 마치면 과제 하나가 완료됩니다. 하루 목표에는 대화·표현 연습과 책 토론에서 완성한 답변을 각각 한 번씩 반영합니다. 퀴즈 통계에는 오늘의 퀴즈와 실전 퀴즈 풀이만 포함합니다.</p>
     <div class="controls"><a class="secondary" href="#saved">보관함 ${collection('saved').length}</a>
       <a class="primary" href="#saved/mistakes">오답 노트 ${collection('mistakes').length}</a></div>
     <h3>기록과 초안 백업</h3>
@@ -407,14 +446,14 @@ function renderQuestion(q, quick = false) {
     const picked = answer === s;
     const right = answer && correct === s;
     return `<button data-action="${quick ? 'quick' : 'answer'}" data-index="${i}" class="choice ${right ? 'right' : picked ? 'wrong' : ''}" ${answer ? 'disabled' : ''}>
-      <b>${'ABC'[i]}</b><span lang="${p.a ? 'en' : 'ko'}">${s}</span>${picked || right ? icon(right ? 'check' : 'close',18) : ''}</button>`;
+      <b>${'ABC'[i]}</b><span lang="${p.a ? 'en-GB' : 'ko'}">${s}</span>${picked || right ? icon(right ? 'check' : 'close',18) : ''}</button>`;
   }).join('');
   const feedback = answer ? `<div class="feedback" tabindex="-1" role="status">
     <strong>${correct === answer ? '정답입니다.' : '정답은 ' + 'ABC'[options.indexOf(correct)] + '입니다.'}</strong>
     <p>${p.why || p.tip}</p>
     <button class="text" data-action="open" data-id="${p.id}">관련 수업 보기 ${icon('right',15)}</button></div>` : '';
   return `<div class="question"><small>${topicName(p.topic)}</small>
-    <h3>${brief}</h3>${text.length ? '<p lang="en">'+text.join('<br>')+'</p>' : ''}
+    ${quick ? `<h3>${brief}</h3>` : `<h2>${brief}</h2>`}${text.length ? '<p lang="en-GB">'+text.join('<br>')+'</p>' : ''}
     <div class="choices">${choices}</div>${feedback}</div>`;
 }
 let quick;
@@ -550,18 +589,18 @@ function editor() {
     <div class="section-heading"><h1>${edit.title}</h1><a href="#edit">과제 목록 ${icon('right',16)}</a></div>
     <div class="panel session writing">
       <small>편집 지시${edit.audience ? " · " + edit.audience : ""}</small><p>${edit.brief}</p>
-      <h3>원문</h3><blockquote lang="en">${edit.source}</blockquote>
+      <h2 class="source-title">원문</h2><blockquote lang="en-GB">${edit.source}</blockquote>
       <label for="draft">내 교정문</label>
-      <textarea id="draft" lang="en" maxlength="2400" rows="${edit.alternative ? 7 : 4}" placeholder="Write your revision here."></textarea>
+      <textarea id="draft" lang="en-GB" maxlength="2400" rows="${edit.alternative ? 7 : 4}" placeholder="Write your revision here."></textarea>
       <div class="draft-tools"><span>이 브라우저에 자동 저장됩니다.</span><button class="text" data-action="reset">다시 쓰기</button></div>
       <button class="primary wide" data-action="compare" aria-controls="comparison">예시와 비교하기 ${icon('arrow',19)}</button>
       <div id="comparison" hidden tabindex="-1">
         <h3>원문과 내 교정문 비교</h3>
         <p><del>삭제</del> <ins>추가</ins></p>
-        <blockquote id="diff" lang="en"></blockquote>
-        <h3>${edit.audience || '교정'} 예시</h3><blockquote lang="en">${edit.model}</blockquote>
+        <blockquote id="diff" lang="en-GB"></blockquote>
+        <h3>${edit.audience || '교정'} 예시</h3><blockquote lang="en-GB">${edit.model}</blockquote>
         ${edit.alternative ? `<h3>같은 내용을 ${edit.audience2 === '담당 편집자' ? '담당 편집자에게' : edit.audience2 + '에'} 쓴다면</h3>
-          <blockquote lang="en">${edit.alternative}</blockquote><h3>편집 판단</h3><p>${edit.rationale}</p><h3>직접 확인하기</h3>` : ''}
+          <blockquote lang="en-GB">${edit.alternative}</blockquote><h3>편집 판단</h3><p>${edit.rationale}</p><h3>직접 확인하기</h3>` : ''}
         <p>다른 문장도 가능합니다. 내 문장을 읽고 두 기준을 직접 확인하십시오.</p>
         ${edit.checks.map(c => `<label><input type="checkbox"> ${c}</label>`).join('')}
         <div class="controls"><button class="secondary" data-action="open" data-id="${edit.id}">관련 수업</button>
@@ -599,10 +638,18 @@ function render() {
     location.replace('#search');
     return;
   }
-  const routes = {roleplay:roleplay.setup, search:library, home, study:library, edit:editor, quiz, saved:library, phrases:library};
+  if (page==='roleplay' && Object.hasOwn(previousActors,section)) {
+    location.replace('#roleplay/'+previousActors[section]);
+    return;
+  }
+  const routes = {
+    discuss:conductDiscussion, academic:hub, practical:hub, travel:locationCourse, school:locationCourse, club:bookClub,
+    grad:readingMenu, read:readingMenu, bbc:readingMenu, recall:roleplay.review, roleplay:roleplay.setup,
+    search:library, home, study:library, edit:editor, quiz, saved:library, phrases:library
+  };
   if (!Object.hasOwn(routes, page)) page = 'home';
   document.querySelectorAll('nav a').forEach(el => {
-    if (el.hash === '#' + (page === 'roleplay' ? 'phrases' : page)) el.setAttribute('aria-current','page');
+    if (el.hash === '#' + trackOf(page)) el.setAttribute('aria-current','page');
     else el.removeAttribute('aria-current');
   });
   renderHeader();
@@ -621,6 +668,14 @@ document.addEventListener('click', event => {
   if (button.dataset.roleAction) return roleplay.handle(button);
   const {action,id,index} = button.dataset;
   switch (action) {
+    case 'goal':
+      if (!goals.includes(Number(id))) return;
+      training().goal = Number(id);
+      save();
+      button.closest('.daily').outerHTML = practiceBar();
+      $(`[data-action="goal"][data-id="${id}"]`).focus({preventScroll:true});
+      notify('하루 목표를 '+id+'개로 바꿨습니다.');
+      break;
     case 'filter':
       searchFilter = id;
       listResults();

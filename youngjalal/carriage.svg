@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 178" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <g id="lamp">
+      <path fill="#583342" d="M-2 0h4v-80h-4zM-7 0v-7l4-9h6l4 9v7Z"/>
+      <path fill="#fff0b7" stroke="#623344" stroke-width="3" d="M-8-97H8L6-78H-6Z"/>
+      <path fill="#633143" d="m-12-97 12-12 12 12z"/>
+      <circle cy="-109" r="3" fill="#be8c39"/>
+    </g>
+    <g id="wheel">
+      <circle r="14" fill="#422638"/><circle r="9" fill="#97544b"/><circle r="4" fill="#e1af68"/>
+    </g>
+    <g id="half">
+      <use xlink:href="#lamp" x="28" y="170"/>
+      <use xlink:href="#wheel" x="108" y="155"/>
+      <path fill="#742740" d="M71 48h89v105H87q-16-3-16-14Z"/>
+      <path fill="#ce5965" d="M69 47h91v93H83q-14 0-14-14Z"/>
+      <path fill="#fff0d2" d="M69 52h91v56H69zm0 65h91v4H69z"/>
+      <path fill="#39706c" d="M78 63q0-5 5-5h36q5 0 5 5v37H78Zm52 0q0-5 5-5h25v42h-30Z"/>
+      <path fill="#83bbb0" d="M81 60h40v13H81zm52 0h27v13h-27z"/>
+      <path fill="#ffdc97" d="M95 60h11v7H95Zm46 0h9v7h-9Z"/>
+      <path fill="#fad4b1" d="M81 73h40v3H81zm52 0h27v3h-27Z"/>
+      <circle cx="91" cy="132" r="10" fill="#923e43"/>
+      <circle cx="91" cy="132" r="7" fill="#ffe2a1"/>
+      <path fill="#77334a" d="M64 54q-4-21 25-21h71v21Z"/>
+      <path fill="#97405c" d="M76 44q3-7 17-7h67v7Z"/>
+      <path fill="#e3ac5c" d="M64 48h96v3H64z"/>
+      <path fill="#603348" d="M53 113h7v13h-7Zm7 4h9v4h-9Zm14 34h86v6H74Z"/>
+    </g>
+  </defs>
+  <path fill="#fff1d7" opacity=".78" d="M9 45h74q-5-10-18-9-8-21-25-5-8-6-14 4-13-1-17 10Zm222-11h75q-7-11-21-10-13-23-28-3-15 0-26 13Z"/>
+  <path stroke="#613947" stroke-width="2.3" fill="none" d="M118 33 159 7l42 26m-22 0L159 7l-19 26M4 5h312"/>
+  <path fill="#e8b661" d="M135 3h50v5h-50z"/>
+  <use xlink:href="#half"/><use xlink:href="#half" transform="translate(320) scale(-1 1)"/>
+  <rect x="109" y="31" width="102" height="26" rx="3" fill="#ffe6b3" stroke="#76354b" stroke-width="3"/>
+  <text x="160" y="50" font-size="16" letter-spacing="2" font-family="Georgia,serif" font-weight="bold" text-anchor="middle" fill="#6c2438">LONDON</text>
+  <path fill="#fff0d2" d="M157 58h6v43h-6z"/>
+  <path fill="#672442" stroke="#efb75e" stroke-width="2" d="m160 104 27 15-27 15-27-15Z"/>
+  <path fill="#ffcf7b" d="m160 109 2.7 7.3h8l-6.5 4.8 2.2 7-6.4-4.4-6.4 4.4 2.2-7-6.5-4.8h8Z"/>
+  <path fill="#563247" d="M3 169h314v4H3zM17 175h286v3H17z"/>
+</svg>

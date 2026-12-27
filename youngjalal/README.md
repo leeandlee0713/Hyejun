@@ -1,39 +1,45 @@
 # 영잘알
 
-[영잘알 홈](https://leeandlee0713.github.io/Hyejun/youngjalal/) · [심화 학습](https://leeandlee0713.github.io/Hyejun/youngjalal/#study) · [영문 교정](https://leeandlee0713.github.io/Hyejun/youngjalal/#edit) · [실전 퀴즈](https://leeandlee0713.github.io/Hyejun/youngjalal/#quiz) · [일상 회화](https://leeandlee0713.github.io/Hyejun/youngjalal/#phrases) · [캐릭터 대화 연습](https://leeandlee0713.github.io/Hyejun/youngjalal/#roleplay)
+[홈](https://leeandlee0713.github.io/Hyejun/youngjalal/) · [학술영어](https://leeandlee0713.github.io/Hyejun/youngjalal/#academic) · [실용영어](https://leeandlee0713.github.io/Hyejun/youngjalal/#practical) · [책 토론](https://leeandlee0713.github.io/Hyejun/youngjalal/#club) · [캐릭터 대화](https://leeandlee0713.github.io/Hyejun/youngjalal/#roleplay) · [실전 퀴즈](https://leeandlee0713.github.io/Hyejun/youngjalal/#quiz)
 
-번역과 편집, 수업 준비에 쓸 수 있는 한국어 기반 영어 학습 사이트입니다. 예문과 문제 속 인물, 수치, 연구 결과는 연습을 위해 구성했습니다.
+한국어로 배우는 영국식 영어 학습 앱입니다. 로그인이나 서버 설치 없이 정적 파일로 실행합니다.
 
-- 심화 수업 30개에서 두 예문을 비교하고 해석의 한계를 확인합니다. 문법과 어휘는 [English Grammar Today](https://dictionary.cambridge.org/grammar/british-grammar/)와 [Cambridge Dictionary](https://dictionary.cambridge.org/dictionary/english/), 학술 문체는 맨체스터대 [Academic Phrasebank](https://www.phrasebank.manchester.ac.uk/)의 관련 페이지에 연결했습니다.
-- 문단 4개와 문장 10개를 직접 고칩니다. 문단 과제에서는 두 독자층을 위한 예시와 편집 근거를 읽습니다. 문구의 일치 여부로 채점하지 않고 두 가지 기준으로 직접 확인합니다.
-- 심화 종합 퀴즈는 문법과 구문, 담화와 논리, 학술 영어, 비즈니스 영어에서 한 문제씩 총 4문제를 출제합니다. 어휘와 뉘앙스는 심화 학습에서만 다룹니다. 보관함에서 저장한 항목이나 오답만 골라 다시 풀 수 있습니다. 오답은 다음에 맞히면 목록에서 빠집니다.
-- 일상 회화는 여행(물건 사기, 길 찾기)과 학교(선생님이 많이 쓰는 표현, 학생이 많이 쓰는 표현)로 나눕니다. 주제마다 대화 20개가 있으며 퀴즈는 전체 또는 주제별로 풀 수 있습니다. 이 80문장의 듣기는 브라우저의 영어 음성 합성 기능을 사용합니다.
+## 학술영어
 
-## 캐릭터 대화 연습
+- **영국 대학원 영어**에서 초록, 세미나 발언, 지도교수에게 보내는 이메일을 읽습니다. 해석의 근거를 고른 다음 자신의 문장을 쓰고 예시와 비교합니다.
+- **BBC 영문 기사**에서 기사 제목과 원문 링크를 제공합니다. 연습문과 해설은 영잘알에서 작성했습니다. 기사 일부를 직접 붙여 넣으면 브라우저에서 문장별로 출처, 가능성, 수치, 대조 표현의 후보를 찾습니다. 붙여 넣은 본문은 저장하지 않습니다.
+- **영어 원서 분석**에서는 저작권 보호 기간이 만료된 고전을 읽습니다. [오만과 편견](https://www.gutenberg.org/ebooks/1342), [이상한 나라의 앨리스](https://www.gutenberg.org/ebooks/11), [셜록 홈스의 모험](https://www.gutenberg.org/ebooks/1661)에서 발췌했습니다. 원서 분석에서 쓴 메모는 책 토론에서도 볼 수 있습니다.
+- 심화 학습 30개와 영문 교정 14개를 제공합니다. 문단 교정 4개는 독자에 따라 달라지는 두 예시를 비교합니다. 실전 퀴즈는 어휘와 뉘앙스를 제외한 심화 문제 24개와 회화 문제 80개를 사용합니다.
 
-1. 일상 회화에서 **대화 시작하기**를 누릅니다. 하나(물건 사기), 벤(길 찾기), 리 선생님(수업 진행), 맥스(발표 준비) 중 한 역할을 고릅니다.
-2. 인사와 예시를 듣고 질문 순서대로 길게 답할지, 순서를 바꿔 짧게 답할지 정합니다. 캐릭터마다 세 장면이 이어집니다.
-3. 상대의 질문을 듣고 먼저 소리 내어 답합니다. 선택지를 열어 역할과 형식이 모두 맞는 대사를 고릅니다. 질문은 느리게 듣거나 영어 원문과 한국어 해석을 확인할 수 있습니다.
-4. 두 문답을 마치면 과제 한 개를 완료합니다. 보기 없이 다시 연기하거나 같은 장면을 다른 형식으로 연습할 수 있습니다.
+## 실용영어
 
-마이크를 사용하지 않으며 선택한 대사를 채점합니다. 과제별로 각 방식에서 첫 시도에 맞힌 문답 수의 최고 기록을 저장합니다. 두 방식으로 같은 과제를 끝내도 전체 진도에는 한 번만 반영합니다. 이 기록은 기존 JSON 백업과 함께 복원됩니다.
+| 캐릭터 | 말하는 방식 | 생활 주제 |
+|---|---|---|
+| ♌ 레오 · Leo | 결론을 밝히고 행동을 제안합니다. | 학교에서 모둠을 이끄는 선생님 |
+| ♍ 버고 · Virgo | 사실과 수치를 확인하고 근거를 짚습니다. | 여행 중 물건 사기 |
+| ♊ 제미니 · Gemini | 질문을 던지고 다른 가능성을 비교합니다. | 발표를 준비하는 학생 |
+| ♓ 파이시스 · Pisces | 장면을 그리고 인물의 감정에 집중합니다. | 여행 중 길 찾기 |
 
-## 실행과 관리
+여행과 학교의 네 가지 주제에 각 20개씩 표현이 있습니다. 생활 대화 12편과 독서 모임 대화 3편에서는 같은 순서로 길게 답하거나 순서를 바꿔 짧게 답합니다. 한 장면은 대사 고르기, 어순 맞추기, 빈칸 채우기, 대사 떠올리기 순으로 진행합니다. 정해진 대사를 기준으로 채점하며 영어 음성은 마이크 없이 들을 수 있습니다.
 
-저장소 루트에서 다음 명령을 실행하고 [로컬 사이트](http://127.0.0.1:8000/youngjalal/)를 엽니다. 설치나 빌드 과정은 없습니다.
+책 토론은 세 작품에서 네 역할을 모두 맡을 수 있습니다. Opinion(의견), Reason(이유), Example(구체적인 사례), Qualification(반대 관점이나 예외), Conclusion(결론)의 순서로 자기 답변을 씁니다. 예시를 듣고 각 단계의 기준을 스스로 확인합니다. 완성한 문단을 가리고 소리 내어 말하거나 개별 단계를 수정할 수 있습니다.
+
+하루 목표는 4개, 8개, 12개 중 선택하며 기본값은 8개입니다. 같은 날 같은 대사·토론 단계는 한 번만 셉니다. 정해진 대사와 표현을 틀리거나 힌트를 사용하면 당일 복습하며, 이후 맞히면 복습 간격이 1일, 3일, 7일, 14일, 30일로 늘어납니다.
+
+## 실행과 검증
+
+저장소 루트에서 다음 명령을 실행하고 [로컬 사이트](http://127.0.0.1:8000/youngjalal/)를 엽니다.
 
 ```sh
-python -m http.server 8000 --bind 127.0.0.1
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 ```sh
 node --test youngjalal/site.test.cjs
 ```
 
-이 폴더와 상위의 `assets/pretendard.woff2` 글꼴([라이선스](../assets/licenses/pretendard.txt))을 사용합니다. 기존 앱의 스크립트와 서비스 워커 캐시 목록은 수정하지 않습니다. GitHub Pages의 main 브랜치에서 이 폴더를 그대로 제공합니다.
-
-- `advanced.js`에 심화 수업, 문맥 문제, 교정 과제를 작성합니다. 새 과제에는 연결할 수업의 키를 사용하고 기존 과제와 키가 겹치지 않게 합니다.
-- `phrases.js`에 대화와 해석, 활용법을 작성합니다. 기존 학습 기록을 보존하기 위해 삭제한 회화 키는 retiredIds에 남기고 새 표현에 재사용하지 않습니다.
-- `app.js`는 화면 이동과 퀴즈, 브라우저 저장을 담당합니다. 학습 기록과 교정 초안은 현재 브라우저의 `localStorage`에 `youngjalal.v1` 키로 저장합니다. 별도 서버와 동기화하지 않으며 사이트 데이터를 지우면 함께 삭제됩니다.
-- `dialogues.js`에 캐릭터와 문답을, `roleplay.js`에 연습 순서와 채점 방식을 정의합니다. `cast.svg`에는 네 캐릭터의 초상이 있습니다.
-- `voices/`에 인사와 예시 16개, 질문 24개, 모범 답변 48개를 담았습니다. 음성은 [Kokoro ONNX v1.0](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0)으로 미리 합성한 미국 영어입니다. 브라우저에서 음성 모델을 불러오지 않습니다. 파일은 `캐릭터ID-1-종류.mp3` 또는 `과제ID-문답번호-종류.mp3`로 저장합니다. 종류는 인사(hello), 질문(q), 긴 답변(same), 짧은 답변(reverse)입니다.
+- `app.js`에서 라우팅, 교정, 퀴즈, 검색, 보관함과 백업을 관리합니다. `youngjalal.v1` 키로 현재 브라우저의 localStorage에 기록합니다. 내 학습에서 JSON을 내보내거나 복원할 수 있습니다. 복원하면 초안과 필기를 포함한 기존 기록을 교체합니다.
+- `advanced.js`, `phrases.js`, `readings.js`에 수업 지문과 문제를, `courses.js`에 과정별 화면과 기사 분석을 정의합니다. 삭제한 회화의 키는 기존 백업을 읽을 때만 사용합니다.
+- `dialogues.js`는 역할과 대화, `roleplay.js`는 말하기 연습, `training.js`는 복습 일정과 하루 목표, `discussion.js`는 작품과 역할별 토론 예시 및 작성 단계를 담당합니다.
+- `voices/`에 [Kokoro ONNX v1.0](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0)으로 미리 합성한 영국 영어 음성 458개가 있습니다. 생활 표현과 응답 160개, 역할별 인사·예시와 대화 223개, 토론 질문과 역할별 답변 75개입니다. 심화 학습의 예문 듣기는 브라우저의 en-GB 음성 합성을 사용합니다.
+- 본문은 [Pretendard](../assets/licenses/pretendard.txt), 제목은 [고운바탕](gowun-batang-license.txt)의 부분 글꼴을 사용합니다. 글꼴, 삽화, 음성을 모두 로컬 파일로 제공합니다.

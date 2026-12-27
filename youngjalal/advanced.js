@@ -1,11 +1,11 @@
 // 예문과 문제는 직접 작성했습니다. ref는 용법을 더 찾아볼 수 있는 참고 항목입니다.
 // 선택지 첫 항목이 출제 의도에 맞는 답이며, 화면에서는 순서를 섞습니다.
 const subjects = [
-  ['lexis','어휘와 뉘앙스','#eaf1ff'],
-  ['syntax','문법과 구문','#e5f6f0'],
-  ['discourse','담화와 논리','#fff0e4'],
-  ['academic','학술 영어','#f1ecff'],
-  ['business','비즈니스 영어','#fff4dc']
+  ['lexis','어휘와 뉘앙스','#f8d6da'],
+  ['syntax','문법과 구문','#d0e8d9'],
+  ['discourse','담화와 논리','#fbdabf'],
+  ['academic','학술 영어','#f2d9cd'],
+  ['business','비즈니스 영어','#f4e5af']
 ].map(([id,name,color],tile) => ({id,name,color,tile}));
 
 function unit(id, topic, en, ko, distinction, boundary, a, b, prompt, options, why, ref) {
@@ -33,7 +33,7 @@ const units = [
     '불리한 요인이 있어도 결정이 뒤집힌다는 보장은 없습니다. 불가능해진다고 쓰려면 rule out처럼 더 강한 표현이 필요합니다.',
     ['The reserve fund mitigates the risk of closure.','예비비는 폐쇄 위험을 줄입니다.'],
     ['High costs militate against keeping the branch open.','높은 비용은 지점을 계속 운영하는 데 불리한 요인입니다.'],
-    '표본 크기가 작아 일반화에 신중해야 합니다. 다만 일반화가 불가능하다고 단정할 수는 없습니다.\nThe small sample ___ broad generalizations.',
+    '표본 크기가 작아 일반화에 신중해야 합니다. 다만 일반화가 불가능하다고 단정할 수는 없습니다.\nThe small sample ___ broad generalisations.',
     ['militates against','mitigates','rules out'],
     '일반화에 불리한 근거라는 뜻은 militates against입니다. mitigates는 피해를 줄인다는 뜻이고 rules out은 가능성 자체를 닫습니다.','d:militate'),
   unit('credible','lexis','Credible vs. Credulous','믿을 만한 사람과 쉽게 믿는 사람',
@@ -70,7 +70,7 @@ const units = [
     ['Not all three agreed.','None of the three agreed.','Exactly two agreed.'],
     '한 명이라도 반대하면 전원이 동의했다고 할 수 없습니다. 나머지 두 명 중 몇 명이 동의했는지는 알 수 없습니다.','g:negation'),
   unit('neednt','syntax','Needn’t have vs. Didn’t need to','이미 한 일과 할 필요가 없었던 일',
-    'needn’t have done(BrE)은 이미 한 일을 돌아보며 불필요했다고 말합니다. didn’t need to do는 당시 의무나 필요가 없었다는 데 초점을 둡니다.',
+    'needn’t have done은 이미 한 일을 돌아보며 불필요했다고 말합니다. didn’t need to do는 당시 의무나 필요가 없었다는 데 초점을 둡니다.',
     'didn’t need to 뒤에는 but I did anyway를 이을 수 있습니다. 문맥상 그 일을 하지 않은 듯해도 이 표현만으로는 실제로 했는지 알 수 없습니다.',
     ['We needn’t have printed the forms.','우리는 서식을 인쇄했지만 그럴 필요가 없었습니다.'],
     ['We didn’t need to print the forms.','우리는 서식을 인쇄할 필요가 없었습니다.'],
@@ -202,7 +202,7 @@ const units = [
   unit('attribute','academic','Report vs. Argue','선행 연구의 관찰과 해석을 구분해 인용하기',
     'report는 저자가 제시한 관찰이나 진술을 전달합니다. argue는 저자가 근거를 들어 어떤 입장을 옹호한다는 점을 부각합니다.',
     'claim은 문맥에 따라 인용자의 거리감을 드러냅니다. 반대 의도가 없는데 인용 동사를 다양하게 쓰려고 무심코 바꾸면 어조가 달라질 수 있습니다.',
-    ['Lin reports a decline in enrollment.','린은 등록 인원이 줄었다고 보고합니다.'],
+    ['Lin reports a decline in enrolment.','린은 등록 인원이 줄었다고 보고합니다.'],
     ['Lin argues that fees explain the decline.','린은 등록 인원 감소의 원인이 비용이라고 주장합니다.'],
     '저자는 응답 시간의 중앙값만 기록했고 원인은 해석하지 않았습니다.\nLee ___ a median response time of six seconds.',
     ['reported','disputed','advocated'],
@@ -225,7 +225,7 @@ const units = [
     ['aim to','guarantee that we will','undertake to'],
     'aim to는 목표를 나타냅니다. guarantee와 undertake는 각각 보장과 이행 약속으로 읽힙니다.','d:commit'),
   unit('move','business','Bring forward vs. Push back','회의 날짜를 옮길 때 방향을 분명히 쓰기',
-    'bring forward(BrE)는 일정을 앞당기고, push back은 뒤로 미룹니다. 변경된 날짜나 시각 앞에는 to를, 얼마나 옮겼는지 나타내는 기간 앞에는 by를 씁니다.',
+    'bring forward는 일정을 앞당기고, push back은 뒤로 미룹니다. 변경된 날짜나 시각 앞에는 to를, 얼마나 옮겼는지 나타내는 기간 앞에는 by를 씁니다.',
     'move forward만 쓰면 방향을 다르게 받아들이는 경우가 있습니다. 원래 일정과 새 일정, 필요하면 시간대도 함께 적으십시오.',
     ['We brought the review forward from Friday to Wednesday.','검토일을 금요일에서 수요일로 앞당겼습니다.'],
     ['We pushed the review back by two days.','검토일을 이틀 미뤘습니다.'],
@@ -265,7 +265,7 @@ const edits = [
     'Reporters inferred from the CEO’s silence that the launch might be delayed.',
     '해석한 주체를 기자로 밝혔습니까?', '침묵과 연기 가능성을 분리하고 확정적인 예측을 피했습니까?'],
   ['cause','연구 초록','한 학기 동안 멘토링에 자발적으로 참여한 학생과 불참자의 최종 성적을 비교했습니다. 참여자의 최종 성적이 더 높았지만 사전 성적은 없습니다. 관찰한 차이만 보고하십시오.',
-    'Our mentoring program improved students’ grades.',
+    'Our mentoring programme improved students’ grades.',
     'Students who opted into mentoring had higher final grades than those who did not.',
     '학생이 스스로 참여를 선택했음을 밝혔습니까?', '시간에 따른 향상 대신 관찰한 집단 차이만 보고했습니까?'],
   ['relative','기관 공지','감사 대상 12곳 중 서류를 제출하지 않은 3곳에만 통지했습니다. 한 문장으로 바로잡으십시오.',
@@ -277,8 +277,8 @@ const edits = [
     'In May, demand rose in Leeds but fell in York.',
     '반박처럼 들리는 연결어를 없앴습니까?', '같은 기간에 두 도시의 수요가 어떻게 달라졌는지 보여 주었습니까?'],
   ['deadline','마감 안내','신청은 서울 시각 5월 8일 오후 5시 정각까지 허용합니다. 일찍 내도 됩니다.',
-    'Do not submit the form until 5 p.m. on May 8.',
-    'Please submit the form by 5 p.m. KST on May 8.',
+    'Do not submit the form until 5 pm on 8 May.',
+    'Please submit the form by 5 pm KST on 8 May.',
     '마감 시각까지 언제든 신청할 수 있음을 밝혔습니까?', '날짜와 시간대를 명시했습니까?'],
   ['sample','설문 결과','초대장을 받은 회원 900명 중 120명이 회신했고 90명이 합병에 찬성했습니다. 응답자 중 찬성한 비율과 그 계산에 쓴 인원수를 밝히십시오.',
     'Three quarters of our members support the merger.',
@@ -290,7 +290,7 @@ const edits = [
     '목표와 확약이 구분됩니까?', '납품 일정이 공급사의 확인에 달려 있음을 밝혔습니까?'],
   ['absence','현장 기록','점검은 오전 9시부터 10시까지 정문에서만 했습니다. 관찰 범위가 보이게 고치십시오.',
     'Nobody entered the building that morning.',
-    'We observed no one entering through the main door between 9 and 10 a.m..',
+    'We observed no one entering through the main door between 9 and 10 am.',
     '사실을 직접 관찰한 범위로 한정했습니까?', '장소와 시간의 범위를 모두 표시했습니까?'],
   ['restate','정책 제언','조사 결과와 권고를 분리하고 결정에 필요한 조건인 비용을 명시하십시오.',
     'Most respondents liked the trial. In other words, we must expand it.',
@@ -318,20 +318,20 @@ const workshops = [
   {
     id:'attribute', title:'보도문 속 인용과 검증', audience:'독립 매체',
     brief:'시장실은 새 노선 덕분에 승객 수가 두 배로 늘었다고 주장합니다. 확인할 수 있는 자료는 승차 기록뿐입니다. 4월에는 8,000건, 5월에는 16,000건이 기록됐으며 환승할 때마다 한 건씩 추가됩니다. 검증된 사실을 먼저 제시하고 나머지 주장은 출처를 밝혀 보도하십시오.',
-    source:'Twice as many people used the buses in May, thanks to the new line. The mayor’s office confirmed that the expansion had attracted 8,000 new riders in one month.',
-    model:'Recorded boardings rose from 8,000 in April to 16,000 in May. The mayor’s office attributed the increase to the new line and said passenger numbers had doubled. Transfers count as additional boardings, so the figures do not establish how many individuals traveled.',
+    source:'Twice as many people used the buses in May, thanks to the new line. The mayor’s office confirmed that the expansion had attracted 8,000 new passengers in one month.',
+    model:'Recorded boardings rose from 8,000 in April to 16,000 in May. The mayor’s office attributed the increase to the new line and said passenger numbers had doubled. Transfers count as additional boardings, so the figures do not establish how many individuals travelled.',
     audience2:'데이터 차트 주석',
     alternative:'Monthly boardings doubled between April and May. Each transfer counts as another boarding, so the totals do not measure unique passengers.',
-    rationale:'boardings와 riders는 집계 단위가 다릅니다. 기사에서는 누가 어떤 주장을 했는지 밝히고, 주석에서는 그림을 읽는 데 필요한 집계 방식만 남깁니다.',
+    rationale:'boardings와 passengers는 집계 단위가 다릅니다. 기사에서는 누가 어떤 주장을 했는지 밝히고, 주석에서는 그림을 읽는 데 필요한 집계 방식만 남깁니다.',
     checks:['승차 건수와 고유 승객 수를 구별했습니까?', '새 노선의 효과와 승객 수 주장이 누구의 판단인지 표시했습니까?']
   },
   {
     id:'move', title:'두 시간대에 맞춘 일정 변경 공지', audience:'고객 메일',
     brief:'런던 시각으로 7월 15일 오후 3시에 예정된 회의를 7월 13일 오후 3시(BST)로 앞당겼습니다. 서울 시각으로는 7월 13일 오후 11시(KST)입니다. 참석이 어려우면 녹화본을 받을 수 있고 회신 기한은 없습니다. 두 지역 고객에게 세 문장 이내로 알리십시오.',
     source:'We have moved the review forward by two days. Please join us at three as usual. If you cannot attend, please advise at your earliest convenience so that we can consider other options.',
-    model:'The review originally scheduled for July 15 will now take place on July 13 at 3 p.m. BST (11 p.m. KST). If the new time is inconvenient, reply to this email and we’ll send you a recording.',
+    model:'The review originally scheduled for 15 July will now take place on 13 July at 3 pm BST (11 pm KST). If the new time is inconvenient, reply to this email and we’ll send you a recording.',
     audience2:'일정표 변경 기록',
-    alternative:'Review rescheduled from July 15 to July 13, 3 p.m. BST / 11 p.m. KST. Recording available on request.',
+    alternative:'Review rescheduled from 15 July to 13 July, 3 pm BST / 11 pm KST. Recording available on request.',
     rationale:'move forward의 방향을 독자가 추론하게 하지 않고 두 날짜를 명시합니다. 고객 메일에는 회신하면 무엇을 받을 수 있는지 남기고, 일정표에는 한눈에 확인할 정보만 남겼습니다.',
     checks:['이전 날짜와 새 날짜, 두 시간대를 정확히 연결했습니까?', '불참자의 선택지를 밝히고 근거 없는 회신 기한을 만들지 않았습니까?']
   },

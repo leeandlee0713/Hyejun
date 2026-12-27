@@ -24,7 +24,7 @@ function load() {
     localStorage:{getItem:k => store.get(k), setItem:(k,v) => store.set(k,v)}
   });
   const run = code => vm.runInContext(code,context);
-  for (const file of ['phrases.js','advanced.js','dialogues.js','roleplay.js','app.js']) run(read(file));
+  for (const file of ['phrases.js','advanced.js','dialogues.js','readings.js','discussion.js','training.js','courses.js','roleplay.js','app.js']) run(read(file));
   return run;
 }
 test('수업 키가 고유하고 각 분야의 예문, 보기, 풀이, 참고 링크가 있다', () => {
@@ -116,7 +116,7 @@ test('심화 30개, 문단 4개, 문장 10개, 회화 80개의 필수 필드와 
         const values = [row[key]].flat();
         assert.ok(values.length && values.every(v => typeof v === 'string' && v.trim()),row.id + '/' + key);
         for (const v of values) {
-          assert.doesNotMatch(v,/\b(?:travelled|\d{1,2} (?:May|July))\b/);
+          if (key !== 'id') assert.doesNotMatch(v,/\b(?:traveled|(?:May|July) \d{1,2}|color|elevator|sidewalk|restroom|dollars?)\b/);
           if (table === 'expressions' && ['ko','translation'].includes(key)) continue;
           for (const [,word] of v.matchAll(/([가-힣]+)[.?!]/gu)) {
             assert.match(word,/(?:니다|니까|십시오)$/,row.id + '/' + word);
@@ -257,7 +257,7 @@ test('이전 회화의 ID는 백업에 보존하되 목록이나 새 진도에�
   assert.equal(run('location.hash'),'#phrases');
 });
 
-test('네 캐릭터가 서로 다른 세 과제씩 맡으며 모든 문답과 예시에 음성이 있습니다', () => {
+test('네 캐릭터가 생활 주제별 세 과제씩 맡으며 모든 문답과 예시에 음성이 있습니다', () => {
   const run = load();
   const {actors,scenes} = run('({actors, scenes})');
   const expected = new Set();
@@ -265,12 +265,12 @@ test('네 캐릭터가 서로 다른 세 과제씩 맡으며 모든 문답과 �
     for (const line of lines) expected.add(`${id}-${n}-${line}.mp3`);
   };
   assert.equal(actors.length,4);
-  assert.equal(scenes.length,12);
-  assert.equal(new Set(scenes.map(s => s.id)).size,12);
+  assert.equal(scenes.length,15);
+  assert.equal(new Set(scenes.map(s => s.id)).size,15);
   assert.equal(new Set(actors.map(a => a.habit)).size,4);
   assert.equal(new Set(actors.map(a => a.topic)).size,4);
   for (const a of actors) {
-    assert.equal(scenes.filter(s => s.actor === a.id).length,3);
+    assert.equal(scenes.filter(s => !s.club && s.actor === a.id).length,3);
     assert.ok(a.name && a.role && a.partner && a.habit && a.profile && a.anchor && a.hello);
     assert.ok(a.demo.question && a.demo.meaning && a.demo.same && a.demo.reverse);
     assert.ok(read('cast.svg').includes(`id="${a.id}"`));
@@ -282,18 +282,22 @@ test('네 캐릭터가 서로 다른 세 과제씩 맡으며 모든 문답과 �
     for (const style of ['same','reverse']) {
       run(`roleplay.handle({dataset:{roleAction:"style",style:"${style}"}})`);
       assert.equal(run('main.innerHTML').match(/data-scene=/g).length,3);
-      for (const s of scenes) assert.equal(run('main.innerHTML').includes(s.title),s.actor === a.id);
+      for (const s of scenes) assert.equal(run('main.innerHTML').includes(s.title),!s.club && s.actor === a.id);
     }
   }
   for (const s of scenes) {
     assert.ok(s.title && s.setting && actors.some(a => a.id === s.actor));
-    assert.equal(s.turns.length,2);
+    assert.equal(s.turns.length,4);
+    assert.ok(s.ending.length===2 && s.ending.every(Boolean));
+    expected.add(s.id+'-end.mp3');
     for (const [i,t] of s.turns.entries()) {
       assert.match(t.question,/\?$/);
       assert.ok(t.meaning && t.clues.length === 2 && t.clues.every(Boolean));
       assert.ok(t.reply.same.split(' ').length > t.reply.reverse.split(' ').length);
       addClips(s.id,i+1,['q','same','reverse']);
       for (const mode of ['same','reverse']) {
+        if (i>=2) assert.ok(t.reply[mode].toLowerCase().includes(t.focus.toLowerCase()));
+        if (i!==0) continue;
         const choices = run(`replyChoices(scenes.find(s=>s.id==="${s.id}").turns[${i}],"${mode}")`);
         assert.equal(choices.length,3);
         assert.equal(new Set(choices).size,3);
@@ -303,8 +307,16 @@ test('네 캐릭터가 서로 다른 세 과제씩 맡으며 모든 문답과 �
     }
   }
   const dir = path.join(__dirname,'voices');
-  assert.equal(expected.size,88);
+  for (const id of run('Object.keys(clubRoles)')) {
+    addClips('intro-'+id,1,['hello','q','same','reverse']);
+    for(let n=1;n<=5;n++) addClips('discuss-'+id,n,['q',...actors.map(a=>a.id)]);
+  }
+  assert.equal(expected.size,298);
   assert.deepEqual(new Set(fs.readdirSync(dir).filter(name=>name.endsWith('.mp3'))),expected);
+  const phraseAudio = run("expressions.flatMap(p=>[p.id+'-en.mp3',p.id+'-cue.mp3'])");
+  assert.deepEqual(new Set(fs.readdirSync(path.join(dir,'phrases'))),new Set(phraseAudio));
+  for (const f of phraseAudio) expected.add('phrases/'+f);
+  assert.equal(expected.size,458);
   for (const file of expected) assert.ok(fs.statSync(path.join(dir,file)).size>5000,file);
 });
 
@@ -315,9 +327,138 @@ test('형식별 대화 기록은 한 과제로 집계하며 예전 백업을 읽
   run('progress = restore({present:{same:0, reverse:2}}); save(); stats()');
   assert.equal(run('readProgress().roles.present.reverse'),2);
   assert.equal(run('readProgress().roles.present.same'),0);
-  assert.match(run('sheet.innerHTML'),/1 \/ 12/);
+  assert.match(run('sheet.innerHTML'),/1 \/ 15/);
   for (const value of [null,[],{fake:{same:2}},{present:{}},{present:{bad:1}},
-    {present:{same:-1}},{present:{same:3}},{present:{reverse:'2'}}]) {
+    {present:{same:-1}},{present:{same:5}},{present:{reverse:'2'}}]) {
     assert.throws(()=>run(`restore(${JSON.stringify(value)})`));
+  }
+});
+
+test('두 과정에서 여섯 주제로 이동하고 원서 3편은 같은 독서 모임으로 연결됩니다', () => {
+  const run=load();
+  for (const [name,children] of [['academic',['grad','bbc','read']],['practical',['travel','school','club']]]) {
+    run(`location.hash="#${name}";render()`);
+    const html=run('main.innerHTML');
+    for (const id of children) {
+      assert.ok(html.includes(`href="#${id}"`));
+      run(`location.hash="#${id}";render()`);
+      assert.equal(run('trackOf(page)'),name);
+      assert.doesNotMatch(run('main.innerHTML'),/undefined|\[object Object\]/);
+    }
+  }
+  const lessons=run('readings');
+  assert.equal(lessons.length,8);
+  assert.equal(new Set(lessons.map(r=>r.id)).size,8);
+  for (const r of lessons) {
+    assert.ok(r.question && r.note && r.sample && r.lines[r.answer]);
+    assert.ok(r.lines.every(line=>line.length===3 && line.every(Boolean)));
+    run(`location.hash="#${r.course}/${r.id}";render()`);
+    const html=run('main.innerHTML');
+    assert.ok(html.includes(r.title));
+    assert.equal(html.match(/data-evidence=/g).length,r.lines.length);
+    if (r.course==='read') {
+      assert.equal(new URL(r.url).hostname,'www.gutenberg.org');
+      assert.ok(html.includes('#discuss/'+r.id));
+      assert.ok(run(`scenes.some(s=>s.club && s.id==='${r.id}')`));
+    }
+    if (r.course==='bbc') {
+      assert.equal(new URL(r.url).hostname,'www.bbc.com');
+      assert.ok(html.includes('영잘알 작성'));
+    }
+    if (r.next) assert.ok(run(`[...subjects,...assignments].some(s=>s.id==='${r.next[0].split('/')[1]}')`));
+  }
+});
+test('기사 분석은 소수점과 문장 경계를 구분하고 태그를 이스케이프합니다',()=>{
+  const run=load();
+  const s=run(`articleSentences('According to the council, 51.9% voted. However, this may change.')`);
+  assert.equal(s.length,2);
+  assert.equal(s[0].clues[1].words[0],'51.9%');
+  assert.deepEqual(Array.from(s.flatMap(r=>r.clues.map(c=>c.name))),['출처','수치','가능성','대조']);
+  run(`$('#article').value='<img src=x onerror=alert(1)> He said 23 people came.'; analyseArticle()`);
+  assert.doesNotMatch(run("$('#sentences').innerHTML"),/<img/);
+  assert.match(run("$('#sentences').innerHTML"),/<mark>said<\/mark>/);
+});
+test('대화 120개와 회화 80개를 연습하고 복습일·목표·오답을 구분합니다',()=>{
+  const run=load();
+  assert.equal(run('practiceCards.size'),200);
+  assert.equal(run("practiceQueue('teacher').every(k=>book.get(k).topic==='teacher')"),true);
+  run(`const key='pride:2:reverse';recordPractice(key,false);recordPractice(key,false)`);
+  assert.equal(run('training().done.length'),1);
+  assert.equal(run('practiceQueue()[0]'),'pride:2:reverse');
+  assert.equal(run('practiceQueue().length'),4);
+  run('recordPractice(key,true); recordPractice(key,true)');
+  assert.equal(run('training().memory[key].level'),1);
+  assert.equal(run('training().memory[key].due'),run('dayNumber()+1'));
+  assert.equal(run('dueCards().length'),0);
+  run('training().memory[key].due=dayNumber();progress.training.day--;');
+  assert.equal(run('training().done.length'),0);
+  run('recordPractice(key,true)');
+  assert.equal(run('training().memory[key].due'),run('dayNumber()+3'));
+  assert.equal(run(`written("I’d like one!")===written("i'd  like one.")`),true);
+  assert.equal(run(`written("one")===written("none")`),false);
+});
+test('학습 백업은 필기와 대화 중간 기록을 보존하고 잘못된 새 필드를 거부합니다',()=>{
+  const run=load();
+  run(`const loadPatch = patch=>parseBackup(JSON.stringify({format:'youngjalal.backup.v1',data:{...progress,...patch}}));
+    const oldV = loadPatch({training:undefined,notes:undefined,analysed:undefined});
+    training().resume={scene:"present",style:"reverse",marks:[true,false]};
+    progress.notes.pride='My interpretation';
+    progress.analysed=['pride'];recordPractice('present:1:reverse',false);`);
+  assert.equal(run('oldV.training.goal'),8);
+  assert.deepEqual(run('loadPatch({})'),run('progress'));
+  for(const patch of ['{notes:{none:2}}','{notes:{alice:"a".repeat(1601)}}','{analysed:["missing"]}',
+    '{training:null}','{training:{...training(),goal:0}}','{training:{...training(),done:["missing"]}}',
+    '{training:{...training(),memory:{findCharger:{level:7,due:0}}}}',
+    '{training:{...training(),resume:{scene:"present",style:"same",marks:[true,2]}}}']) {
+    assert.throws(()=>run(`loadPatch(${patch})`));
+  }
+});
+
+test('별자리 네 역할은 책마다 다섯 가지 서로 다른 답변을 순서대로 연습합니다',()=>{
+  const run=load();
+  assert.deepEqual(Array.from(run('actors'),a=>a.en).sort(),['Gemini','Leo','Pisces','Virgo']);
+  assert.deepEqual(Array.from(run('discussionSteps'),s=>s[0]),['Opinion','Reason','Example','Qualification','Conclusion']);
+  for (const key of ['id','name','symbol','trait','persona','stem']) {
+    assert.equal(run(`new Set(actors.map(a=>a.${key})).size`),4);
+  }
+  for (const [old,id] of Object.entries(run('previousActors'))) {
+    run(`location.hash='#roleplay/${old}';render()`);
+    assert.equal(run('location.hash'),'#roleplay/'+id);
+  }
+  for (const id of ['pride','alice','holmes']) {
+    run(`location.hash='#discuss/${id}'; render()`);
+    const html=run('main.innerHTML');
+    const prompts=run('discussions.'+id);
+    assert.equal(prompts.length,5);
+    assert.ok(prompts.every(p=>p.length===2 && p.every(Boolean)));
+    for(const a of run('actors')){
+      assert.ok(html.includes('#discuss/'+id+'/'+a.id));
+      const replies=run(`talkModels.${id}.${a.id}`);
+      assert.equal(replies.length,5);
+      assert.ok(replies.every(text=>run(`validDiscussionResponse(${JSON.stringify(text)})`)));
+    }
+    for(let i=0;i<5;i++) assert.equal(run(`new Set(Object.values(talkModels.${id}).map(lines=>lines[${i}])).size`),4);
+  }
+});
+test('독서 토론 필기는 책과 역할별로 분리하며 빈 답변을 완료 처리한 백업을 거부합니다',()=>{
+  const run=load();
+  run(`const bookBackup = rows => parseBackup(JSON.stringify({format:'youngjalal.backup.v1',data:{...progress,discussions:rows}}));
+    const draft=newDiscussion();draft.answers[0]="I think so.";draft.checked[0]=true;
+    progress = bookBackup({'pride:leo':draft,'pride:virgo':newDiscussion()})`);
+  assert.equal(run('discussionCount("pride:leo")'),1);
+  assert.equal(run('discussionCount("pride:virgo")'),0);
+  assert.throws(()=>run(`bookBackup({'pride:other':draft})`));
+  assert.throws(()=>run(`draft.answers[0]='';bookBackup({'pride:leo':draft})`));
+  assert.throws(()=>run(`bookBackup({'pride:leo':{answers:['A long answer'],checked:[true]}})`));
+});
+
+test('독서 토론의 하루 목표는 답변 단계별로 한 번만 오르고 새 과정도 검색됩니다',()=>{
+  const run=load();
+  run(`countToday("pride:virgo:0");countToday("pride:virgo:0");countToday("pride:virgo:1");save(true)`);
+  assert.equal(run('readProgress().training.done.length'),2);
+  run('location.hash="#search";render()');
+  for (const [query,route] of [['버고','roleplay/virgo'],['오만과 편견','discuss/pride'],['dissertation','grad/finding'],['Brexit','bbc/vote']]){
+    run(`$('.searchbox input').value='${query}';listResults()`);
+    assert.ok(run("$('#related-courses').innerHTML").includes('#'+route));
   }
 });
