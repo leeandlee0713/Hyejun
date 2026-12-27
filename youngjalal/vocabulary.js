@@ -196,7 +196,7 @@ const feelings = [
   ['relief','안도와 기쁨','breathe a sigh of relief','안도의 한숨을 쉬다','We [breathed a sigh of relief] when the train arrived.','기차가 도착하자 우리는 안도의 한숨을 쉬었어요.','걱정하던 일이 잘 풀린 순간을 묘사합니다.'],
   ['mind-rest','안도와 기쁨','put my mind at rest','나를 안심시키다','Hearing your voice [put my mind at rest].','목소리를 들으니 마음이 놓였어요.','안심하게 만든 말이나 행동을 주어로 씁니다.'],
   ['over-moon','안도와 기쁨','be over the moon','뛸 듯이 기쁘다','She [was over the moon] about the scholarship.','그 친구는 장학금을 받게 돼서 뛸 듯이 기뻐했어요.','영국 일상 대화에서 큰 기쁨을 표현합니다.'],
-  ['chuffed','안도와 기쁨','be chuffed with','무척 흡족하다','I [was chuffed with] my first attempt at pottery.','처음 만든 도자기가 무척 마음에 들었어요.','자기 성과가 뿌듯할 때 자주 쓰는 영국 구어체입니다.'],
+  ['chuffed','안도와 기쁨','be chuffed with','무척 흡족하다','I [was chuffed with] my first attempt at pottery.','처음 만든 도자기가 무척 마음에 들었어요.','영국 구어체에서 결과가 무척 만족스러울 때 씁니다. with 뒤에는 만족스러운 결과나 성과를 붙입니다.'],
   ['brighten','안도와 기쁨','make my day','하루가 행복해질 만큼 기쁘게 하다','Your note really [made my day].','쪽지 덕분에 오늘 하루가 정말 행복했어요.','작은 친절이 큰 기쁨이 됐다고 전할 때 씁니다.'],
   ['shoulders','안도와 기쁨','a weight off my shoulders','무거운 짐을 내려놓은 듯한 안도감','Finishing the report was [a weight off my shoulders].','보고서를 끝내니 무거운 짐을 내려놓은 것 같았어요.','부담이 사라져 홀가분할 때 씁니다.'],
   ['gutted','실망과 후회','be gutted','몹시 실망하다','I [was gutted] when the match was cancelled.','경기가 취소돼서 정말 속상했어요.','기대가 컸던 만큼 실망도 클 때 쓰는 영국 구어체입니다.'],
@@ -223,7 +223,7 @@ const feelings = [
   ['nerve','자신감과 위축','lose my nerve','막판에 용기를 잃다','I [lost my nerve] just before the audition.','오디션 직전에 겁이 났어요.','하려고 했던 일을 앞두고 갑자기 두려워진 순간입니다.'],
   ['stride','자신감과 위축','take it in my stride','어려움에 태연하게 대처하다','The timetable changed, but I [took it in my stride].','시간표가 바뀌었지만 차분히 대처했어요.','예상 밖의 상황에도 동요하지 않았다는 영국식 표현입니다.'],
   ['feet','자신감과 위축','find my feet','새 환경에 적응하다','It took a term to [find my feet] at university.','대학 생활에 적응하는 데 한 학기가 걸렸어요.','환경에 익숙해지면서 자신감을 얻는 과정을 나타냅니다.'],
-  ['torn','망설임과 갈등','feel torn between','둘 사이에서 갈등하다','I [feel torn between] staying here and going home.','여기 남을지 집에 갈지 고민돼요.','between A and B로 서로 끌리는 두 선택지를 연결합니다.'],
+  ['torn','망설임과 갈등','feel torn between','둘 사이에서 갈등하다','I [feel torn between] staying here and going home.','여기 남을지 집에 갈지 고민돼요.','between A and B로 두 대안을 연결합니다. 동작을 두 개 넣을 때는 staying과 going처럼 형태를 맞춥니다.'],
   ['mixed','망설임과 갈등','have mixed feelings about','복잡한 심정이다','I [have mixed feelings about] leaving London.','런던을 떠나려니 마음이 복잡해요.','좋은 감정과 아쉬움이 공존할 때 씁니다.'],
   ['fence','망설임과 갈등','be on the fence','아직 어느 쪽으로도 결정을 못 내리다','I [am on the fence] about taking a year out.','한 해 쉬어 갈지 아직 결정을 못 했어요.','찬반이나 선택을 유보할 때 씁니다.'],
   ['second-thoughts','망설임과 갈등','have second thoughts','결정을 내리고도 다시 망설이다','I [had second thoughts] about accepting the offer.','제안을 받아들이려다가 다시 망설였어요.','처음 기울었던 결정을 재고한다는 뜻입니다.'],
@@ -235,9 +235,9 @@ const feelings = [
   ['hear','관계와 공감','feel heard','상대가 내 말에 귀 기울인다고 느끼다','For the first time, I [felt heard].','처음으로 누군가 제 말을 귀담아들어 준다고 느꼈어요.','내 생각이나 감정을 진지하게 받아들였다는 의미입니다.'],
   ['open-up','관계와 공감','open up to','마음을 열고 속내를 털어놓다','I can [open up to] my sister about anything.','언니에게는 무슨 얘기든 털어놓을 수 있어요.','to 뒤에는 속내를 털어놓는 상대가 옵니다.'],
   ['resentment','관계와 공감','harbour resentment','앙금을 품다','Some staff still [harbour resentment] over the decision.','일부 직원은 그 결정에 여전히 앙금을 품고 있습니다.','분한 마음을 오래 간직한다는 뜻입니다. harbour는 영국식 철자입니다.'],
-  ['bias','판단과 인지','confirmation bias','확증 편향','The researchers examined [confirmation bias] in news selection.','연구진은 뉴스를 고르는 과정에서 나타나는 확증 편향을 살펴봤습니다.','자기 믿음을 지지하는 정보를 더 찾거나 중시하는 경향입니다.'],
+  ['bias','판단과 인지','confirmation bias','확증 편향','Reading only reports that support my existing views can reinforce [confirmation bias].','기존 생각을 뒷받침하는 보도만 읽으면 확증 편향이 더 강해질 수 있습니다.','자기 믿음을 지지하는 정보를 더 찾거나 중시하는 경향입니다.'],
   ['dissonance','판단과 인지','cognitive dissonance','인지 부조화','The gap between my values and my actions caused [cognitive dissonance].','가치관과 행동 사이의 괴리로 인지 부조화를 겪었습니다.','신념과 행동 등이 서로 어긋나 생기는 심리적 불편을 가리킵니다.'],
-  ['hindsight','판단과 인지','hindsight bias','사후 확신 편향','After the result, [hindsight bias] made the victory seem obvious.','결과가 나온 뒤에는 사후 확신 편향 때문에 승리가 뻔했던 것처럼 보였습니다.','결과를 알고 나서 원래 예측하기 쉬웠다고 여기는 경향입니다.'],
+  ['hindsight','판단과 인지','hindsight bias','사후 확신 편향','Once the votes were counted, [hindsight bias] made the surprise victory seem inevitable.','개표가 끝나고 나자 사후 확신 편향 때문에 뜻밖의 승리도 처음부터 당연한 결과였던 것처럼 보였습니다.','결과를 알고 나서 원래 예측하기 쉬웠다고 여기는 경향입니다.'],
   ['anchoring','판단과 인지','anchoring effect','기준점 효과','The opening bid may have created an [anchoring effect].','첫 입찰가가 판단의 기준점으로 작용했을 수 있습니다.','처음 접한 수치가 이후 추정에 영향을 미치는 현상입니다.'],
   ['loss-aversion','판단과 인지','loss aversion','손실 회피 성향','The authors propose [loss aversion] as one possible explanation.','저자들은 가능한 설명 중 하나로 손실 회피 성향을 제시합니다.','같은 크기의 이익보다 손실에 더 큰 무게를 두는 경향입니다.'],
   ['projection','판단과 인지','projection','투사','The therapist explored whether the accusation reflected [projection].','상담사는 그 비난에 투사가 반영됐을 가능성을 살펴봤습니다.','자신의 감정이나 충동을 타인의 것으로 여기는 과정을 가리킵니다.'],
@@ -265,7 +265,7 @@ const suffixes = {
   ality:'성질 · 명사', ity:'상태나 성질 · 명사', ty:'상태나 성질 · 명사', ise:'그렇게 만들다 · 동사',
   isability:'-ise + -able + -ity · 가능성을 나타내는 명사', ary:'관련된 · 형용사', ual:'관련된 · 형용사', ualise:'-ual + -ise · 그렇게 만들다 · 동사'
 };
-const levelNames = {exam:'수능 고급어휘',grad:'대학원 고급어휘',mind:'심리표현'};
+const levelNames = {focus:'추천 표현',master:'학술 심화',exam:'수능 고급어휘',grad:'대학원 고급어휘',mind:'심리표현'};
 const lexicon = [];
 for (const [root,extra,a,b] of wordFamilies) {
   for (const [index,[form,ko,example,translation]] of [a,b].entries()) {

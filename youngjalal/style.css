@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Gowun Batang";
-  src: url("./gowun-batang.woff2?v=5") format("woff2");
+  src: url("./gowun-batang.woff2?v=6") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
@@ -796,17 +796,7 @@ dialog::backdrop { background: #43203173 }
 .word-strip i { margin-left:auto; font:italic 700 24px var(--serif) }
 .word-strip:hover { background:#fad698 }
 .shelf { display:inline-block; color:var(--accent); font-weight:650; margin:8px 0 18px }
-.lex-cover { display:grid; grid-template-columns:1.35fr 1fr; align-items:center; gap:6%; padding:4%; margin-bottom:28px; background:#f9c8cb; border:1px solid #b58054; outline:1px solid #ac6d52; outline-offset:-8px; border-radius:5px }
-.lex-cover h2,.word-page h2,.workshop h2 { font:700 clamp(22px,2.6vw,31px)/1.42 var(--display); letter-spacing:-.04em; text-wrap:balance }
-.lex-cover h2 { margin:7px 0 }
-.lex-cover p { color:#582338; max-width:28em }
-.lex-cover .role-tools { margin-bottom:0 }
-.word-sign { text-align:center; padding:22px 10px; border-block:3px double #99553e; display:grid; gap:10px; color:var(--ink) }
-.word-sign b { font:700 clamp(48px,6.5vw,84px)/1 var(--serif); letter-spacing:-.05em }
-.word-sign i { color:var(--accent); font-weight:400 }
-.word-sign span { letter-spacing:.1em; color:#65273e }
-.word-sign strong { display:flex; align-items:center; gap:3px; justify-content:center; font-size:15px }
-.word-sign:hover strong,.shelf:hover,.usage a { text-decoration:underline; text-underline-offset:4px }
+.shelf:hover,.usage a { text-decoration:underline; text-underline-offset:4px }
 .lex-find { display:flex; align-items:stretch; gap:10px; margin:18px 0 30px }
 .lex-find .searchbox { margin:0; flex:auto; min-width:0 }
 .lex-find input { min-width:0 }
@@ -873,10 +863,6 @@ dialog::backdrop { background: #43203173 }
   .word-strip svg { margin-left:auto }
 }
 @media (max-width:700px) {
-  .lex-cover { grid-template-columns:1fr; gap:22px; padding:25px 7% }
-  .lex-cover h2 { text-wrap:pretty }
-  .word-sign { border-bottom:0; padding:16px 0 0; gap:5px }
-  .word-sign b { font-size:50px }
   .lex-list { grid-template-columns:1fr }
   .word-strip { margin:16px 0; padding:14px; gap:8px }
   .word-strip strong { margin-right:0; font-size:19px; flex:none }
@@ -907,3 +893,55 @@ dialog::backdrop { background: #43203173 }
 .pair-link { font-weight:700; color:var(--accent) }
 .word-page .morph small { display:block; text-align:center }
 .usage a { font-weight:600; color:var(--accent) }
+
+/* 추천 표현과 상황별 비교 */
+.focus-cover { margin:0 0 26px; background:#fad0d1; display:grid; grid-template-columns:1.05fr 1fr; gap:5%; align-items:center; padding:32px 4%; border:1px solid #b77f64; border-radius:5px; outline:1px solid #c58874; outline-offset:-8px }
+.focus-title h2,.word-contrast h2,.path-head h2 { font:700 clamp(23px,2.65vw,34px)/1.4 var(--display); letter-spacing:-.04em; margin:6px 0 12px }
+.focus-title p { max-width:27em; color:#5b2637 }
+.focus-title .text { color:#691633; font-weight:680 }
+.focus-score { font-size:14px; color:#60243a }
+.focus-paths { padding:3px 5%; background:var(--surface); border-block:3px double #ad775e }
+.focus-paths a { display:flex; gap:16px; align-items:center; padding:8px 0 }
+.focus-paths a+a { border-top:1px solid var(--edge) }
+.focus-paths i { font:italic 700 18px var(--serif); color:#945234 }
+.focus-paths strong { display:block; font:700 22px/1.18 var(--serif); letter-spacing:-.01em }
+.focus-paths a span { font-size:14px; color:var(--slate) }
+.focus-paths svg { margin-left:auto; color:var(--accent) }
+.focus-paths a:hover strong,.word-contrast a:hover { text-decoration:underline; text-underline-offset:3px; color:var(--accent) }
+.path-head,.word-meta { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap }
+.path-head { margin-top:22px }
+.path-head h2 { font-size:25px; margin:0 }
+.word-meta { flex-direction:row-reverse; margin-top:14px }
+#know-word { font-size:14px; font-weight:630; border-bottom:1px solid currentColor }
+#know-word[aria-pressed=true] { color:var(--accent) }
+.word-contrast { margin:23px 0; padding:18px 4%; border-block:3px double #b58054; background:var(--surface) }
+.word-contrast h2 { margin:0 0 5px; font-size:22px }
+.word-contrast div { border-left:3px solid #8f2642; padding:13px 4%; margin:13px 0; background:var(--blush) }
+.word-contrast div+div { background:var(--mint); border-color:#295856 }
+.word-contrast p[lang] { margin:5px 0; font:20px/1.45 var(--serif); letter-spacing:0 }
+.word-contrast a { text-decoration:underline; text-underline-offset:3px }
+#word-key h2 { font:700 30px/1.15 var(--serif); margin:6px 0 }
+.transfer { border-top:1px solid #b58054; margin:20px 0; scroll-margin-top:154px }
+.transfer .secondary { margin-top:12px }
+#transfer-note { margin-top:8px }
+@media (max-width:850px) {
+  .focus-cover { grid-template-columns:1fr; gap:15px; padding:23px 6% }
+  .focus-title .role-tools { margin:13px 0 6px }
+  .focus-title p { font-size:15px; max-width:none }
+  .focus-title h2 { margin:3px 0 6px }
+  .focus-paths { padding:2px 4% }
+  .focus-paths strong { font-size:20px }
+  .focus-paths a { gap:11px; padding:8px 0 }
+  .focus-paths a span { font-size:13px }
+  .focus-title .primary { padding-inline:14px; min-height:44px; font-size:15px }
+  .focus-title .text { font-size:14px }
+}
+.lex-tabs a { padding-inline:11px }
+#word-form .text { min-height:42px }
+@media (max-width:540px) {
+  .lex-tabs a { padding-inline:9px }
+  #word-form .role-tools { display:grid; grid-template-columns:1fr 1fr; gap:9px 12px }
+  #word-form button { justify-content:center; text-align:center }
+  #word-hint { background:var(--blush); border-radius:7px }
+  #word-skip,#word-show { font-size:14px; padding:0 }
+}

@@ -255,7 +255,7 @@ function relatedCourses(matches) {
     if ([t.title,t.brief,t.source,t.model].some(matches)) links.push(['write/'+t.id,'쓰기 · '+t.title]);
   }
   for (const v of lexicon) {
-    if ([v.en,v.ko,v.group,v.root,v.tip,v.example,v.translation].some(matches)) links.push(['word/'+v.id,'어휘 · '+v.en]);
+    if ([v.en,v.ko,v.group,v.root,v.family,v.tip,v.cue,v.example,v.translation].some(matches)) links.push(['word/'+v.id,'어휘 · '+v.en]);
   }
   if (!links.length) return '';
   return `<div class="related-links"><h2>관련 지문·대화·쓰기·어휘</h2>${links.map(([route,label])=>`<a href="#${route}">${label}</a>`).join('')}</div>`;

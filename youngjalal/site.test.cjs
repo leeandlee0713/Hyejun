@@ -462,13 +462,13 @@ test('독서 토론의 하루 목표는 답변 단계별로 한 번만 오르고
   }
 });
 
-test('어휘 180개 모두 예문과 영국식 음성이 있고 어근별 짝과 접사를 복원할 수 있습니다', () => {
+test('어휘 280개 모두 예문과 영국식 음성이 있고 어근별 짝과 접사를 복원할 수 있습니다', () => {
   const run=load();
   const words=run('lexicon');
-  assert.equal(words.length,180);
-  assert.equal(new Set(words.map(v=>v.id)).size,180);
-  assert.equal(new Set(words.map(v=>v.en)).size,180);
-  assert.equal(new Set(words.map(v=>v.example)).size,180);
+  assert.equal(words.length,280);
+  assert.equal(new Set(words.map(v=>v.id)).size,280);
+  assert.equal(new Set(words.map(v=>v.en)).size,280);
+  assert.equal(new Set(words.map(v=>v.example)).size,280);
   const voiceDir=path.join(__dirname,'voices','vocabulary');
   assert.deepEqual(new Set(fs.readdirSync(voiceDir)), new Set(words.map(v=>v.id+'.mp3')));
   for (const level of ['exam','grad','mind']) assert.equal(run(`wordList('${level}').length`),60);
@@ -479,8 +479,10 @@ test('어휘 180개 모두 예문과 영국식 음성이 있고 어근별 짝과
     assert.equal(v.before+v.answer+v.after,v.example);
     assert.doesNotMatch(v.example,/[[\]]|undefined/);
     assert.ok(fs.statSync(path.join(voiceDir,v.id+'.mp3')).size>5000,v.id);
-    if (v.level==='mind') {
+    if (!v.parts) {
       assert.ok(v.group && v.tip && v.answer.trim(),v.id);
+      if (v.level==='master') assert.ok(v.family && v.en===v.answer.toLowerCase(),v.id);
+      if (v.anchor) assert.ok(v.cue,v.id);
       assert.match(v.tip,/(다|오)\.$/,v.id);
       continue;
     }
@@ -562,4 +564,53 @@ test('새 백업은 구두 점검과 수정본을 복원하고 잘못된 완료 
     '{training:{...training(),done:["word:unknown"]}}','{training:{...training(),done:["write:unknown"]}}',
     '{discussions:{"pride:leo":{...spokenBook,oral:[true]}}}'
   ]) assert.throws(()=>run('backupOutput('+patch+')'),/Invalid backup/);
+});
+
+test('네 출발 표현은 각각 다른 20개 표현으로 확장되고 같은 장면에서 두 개씩 비교합니다',()=>{
+  const run=load();
+  assert.equal(run('wordList("master").length'),20);
+  assert.equal(run('wordList("focus").length'),84);
+  assert.equal(run('new Set(focusWords.map(v=>v.id)).size'),84);
+  assert.equal(run('challengeWords.length'),100);
+  assert.deepEqual(Array.from(run('wordQueue("start",[])'),v=>v.id),['hindsight','bias','torn','chuffed']);
+  for (const path of run('focusPaths')) {
+    const id=JSON.stringify(path.id);
+    assert.equal(run(`focusWords.filter(v=>v.anchor===${id}).length`),21);
+    const set=run(`wordQueue("focus",[${id}])`);
+    assert.equal(set.length,5);
+    assert.equal(set[0].id,path.id);
+    assert.ok(set.every(v=>v.anchor===path.id && v.cue && v.tip));
+    const prompts=run(`wordQueue("contrast",[${id}]).map(v=>challengePrompt(v,true))`);
+    assert.equal(prompts.length,2);
+    assert.equal(prompts[0].title,prompts[1].title);
+    assert.notEqual(prompts[0].answer,prompts[1].answer);
+    for (const q of prompts) {
+      assert.ok(q.line && q.answer && q.hint && q.detail);
+      assert.equal(q.line.toLowerCase().includes(q.answer.toLowerCase()),false);
+    }
+  }
+  assert.deepEqual(Array.from(run('wordQueue("contrast",["hindsight"])'),v=>v.en),['hindsight bias','outcome bias']);
+  assert.equal(run('wordQueue("contrast",["missing"]).length'),0);
+});
+
+test('아는 표현은 복습·추천에서 빠지고 보관, 필기, 이전 진도는 복구할 수 있습니다',()=>{
+  const run=load();
+  run(`const v=vocabulary.get("hindsight");
+    gradeWord(v,false);
+    Object.assign(wordState(v.id),{saved:true,note:"I knew it all along."});
+    setKnown(v.id,true);
+    const restoreWords=words=>parseBackup(JSON.stringify({format:'youngjalal.backup.v1',data:{...progress,words}}));
+    progress=restoreWords(progress.words)`);
+  assert.equal(run('wordList("known").length'),1);
+  assert.equal(run('wordList("due").length'),0);
+  assert.equal(run('wordList("saved").length'),1);
+  assert.equal(run('wordQueue("start",[]).length'),3);
+  assert.equal(run('wordQueue("focus",["hindsight"]).some(w=>w.id===v.id)'),false);
+  assert.equal(run('readProgress().words.hindsight.note'),'I knew it all along.');
+  assert.throws(()=>run('restoreWords({hindsight:{...wordState(v.id),known:"yes"}})'),/Invalid backup/);
+  run('setKnown(v.id,false)');
+  assert.equal(run('wordList("known").length'),0);
+  assert.equal(run('wordList("due")[0].id'),'hindsight');
+  assert.equal(run('wordQueue("start",[]).length'),4);
+  assert.equal(run('training().done.length'),1);
 });

@@ -277,13 +277,15 @@ function heading(title, url, link) {
     <a href="#${url}">${link} ${icon('right',16)}</a></div>`;
 }
 function home() {
+  const dailyPool=focusWords.filter(v=>!progress.words[v.id]?.known);
+  const dailyWord=dailyPool[dayOffset()%dailyPool.length] || wordList('master')[dayOffset()%wordList('master').length];
   const picks = ['anything','neednt','absence','request','cause','aspect','restate','move','pending','consistent'];
   const suggestions = [0,1,2].map(i => book.get(picks[(dayOffset() + i) % picks.length]));
   main.innerHTML = `<div class="welcome"><h1>오늘의 영어 수업</h1></div>
     <div class="directories">${directory('academic',true)}${directory('practical',true)}</div>
     <a href="#vocab" class="word-strip">
-      <strong>어휘향상</strong><span>수능 · 대학원 고급어휘 120개 <b>✦</b> 심리표현 60개</span>
-      <i lang="en-GB">in · vis · ible</i>${icon('right',19)}</a>
+      <strong>어휘향상</strong><span>영국식 회화와 심리표현 <b>✦</b> 논증과 비평</span>
+      <i lang="en-GB">hindsight bias</i>${icon('right',19)}</a>
     ${practiceBar(true)}
     <section class="hero block" aria-label="오늘의 뉘앙스">${hero()}</section>
     ${studyLinks()}
@@ -291,9 +293,9 @@ function home() {
       <section>${heading('추천 심화 학습','study/all','전체 보기')}
         <div class="panel picks">${list(suggestions)}</div>
       </section>
-      <section>${heading('오늘의 심리표현','vocab/mind','전체 보기')}
-        <div class="panel feeling-pick">${wordTile(wordList('mind')[dayOffset()%feelings.length])}
-        ${wordExample(wordList('mind')[dayOffset()%feelings.length])}</div>
+      <section>${heading('오늘의 표현','vocab','전체 보기')}
+        <div class="panel feeling-pick">${wordTile(dailyWord)}
+        ${wordExample(dailyWord)}</div>
       </section>
     </div>`;
 }

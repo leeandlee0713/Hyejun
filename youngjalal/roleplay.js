@@ -57,7 +57,7 @@ const roleplay = (() => {
     const {turn, line, speed, source} = button.dataset;
     const file = source.startsWith('vocabulary/') ? source : source.startsWith('phrases/') || line === 'end' ? source + '-' + line :
       `${source}-${Number(turn)+1}-${line}`;
-    const audio = new Audio(`./voices/${file}.mp3?v=5`);
+    const audio = new Audio(`./voices/${file}.mp3?v=${source.startsWith('vocabulary/')?'6':'5'}`);
     clip = audio;
     audio.playbackRate = Number(speed || 1);
     button.classList.add('speaking');

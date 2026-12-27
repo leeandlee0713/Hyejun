@@ -30,6 +30,10 @@
 
 ## 어휘향상
 
+총 280개를 제공합니다. [추천 표현](https://leeandlee0713.github.io/Hyejun/youngjalal/#vocab)에는 기존 심리표현 네 개와 이들에서 확장한 표현 80개가 있습니다. [첫 연습](https://leeandlee0713.github.io/Hyejun/youngjalal/#recite/start)에서 hindsight bias, confirmation bias, feel torn between, be chuffed with를 먼저 익힙니다. 각 주제에서 같은 장면에 쓰이는 두 표현을 비교하고 새 상황에 맞게 녹음하거나 자기 문장을 씁니다.
+
+[학술 심화](https://leeandlee0713.github.io/Hyejun/youngjalal/#vocab/master)에서는 논증과 인식론을 다룰 때 쓰이는 표현 20개의 용례와 관련어를 익힙니다. 이미 아는 표현은 자동 연습에서 제외할 수 있습니다. [아는 표현](https://leeandlee0713.github.io/Hyejun/youngjalal/#vocab/known)에서 다시 넣을 수 있습니다.
+
 수능 수준과 대학원 수준의 어휘를 각각 60개씩 짝지어 공부합니다. 두 수준은 학습을 위한 자체 분류입니다. 접두사와 어근·어간, 접미사를 나누고 같은 어근을 공유하는 단어를 번갈아 씁니다. 예를 들어 [invisible](https://leeandlee0713.github.io/Hyejun/youngjalal/#word/invisible)은 in- + vis + -ible로 분석하고 visibility와 함께 연습합니다.
 
 [심리표현](https://leeandlee0713.github.io/Hyejun/youngjalal/#vocab/mind) 60개는 긴장과 걱정, 실망과 후회, 판단과 편향 등 10개 주제로 묶었습니다. 예문을 듣고 자신의 상황에 맞게 한 문장을 써 보거나 말할 수 있습니다. 검색 결과, 주제별 목록, 별표로 보관한 어휘에서 빈칸 연습을 시작할 수 있습니다.
@@ -52,7 +56,7 @@ node --test youngjalal/site.test.cjs
 
 - `app.js`에서 라우팅, 교정, 확인 문제, 검색, 보관함과 백업을 관리합니다. `youngjalal.v1` 키로 현재 브라우저의 localStorage에 기록합니다. 내 학습에서 JSON을 내보내거나 복원할 수 있습니다. 복원하면 초안과 필기를 포함한 기존 기록을 교체합니다.
 - `advanced.js`, `phrases.js`, `readings.js`에 수업 지문과 문제를, `courses.js`에 과정별 화면과 기사 분석을 정의합니다. 삭제한 회화의 키는 기존 백업을 읽을 때만 사용합니다.
-- `writing.js`는 쓰기 과제, `vocabulary.js`와 `wordlab.js`는 어휘와 복습, `recorder.js`는 녹음을 담당합니다.
+- `writing.js`는 쓰기 과제, `vocabulary.js`, `scholar.js`, `wordlab.js`는 어휘와 복습, `recorder.js`는 녹음을 담당합니다.
 - `dialogues.js`는 역할과 대화, `roleplay.js`는 말하기 연습, `training.js`는 복습 일정과 하루 목표, `discussion.js`는 작품과 역할별 토론 예시 및 작성 단계를 담당합니다.
-- `voices/`에 [Kokoro ONNX v1.0](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0)으로 미리 합성한 영국 영어 음성 638개가 있습니다. 생활 표현과 응답 160개, 역할별 인사·예시와 대화 223개, 토론 질문과 역할별 답변 75개, 어휘 예문 180개입니다. 심화 학습의 예문 듣기는 브라우저의 en-GB 음성 합성을 사용합니다.
+- `voices/`에 [Kokoro ONNX v1.0](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0)으로 미리 합성한 영국 영어 음성 738개가 있습니다. 생활 표현과 응답 160개, 역할별 인사·예시와 대화 223개, 토론 질문과 역할별 답변 75개, 어휘 예문 280개입니다. 심화 학습의 예문 듣기는 브라우저의 en-GB 음성 합성을 사용합니다.
 - 본문은 [Pretendard](../assets/licenses/pretendard.txt), 제목은 [고운바탕](gowun-batang-license.txt)의 부분 글꼴을 사용합니다. 글꼴, 삽화, 음성을 모두 로컬 파일로 제공합니다.
